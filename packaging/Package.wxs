@@ -1,0 +1,25 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="WeatherAnalyser" Manufacturer="WeatherAnalyser" Version="1.5.0"
+           UpgradeCode="4CDF0B01-91C0-4A9F-A16D-633B83F48794" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of WeatherAnalyser is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="WeatherAnalyser" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Application" Title="WeatherAnalyser" Level="1">
+      <Component Directory="INSTALLFOLDER">
+        <File Id="AppExe" Source="$(var.PayloadDir)\WeatherAnalyser.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder"
+                    Name="WeatherAnalyser" WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+        </File>
+      </Component>
+      <Files Directory="INSTALLFOLDER" Include="$(var.PayloadDir)\**">
+        <Exclude Files="$(var.PayloadDir)\WeatherAnalyser.exe" />
+        <Exclude Files="$(var.PayloadDir)\**\*.pdb" />
+      </Files>
+    </Feature>
+  </Package>
+</Wix>

@@ -1,0 +1,28 @@
+# Build outputs
+bin/
+obj/
+artifacts/
+publish/
+packages/
+*.nupkg
+*.snupkg
+*.msi
+*.wixpdb
+
+# IDE and editor files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Test and log files
+TestResults/
+*.log
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store

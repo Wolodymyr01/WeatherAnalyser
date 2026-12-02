@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-check:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore WeatherAnalyser.slnx
+
+      - name: Build
+        run: dotnet build WeatherAnalyser.slnx --configuration Release --no-restore
+
+      - name: Run checks
+        run: dotnet run --project tests/WeatherAnalyser.Checks --configuration Release --no-build

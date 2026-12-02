@@ -1,0 +1,409 @@
+<Window x:Class="WeatherAnalyser.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:WeatherAnalyser"
+        Title="WeatherAnalyser" Width="1400" Height="940" MinWidth="980" MinHeight="700"
+        Background="{DynamicResource Background}" WindowStartupLocation="Manual">
+    <Grid Background="{DynamicResource Background}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Border Background="{DynamicResource Header}" Padding="25,12">
+            <DockPanel>
+                <Button x:Name="ThemeButton" DockPanel.Dock="Right" Content="Switch to dark" Click="ThemeClicked"
+                        Background="{DynamicResource Header}" Foreground="#E1EBF4" BorderBrush="#5B788E" Margin="14,0,0,0"/>
+                <Button x:Name="LoadAnalysisButton" DockPanel.Dock="Right" Content="Load analysis…" Click="LoadAnalysisClicked" Margin="8,0,0,0"/>
+                <Button x:Name="SaveAnalysisButton" DockPanel.Dock="Right" Content="Save analysis…" Click="SaveAnalysisClicked" IsEnabled="False" Margin="12,0,0,0"/>
+                <TextBlock DockPanel.Dock="Right" Text="OPEN-METEO / ERA5" Foreground="#A5C4DD" FontSize="13" VerticalAlignment="Center"/>
+                <TextBlock Text="WeatherAnalyser" Foreground="White" FontSize="27" FontWeight="SemiBold"/>
+            </DockPanel>
+        </Border>
+        <Grid Grid.Row="1" Margin="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="290"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="7">
+              <DockPanel>
+                <Border DockPanel.Dock="Bottom" Background="{DynamicResource ControlSurface}" BorderBrush="{DynamicResource Border}"
+                        BorderThickness="0,1,0,0" Padding="15,10">
+                    <StackPanel>
+                        <Button x:Name="WindowButton" Content="Apply temperature window" Click="WindowClicked"/>
+                        <Button x:Name="AnalyseButton" Click="AnalyseClicked" Content="Analyse cities" Margin="0,6,0,0"
+                                Background="{DynamicResource Accent}" Foreground="White" FontWeight="SemiBold"/>
+                        <Button x:Name="CancelButton" Click="CancelClicked" Content="Stop download" Margin="0,6,0,0"
+                                Visibility="Collapsed"/>
+                    </StackPanel>
+                </Border>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="15">
+                        <TextBlock Text="Cities" Style="{StaticResource SectionTitle}"/>
+                        <Grid Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="62"/></Grid.ColumnDefinitions>
+                            <Label Grid.Column="0" Target="{Binding ElementName=CityQuery}" Content="City name" Padding="0,0,0,3"/>
+                            <Label Grid.Column="1" Target="{Binding ElementName=CountryQuery}" Content="Country" Padding="3,0,0,3"/>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="62"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="CityQuery" KeyDown="SearchKeyDown" TextChanged="CityFilterChanged"/>
+                            <TextBox Grid.Column="1" x:Name="CountryQuery" KeyDown="SearchKeyDown" TextChanged="CityFilterChanged" MaxLength="2"
+                                     Margin="5,0,0,0" ToolTip="Optional two-letter country code, such as PL"/>
+                        </Grid>
+                        <Button x:Name="SearchButton" Click="SearchClicked" Content="Search Open-Meteo · 1 call" Margin="0,7,0,4"
+                                ToolTip="One geocoding request before retries. Cached and recent city matches appear as you type."/>
+                        <TextBlock x:Name="SearchStatus" Style="{StaticResource Note}" Margin="0,0,0,4"/>
+                        <ListBox x:Name="SearchResults" Height="145" MouseDoubleClick="SearchResultDoubleClicked" KeyDown="SearchResultKeyDown"
+                                 AutomationProperties.Name="Recent, cached and online city results" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.ContainerStyle>
+                                        <Style TargetType="GroupItem">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="GroupItem">
+                                                        <Expander Header="{Binding Name.Name}" Loaded="CountryGroupLoaded"
+                                                                  Expanded="CountryGroupToggled" Collapsed="CountryGroupToggled">
+                                                            <ItemsPresenter Margin="9,0,0,0"/>
+                                                        </Expander>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </GroupStyle.ContainerStyle>
+                                </GroupStyle>
+                            </ListBox.GroupStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel LastChildFill="True" ToolTip="{Binding City.Display}">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Source}" FontSize="11" Margin="6,0,0,0"/>
+                                        <TextBlock Text="{Binding City.Location}" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                        </ListBox>
+                        <Button x:Name="AddButton" Content="Add selected city" Click="AddClicked" Margin="0,5,0,12"/>
+                        <TextBlock x:Name="SelectedLabel" Text="Selected cities · 0 of 4" FontWeight="SemiBold"/>
+                        <ListBox x:Name="SelectedCities" Height="91" DisplayMemberPath="Location" Margin="0,5,0,4"
+                                 AutomationProperties.Name="Selected cities" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="MinHeight" Value="0"/>
+                                    <Setter Property="Height" Value="22"/>
+                                    <Setter Property="Padding" Value="5,1"/>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                        </ListBox>
+                        <Button x:Name="RemoveButton" Content="Remove selected city" Click="RemoveClicked"/>
+                        <Separator Margin="0,12"/>
+                        <TextBlock Text="Analysis controls" Style="{StaticResource SectionTitle}"/>
+                        <Label Content="Historical period" Target="{Binding ElementName=Period}" Padding="0,0,0,3"/>
+                        <ComboBox x:Name="Period" SelectedIndex="0" SelectionChanged="PeriodChanged">
+                            <ComboBoxItem Content="Latest 30 complete years"/>
+                            <ComboBoxItem Content="Latest 20 complete years"/>
+                        </ComboBox>
+                        <TextBlock Text="Temperature window · city local time" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                        <CheckBox x:Name="AllDay" Content="All local hours" Checked="AllDayChanged" Unchecked="AllDayChanged"/>
+                        <Grid Margin="0,6,0,2">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <Label Target="{Binding ElementName=StartTime}" Content="Start (HH:mm)" Padding="0,0,0,3"/>
+                                <TextBox x:Name="StartTime" Text="17:00" KeyDown="WindowKeyDown"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <Label Target="{Binding ElementName=EndTime}" Content="End (HH:mm)" Padding="0,0,0,3"/>
+                                <TextBox x:Name="EndTime" Text="19:00" KeyDown="WindowKeyDown"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Start included, end excluded. An earlier end time crosses midnight."
+                                   Style="{StaticResource Note}" Margin="0,4,0,8"/>
+                    </StackPanel>
+                </ScrollViewer>
+              </DockPanel>
+            </Border>
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="7"
+                        Padding="14,9" Margin="0,0,0,10">
+                    <StackPanel>
+                        <WrapPanel>
+                            <TextBlock Text="Month" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <ComboBox x:Name="MonthPicker" Width="120" SelectionChanged="DetailChanged" Margin="0,0,12,0"
+                                      AutomationProperties.Name="Detail month"/>
+                            <TextBlock Text="Baseline" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <ComboBox x:Name="Baseline" Width="190" DisplayMemberPath="Location" SelectionChanged="DetailChanged"
+                                      AutomationProperties.Name="Comparison baseline"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="CoverageStatus" Text="Add a city to analyse its historical weather."
+                                   TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,7,0,0"/>
+                        <TextBlock x:Name="Status" Style="{StaticResource StatusNote}" Margin="0,3,0,0"/>
+                        <StackPanel x:Name="DownloadProgressPanel" Visibility="Collapsed" Margin="0,6,0,0">
+                            <TextBlock x:Name="DownloadProgressLabel" Style="{StaticResource Note}" Margin="0,0,0,4"/>
+                            <ProgressBar x:Name="DownloadProgressBar" Height="8" Minimum="0"
+                                         Foreground="{DynamicResource Focus}" Background="{DynamicResource ChartGrid}"
+                                         AutomationProperties.Name="Archive download progress"/>
+                        </StackPanel>
+                        <DockPanel Margin="0,5,0,0">
+                            <Button x:Name="AnalyseCachedButton" DockPanel.Dock="Right" Content="Use cached years"
+                                    Click="AnalyseCachedClicked" Visibility="Collapsed" Margin="8,0,0,0"/>
+                            <StackPanel>
+                                <TextBlock x:Name="ArchiveEstimate" TextWrapping="Wrap" FontWeight="SemiBold"
+                                           AutomationProperties.LiveSetting="Polite"/>
+                                <TextBlock x:Name="QuotaNote" Style="{StaticResource Note}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <WrapPanel x:Name="Legend" Margin="0,5,0,0"/>
+                    </StackPanel>
+                </Border>
+                <TabControl x:Name="DashboardTabs" Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" Padding="0">
+                    <TabItem Header="Temperature">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="15">
+                                <TextBlock Text="Monthly temperature at 2 m" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock x:Name="TemperatureNote" Style="{StaticResource Note}" Margin="0,0,0,9"/>
+                                <WrapPanel Margin="0,0,0,7">
+                                    <Button x:Name="ResetTemperatureRange" Content="Show all months" Click="ResetTemperatureRangeClicked"/>
+                                    <TextBlock x:Name="TemperatureRangeLabel" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </WrapPanel>
+                                <TextBlock Text="Average daily minimum" FontWeight="SemiBold"/>
+                                <local:ChartView x:Name="MinChart" Height="154"/>
+                                <TextBlock Text="Average daily mean" FontWeight="SemiBold"/>
+                                <local:ChartView x:Name="MeanChart" Height="154"/>
+                                <TextBlock Text="Average daily maximum" FontWeight="SemiBold"/>
+                                <local:ChartView x:Name="MaxChart" Height="154"/>
+                                <TextBlock x:Name="TemperatureTableTitle" Style="{StaticResource SectionTitle}" Margin="0,12,0,5"/>
+                                <WrapPanel Margin="0,0,0,8">
+                                    <Label Content="Temperature metric" Target="{Binding ElementName=TemperatureTableMeasure}"/>
+                                    <ComboBox x:Name="TemperatureTableMeasure" Width="155" SelectionChanged="DetailChanged"/>
+                                </WrapPanel>
+                                <DataGrid x:Name="TemperatureTable" MaxHeight="240" AutomationProperties.Name="Monthly temperature statistics"/>
+                                <TextBlock Text="Mean temperature difference vs baseline" Style="{StaticResource SectionTitle}" Margin="0,18,0,5"/>
+                                <TextBlock x:Name="MeanDifferenceBaseline" Style="{StaticResource Note}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Blue means cooler, amber means warmer. Both tables share one color scale centered on zero. Hover for the two means and their sample counts."
+                                           Style="{StaticResource Note}" Margin="0,0,0,8"/>
+                                <TextBlock Text="January–June" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <DataGrid x:Name="MeanDifferenceFirstHalf" MaxHeight="225" FrozenColumnCount="1" CanUserSortColumns="False"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Mean temperature differences from January to June"/>
+                                <TextBlock Text="July–December" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                                <DataGrid x:Name="MeanDifferenceSecondHalf" MaxHeight="225" FrozenColumnCount="1" CanUserSortColumns="False"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Mean temperature differences from July to December"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem x:Name="ThresholdTab" Header="Threshold">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="15">
+                                <WrapPanel Margin="0,0,0,8">
+                                    <Label Content="Temperature threshold (°C)" Target="{Binding ElementName=ThresholdValue}" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="ThresholdValue" Width="75" Text="20" MaxLength="12" KeyDown="ThresholdKeyDown" Margin="0,0,8,0"/>
+                                    <Label Content="Daily statistic" Target="{Binding ElementName=ThresholdMeasure}" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="ThresholdMeasure" Width="150" SelectionChanged="DetailChanged" Margin="0,0,8,0"/>
+                                    <Button x:Name="ThresholdButton" Content="Apply threshold" Click="ThresholdClicked"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="ThresholdError" Style="{StaticResource StatusNote}" Foreground="{DynamicResource Ink}"/>
+                                <TextBlock x:Name="ThresholdTitle" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock x:Name="ThresholdDescription" Style="{StaticResource Note}" Margin="0,0,0,8"/>
+                                <DataGrid x:Name="ThresholdTable" MaxHeight="165" AutomationProperties.Name="Total days below, at and above the threshold"/>
+                                <TextBlock Text="Days above the threshold by month" Style="{StaticResource SectionTitle}" Margin="0,14,0,5"/>
+                                <TextBlock Text="Markers show the mean across years. Whiskers show the minimum and maximum. Only months with all sampled days valid are included. Select a month to inspect its histograms."
+                                           Style="{StaticResource Note}"/>
+                                <local:ChartView x:Name="MonthlyThresholdChart" Height="205" AutomationProperties.Name="Monthly mean, minimum and maximum days above the threshold"/>
+                                <Grid Margin="0,14,0,5">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Days below the threshold" FontWeight="SemiBold"/>
+                                        <local:ChartView x:Name="BelowThresholdChart" Height="185" AutomationProperties.Name="Histogram of days below the threshold"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Days above the threshold" FontWeight="SemiBold"/>
+                                        <local:ChartView x:Name="AboveThresholdChart" Height="185" AutomationProperties.Name="Histogram of days above the threshold"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="Whole-month threshold statistics" Style="{StaticResource SectionTitle}"/>
+                                <DataGrid x:Name="MonthlyThresholdTable" MaxHeight="220" AutomationProperties.Name="Monthly threshold statistics and coverage"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Precipitation">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="15">
+                                <TextBlock Text="Full-day precipitation" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="Mean and 10th–90th percentiles of complete monthly totals. Hover or select a month for detail."
+                                           Style="{StaticResource Note}" Margin="0,0,0,9"/>
+                                <TextBlock Text="Rain · mm" FontWeight="SemiBold"/>
+                                <local:ChartView x:Name="RainChart" Height="154"/>
+                                <TextBlock Text="Snowfall · cm" FontWeight="SemiBold"/>
+                                <local:ChartView x:Name="SnowChart" Height="154"/>
+                                <TextBlock Text="Total precipitation · mm water equivalent" FontWeight="SemiBold"/>
+                                <local:ChartView x:Name="TotalChart" Height="154"/>
+                                <TextBlock x:Name="PrecipitationTableTitle" Style="{StaticResource SectionTitle}" Margin="0,12,0,5"/>
+                                <DataGrid x:Name="PrecipitationTable" MaxHeight="240" AutomationProperties.Name="Monthly precipitation statistics"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Weather types">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="15">
+                                <TextBlock x:Name="ConditionsTitle" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="Share of valid hourly weather codes over all local hours. Clear includes nighttime. ERA5 conditions are derived from reanalysis."
+                                           Style="{StaticResource Note}"/>
+                                <local:ChartView x:Name="ConditionsChart" Height="300"/>
+                                <WrapPanel x:Name="ConditionsLegend" Margin="4,0,0,5"/>
+                                <TextBlock x:Name="ConditionsCoverage" Style="{StaticResource Note}" Margin="0,4,0,12"/>
+                                <DataGrid x:Name="ConditionsTable" MaxHeight="355" AutomationProperties.Name="Weather type shares and differences"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Distributions">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="15">
+                                <WrapPanel Margin="0,0,0,8">
+                                    <TextBlock Text="Temperature statistic" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <ComboBox x:Name="DistributionMeasure" Width="145" SelectionChanged="DetailChanged"
+                                              AutomationProperties.Name="Distribution temperature measure"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="DistributionTitle" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="Box shows the middle half, center mark the median, and whiskers the 10th–90th percentiles."
+                                           Style="{StaticResource Note}"/>
+                                <local:ChartView x:Name="BoxChart" Height="205"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Histogram · % of days per bin" FontWeight="SemiBold"/>
+                                        <local:ChartView x:Name="HistogramChart" Height="235"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Normal Q–Q plot" FontWeight="SemiBold"/>
+                                        <local:ChartView x:Name="QqChart" Height="235"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="Q–Q plots compare observed temperatures with normal quantiles. Look for curvature or tails that depart from the dashed lines. The descriptive “close to normal” screen uses Q–Q r ≥ 0.99 and absolute skewness ≤ 0.35. Nearby days are correlated."
+                                           Style="{StaticResource Note}" Margin="0,3,0,9"/>
+                                <DataGrid x:Name="DistributionTable" MaxHeight="165" AutomationProperties.Name="Temperature distribution diagnostics"/>
+                                <TextBlock Text="Positive rain and snow totals" Style="{StaticResource SectionTitle}" Margin="0,16,0,5"/>
+                                <TextBlock Text="Spread of positive monthly totals, with the share of complete months reporting zero."
+                                           Style="{StaticResource Note}" Margin="0,0,0,6"/>
+                                <DataGrid x:Name="WetTable" MaxHeight="270" AutomationProperties.Name="Rain and snow distributions"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem x:Name="RankingsTab" Header="Rankings">
+                        <Grid Margin="15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Margin="0,0,0,10">
+                                <TextBlock Text="Rank cached cities" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="Compare all cached cities for the chosen calendar month, period and local time window. Temperature columns use a fixed color scale; other metrics compare within each column."
+                                           Style="{StaticResource Note}" Margin="0,0,0,7"/>
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Label Content="Rank by" Target="{Binding ElementName=BulkRankMetric}"/>
+                                    <ComboBox x:Name="BulkRankMetric" Width="190" SelectionChanged="BulkDisplayChanged"/>
+                                    <ComboBox x:Name="BulkDirection" Width="143" Margin="6,0" SelectionChanged="BulkDisplayChanged"
+                                              AutomationProperties.Name="Ranking order">
+                                        <ComboBoxItem Content="Highest first"/>
+                                        <ComboBoxItem Content="Lowest first"/>
+                                    </ComboBox>
+                                    <Button x:Name="BulkRunButton" Content="Rank cached cities" Click="BulkRunClicked"/>
+                                    <Button x:Name="BulkCancelButton" Content="Cancel ranking" Click="BulkCancelClicked" Visibility="Collapsed" Margin="6,0,0,0"/>
+                                </WrapPanel>
+                                <Expander Header="Metrics shown" Margin="0,0,0,6">
+                                    <WrapPanel x:Name="BulkMetricChoices"/>
+                                </Expander>
+                                <TextBlock x:Name="BulkStatus" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite"/>
+                            </StackPanel>
+                            <DataGrid Grid.Row="1" x:Name="BulkTable" AutomationProperties.Name="Cached-city metrics and rankings"/>
+                        </Grid>
+                    </TabItem>
+                    <TabItem x:Name="CacheTab" Header="Cache">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="15">
+                                <TextBlock Text="Local city cache" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="Previously downloaded cities can be selected here while offline. Older unused cities are removed first when the limit is reached."
+                                           Style="{StaticResource Note}" Margin="0,0,0,10"/>
+                                <WrapPanel Margin="0,0,0,10">
+                                    <Label Content="City limit (1–100)" Target="{Binding ElementName=LimitText}"/>
+                                    <TextBox x:Name="LimitText" Width="55" MaxLength="3" Margin="4,0,7,0"/>
+                                    <Button x:Name="LimitButton" Content="Apply limit" Click="LimitClicked" Margin="0,0,7,0"/>
+                                    <Button x:Name="CachedAddButton" Content="Add selected cached city" Click="CachedAddClicked"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="CacheStatus" Style="{StaticResource Note}" Margin="0,0,0,7"/>
+                                <DataGrid x:Name="CacheTable" MaxHeight="440" SelectionMode="Single"
+                                          AutomationProperties.Name="Cached cities">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="City" Binding="{Binding City.Location}" Width="2*"/>
+                                        <DataGridTextColumn Header="Time zone" Binding="{Binding City.TimeZone}" Width="*"/>
+                                        <DataGridTextColumn Header="First stored (UTC)" Binding="{Binding FromUtc, StringFormat=yyyy-MM-dd}" Width="*"/>
+                                        <DataGridTextColumn Header="Last stored (UTC)" Binding="{Binding ToUtc, StringFormat=yyyy-MM-dd}" Width="*"/>
+                                        <DataGridTextColumn Header="Size (MiB)" Binding="{Binding MiB, StringFormat=F2}" Width="90"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock Text="Source and coverage" Style="{StaticResource SectionTitle}" Margin="0,17,0,5"/>
+                                <TextBlock x:Name="GridDetails" Style="{StaticResource Note}"/>
+                                <TextBlock Margin="0,8,0,0">
+                                    <Hyperlink NavigateUri="https://open-meteo.com/en/docs/historical-weather-api"
+                                               RequestNavigate="SourceClicked">Open-Meteo Historical Weather API</Hyperlink>
+                                    <Run Text=" · Copernicus Climate Change Service ERA5"/>
+                                </TextBlock>
+                                <TextBlock Margin="0,7,0,0">
+                                    <Hyperlink NavigateUri="https://open-meteo.com/en/pricing" RequestNavigate="SourceClicked">Open-Meteo free limits and call calculator</Hyperlink>
+                                </TextBlock>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem x:Name="ProbabilityTab" Header="Probability">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="15">
+                                <TextBlock Text="Threshold probabilities" Style="{StaticResource SectionTitle}"/>
+                                <WrapPanel Margin="0,0,0,8">
+                                    <Label Content="City" Target="{Binding ElementName=ProbabilityCity}" VerticalAlignment="Center" Padding="0,0,6,0" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="ProbabilityCity" Width="220" DisplayMemberPath="Location"
+                                              SelectionChanged="ProbabilityCityChanged" Margin="0,0,14,4"/>
+                                    <Label Content="Daily statistic" Target="{Binding ElementName=ProbabilityMeasure}" VerticalAlignment="Center" Padding="0,0,6,0" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="ProbabilityMeasure" Width="150" SelectionChanged="ProbabilityOptionsChanged" Margin="0,0,14,4"/>
+                                    <Label Content="Condition" Target="{Binding ElementName=ProbabilityDirection}" VerticalAlignment="Center" Padding="0,0,6,0" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="ProbabilityDirection" Width="150" SelectionChanged="ProbabilityOptionsChanged" Margin="0,0,0,4">
+                                        <ComboBoxItem Content="At or above (≥)"/>
+                                        <ComboBoxItem Content="At or below (≤)"/>
+                                    </ComboBox>
+                                </WrapPanel>
+                                <WrapPanel Margin="0,0,0,8">
+                                    <Label Content="Thresholds (°C)" Target="{Binding ElementName=ProbabilityThreshold1}" VerticalAlignment="Center" Padding="0,0,6,0" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="ProbabilityThreshold1" Width="58" Margin="0,0,6,4" KeyDown="ProbabilityThresholdKeyDown" MaxLength="14" AutomationProperties.Name="Threshold 1 in degrees Celsius"/>
+                                    <TextBox x:Name="ProbabilityThreshold2" Width="58" Margin="0,0,6,4" KeyDown="ProbabilityThresholdKeyDown" MaxLength="14" AutomationProperties.Name="Threshold 2 in degrees Celsius"/>
+                                    <TextBox x:Name="ProbabilityThreshold3" Width="58" Margin="0,0,6,4" KeyDown="ProbabilityThresholdKeyDown" MaxLength="14" AutomationProperties.Name="Threshold 3 in degrees Celsius"/>
+                                    <TextBox x:Name="ProbabilityThreshold4" Width="58" Margin="0,0,6,4" KeyDown="ProbabilityThresholdKeyDown" MaxLength="14" AutomationProperties.Name="Threshold 4 in degrees Celsius"/>
+                                    <TextBox x:Name="ProbabilityThreshold5" Width="58" Margin="0,0,10,4" KeyDown="ProbabilityThresholdKeyDown" MaxLength="14" AutomationProperties.Name="Threshold 5 in degrees Celsius"/>
+                                    <Button x:Name="ProbabilityApply" Content="Apply" Click="ProbabilityApplyClicked" Margin="0,0,0,4"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="ProbabilityError" Style="{StaticResource StatusNote}"/>
+                                <TextBlock x:Name="ProbabilityContext" Style="{StaticResource Note}" Margin="0,0,0,3"/>
+                                <TextBlock Text="Estimated from each 10-day period's mean, standard deviation and within-period correlation."
+                                           Style="{StaticResource Note}" Margin="0,0,0,10"/>
+                                <WrapPanel x:Name="ProbabilityLegend" Margin="0,0,0,8"/>
+                                <TextBlock Text="Single day" FontWeight="SemiBold"/>
+                                <local:ChartView x:Name="ProbabilityDayChart" Height="155" AutomationProperties.Name="Estimated probability for a single day in the period"/>
+                                <TextBlock Text="At least one day in period" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                                <local:ChartView x:Name="ProbabilityAnyChart" Height="155" AutomationProperties.Name="Estimated probability for at least one day in the period"/>
+                                <TextBlock Text="Every day in period" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                                <local:ChartView x:Name="ProbabilityAllChart" Height="155" AutomationProperties.Name="Estimated probability for every day in the period"/>
+                                <TextBlock Text="Probabilities by period" Style="{StaticResource SectionTitle}" Margin="0,14,0,4"/>
+                                <TextBlock x:Name="ProbabilityTableNote" Style="{StaticResource Note}" Margin="0,0,0,6"/>
+                                <WrapPanel x:Name="ProbabilityTableThresholds" Margin="0,0,0,8"/>
+                                <DataGrid x:Name="ProbabilityTable" MaxHeight="365" AutomationProperties.Name="Threshold probabilities by period"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

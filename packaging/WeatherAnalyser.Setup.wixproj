@@ -1,0 +1,7 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputName>WeatherAnalyser-Setup-x64</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <DefineConstants>PayloadDir=$(PayloadDir)</DefineConstants>
+  </PropertyGroup>
+</Project>
