@@ -11,6 +11,7 @@ WeatherAnalyser is a Windows desktop application (WPF / .NET 10) for comparing h
 - **Climate trends**: Annual and seasonal temperature series, selectable reference normals, rolling means, and regression and Sen slopes with Mann–Kendall diagnostics.
 - **Probability**: Normal-model and observed threshold probabilities for a single day, at least one day, and every day in each calendar segment, with bootstrap intervals and chronological model backtesting.
 - **Precipitation & weather types**: Full-day rain, snowfall, and total precipitation charts and tables, plus hourly WMO weather-type shares.
+- **Optional weather variables**: Download humidity, dew point, wind speed and gusts, apparent temperature, cloud cover, solar energy, and bright sunshine when needed. Compare monthly values and inspect coverage across cached cities.
 - **Offline rankings & saved analyses**: Rank all cached cities by selected metrics without network access, and save/load `.weatheranalysis` files to share or reopen comparisons offline.
 - **Light & dark themes**: Switchable theme persisted across restarts alongside recent cities and view settings.
 
@@ -38,6 +39,14 @@ Build or obtain the x64 MSI installer (`artifacts/installer/WeatherAnalyser-Setu
 3. **Time window**: Enter start/end times in 24-hour `HH:mm` format (e.g. `17:00`–`19:00` includes the `17:00` and `18:00` local-time samples) or check **All local hours**, then click **Apply temperature window**.
 4. **Statistics → Trends**: Pick a daily temperature statistic, annual or seasonal periods, reference years, and a trailing window. Switch between actual temperatures and anomalies, or select a city to see valid and expected days.
 5. **Probability tab**: Pick an analysed city, daily statistic, crossing condition (`≥` or `≤`), and up to five thresholds. **Normal estimates** shows the Gaussian baseline. **Compare with observations** shows the observed frequency and interval for one applied threshold and event. **Backtesting** evaluates the selected threshold on held-out years.
+6. **Optional weather downloads**: Choose groups before the first analysis or select **Download missing data** after the base archive is cached. The cost preview counts requests for missing ranges only. While a download runs, select **Analyse cached cities** to compare the complete years already stored for the selected cities. **Stop download** keeps completed chunks for later. The optional analysis tabs appear when the displayed comparison has observations for the group.
+
+## Optional weather methods
+
+- Humidity at 2 m and total cloud cover use %, dew point and apparent temperature use °C, and wind at 10 m uses km/h. Each day uses the mean of valid hourly samples, or the maximum for gusts. Apparent temperature is supplied by [Open-Meteo's model](https://github.com/open-meteo/open-meteo/blob/main/Sources/App/Helper/Meteorology.swift), which adjusts air temperature for vapour pressure, wind, and available solar radiation.
+- Solar energy integrates preceding-hour mean shortwave irradiance (W/m²) over time and reports the daily total in MJ/m². Bright sunshine sums provider estimates of time above the direct normal irradiance threshold of 120 W/m² and displays hours per day. For intervals crossing local midnight, attribute energy and sunshine duration in proportion to overlap. This assumes uniform contribution within the hour. Cloud cover includes all local hours.
+- Optional measures use full historical city-local days. An eligible day has complete valid coverage for its variable. Monthly values give each eligible day equal weight. Within each calendar month, cities with eligible days use matching dates across years. A city without eligible days or with no matching dates shows a missing result. Coverage details show eligible and aligned days plus expected, present, and valid observations. A split hourly interval contributes to the observation count of both days. A valid zero remains visible.
+- Optional groups use separate files within each city's cache. Existing base archives require no migration. New analysis files store optional results, coverage, and selection IDs for offline reopening. Older analyses load with their original results. Archive availability and coverage can vary by location and date. The app uses the pinned ERA5 model and compatible grid throughout.
 
 ## Climate statistics and probability methods
 

@@ -58,6 +58,7 @@ public partial class MainWindow
     private Task ChangePeriodAsync()
     {
         if (!ready || restoringAnalysis) return Task.CompletedTask;
+        analysisRevision++;
         ranking?.Cancel();
         CustomPeriodPanel.Visibility = Period.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
         return RefreshPlanAsync();
@@ -66,6 +67,7 @@ public partial class MainWindow
     private void CustomYearsChanged(object sender, TextChangedEventArgs e)
     {
         if (!ready || restoringAnalysis || Period.SelectedIndex != 2) return;
+        analysisRevision++;
         ranking?.Cancel();
         InvalidatePlan();
         PeriodError.Text = "";
@@ -95,8 +97,7 @@ public partial class MainWindow
     {
         checkingPlan.Cancel();
         preparedPlan = null;
-        AnalyseButton.IsEnabled = false;
-        AnalyseCachedButton.IsEnabled = false;
-        AnalyseCachedButton.Visibility = Visibility.Collapsed;
+        UpdateAvailability();
+        UpdateActionBanner();
     }
 }

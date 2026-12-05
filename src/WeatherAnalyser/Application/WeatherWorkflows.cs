@@ -2,7 +2,13 @@ using WeatherAnalyser.Core;
 
 namespace WeatherAnalyser;
 
-internal sealed class WeatherWorkflows(HistoryLoader loader)
+internal sealed record ComparisonPlan(HistoryPlan Base, OptionalPlan Optional)
+{
+    internal int HttpRequests => Base.HttpRequests + Optional.Requests.Count;
+    internal double EstimatedCalls => Base.EstimatedCalls + Optional.EstimatedCalls;
+}
+
+internal sealed class WeatherWorkflows(HistoryLoader loader, OptionalWeatherLoader optional)
 {
     internal Task<HistoryPlan> PrepareAsync(IReadOnlyList<City> cities, YearRange range, IReadOnlyList<CityHistory> session,
         CancellationToken token) => Task.Run(() => loader.Prepare(cities, range, session, token), token);
@@ -11,8 +17,24 @@ internal sealed class WeatherWorkflows(HistoryLoader loader)
     internal Task<HistoryResult> LoadAsync(HistoryPlan plan, int limit, IProgress<DownloadProgress>? progress,
         CancellationToken token, bool allowDownload) => Task.Run(() => loader.LoadAsync(plan, limit, progress, token, allowDownload));
 
-    internal Task<ClimateCity[]> AnalyseAsync(HistoryResult history, YearRange range, LocalWindow window, CancellationToken token) =>
-        Task.Run(() => history.Histories.Select(city => ClimateAnalysis.Calculate(city, range, window, token)).ToArray(), token);
+    internal Task<ComparisonPlan> PrepareComparisonAsync(IReadOnlyList<City> cities, YearRange range,
+        IReadOnlyList<CityHistory> session, IReadOnlyList<WeatherGroup> groups,
+        OptionalLoadResult? optionalSession, CancellationToken token) => Task.Run(() =>
+    {
+        var baseline = loader.Prepare(cities, range, session, token);
+        return new ComparisonPlan(baseline, optional.Prepare(baseline, groups, token, optionalSession));
+    }, token);
+
+    internal Task<OptionalLoadResult> DownloadOptionalAsync(OptionalPlan plan, HistoryResult baseline, int limit,
+        IProgress<OptionalDownloadProgress> progress, OptionalLoadResult? session, CancellationToken token) =>
+        Task.Run(() => optional.LoadAsync(plan, baseline, limit, progress, token, session));
+
+    internal Task<(ClimateCity[] Cities, OptionalAnalysis[] Optional)> AnalyseAsync(HistoryResult history,
+        YearRange range, LocalWindow window, OptionalLoadResult? loaded, CancellationToken token) => Task.Run(() =>
+    {
+        var cities = history.Histories.Select(city => ClimateAnalysis.Calculate(city, range, window, token)).ToArray();
+        return (cities, optional.Analyse(history, range, loaded, token));
+    }, token);
 
     internal Task<CityTrend[]> TrendsAsync(ClimateCity[] cities, YearRange range, TrendSettings settings, CancellationToken token) =>
         Task.Run(() => ClimateTrends.Calculate(cities, range, settings, token), token);
@@ -38,17 +60,19 @@ internal sealed class WeatherWorkflows(HistoryLoader loader)
     internal Task<RankingRow[]> RankAsync(IReadOnlyList<City> cities, YearRange range, LocalWindow window, int month,
         IProgress<int> progress, CancellationToken token) => Task.Run(() =>
     {
-        var results = new List<RankingRow>(cities.Count);
-        Parallel.ForEach(cities, city =>
+        var results = new RankingRow[cities.Count];
+        var completed = 0;
+        var options = new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = 4 };
+        Parallel.For(0, cities.Count, options, index =>
         {
-            token.ThrowIfCancellationRequested();
+            var city = cities[index];
             var plan = loader.Prepare([city], range, [], token);
-            results.Add(plan.CachedRange == range
+            results[index] = plan.CachedRange == range
                 ? RankingRow.From(ClimateAnalysis.Calculate(plan.Cached.Single(), range, window, token), month)
-                : RankingRow.Missing(city));
-            progress.Report(results.Count);
+                : RankingRow.Missing(city);
+            progress.Report(Interlocked.Increment(ref completed));
         });
-        return results.ToArray();
+        return results;
     }, token);
 }
 

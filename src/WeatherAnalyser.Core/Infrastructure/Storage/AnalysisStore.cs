@@ -7,7 +7,8 @@ namespace WeatherAnalyser.Core;
 public sealed record SavedAnalysis(YearRange Requested, YearRange Available, LocalWindow Window,
     ClimateCity[] Cities, int Month, int? BaselineId, double Threshold, TemperatureMeasure ThresholdMeasure,
     TemperatureMeasure DistributionMeasure, TemperatureMeasure TableMeasure, int Tab, int FirstSegment, int LastSegment,
-    ProbabilitySettings? Probability = null, bool CustomPeriod = false, TrendSettings? Trend = null);
+    ProbabilitySettings? Probability = null, bool CustomPeriod = false, TrendSettings? Trend = null,
+    OptionalAnalysis[]? Optional = null, WeatherGroup? OptionalTab = null, WeatherMetric[]? OptionalMetrics = null);
 
 public static class AnalysisStore
 {
@@ -42,10 +43,30 @@ public static class AnalysisStore
             analysis.Available.First < analysis.Requested.First ||
             analysis.Available.Last > analysis.Requested.Last || !double.IsFinite(analysis.Threshold) ||
             analysis.Probability is { } probability && !probability.IsValid() ||
-            analysis.Trend is { } trend && !trend.IsValid(analysis.Available))
+            analysis.Trend is { } trend && !trend.IsValid(analysis.Available) ||
+            !ValidOptional(analysis))
             throw new InvalidDataException("This file is not a supported WeatherAnalyser analysis.");
 
         return analysis;
+    }
+
+    private static bool ValidOptional(SavedAnalysis analysis)
+    {
+        var groups = analysis.Optional ?? [];
+        return (analysis.OptionalTab is null || groups.Any(group => group?.Group == analysis.OptionalTab)) &&
+            (analysis.OptionalMetrics ?? []).All(metric => Enum.IsDefined(metric)) &&
+            groups.All(group => group is not null && Enum.IsDefined(group.Group) && group.Series is { Length: > 0 } &&
+                group.Series.All(series => series is not null && analysis.Cities.Any(city => city.City.Id == series.CityId) &&
+                    OptionalWeather.Fields(group.Group).Any(field => field.Metric == series.Metric) &&
+                    series.Months is { Length: 12 } && series.Months.Select((month, index) =>
+                        month is not null && month.Month == index + 1 &&
+                        (month.Value is double value ? double.IsFinite(value) && month.ComparableDays > 0 : month.ComparableDays == 0) &&
+                        month.ComparableDays >= 0 && month.ComparableDays <= month.EligibleDays &&
+                        month.EligibleDays <= analysis.Available.Count * 31 &&
+                        month.Observations.Valid >= 0 && month.Observations.Valid <= month.Observations.Present &&
+                        month.Observations.Present <= month.Observations.Expected).All(valid => valid)) &&
+                group.Series.DistinctBy(series => (series.CityId, series.Metric)).Count() == group.Series.Length) &&
+            groups.DistinctBy(group => group.Group).Count() == groups.Length;
     }
 
     private static bool ValidCoverage(MonthlyCoverage[]? coverage, YearRange range)

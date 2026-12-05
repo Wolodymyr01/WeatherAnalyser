@@ -44,6 +44,9 @@ internal static class NumericCells
     public static void AttachTemperature(DataGridColumn column, string field) =>
         SetHeatBackground(column, new TemperatureHeatConverter(field), new Binding("."), nameof(ItemsControl.ItemsSource));
 
+    public static void AttachTemperaturePath(DataGridColumn column, string path) =>
+        SetHeatBackground(column, new TemperatureHeatConverter(null), new Binding(path), nameof(ItemsControl.ItemsSource));
+
     public static void AttachDifference(DataGridColumn column, string path) =>
         SetHeatBackground(column, new DifferenceHeatConverter(), new Binding(path), nameof(FrameworkElement.Tag));
 
@@ -151,11 +154,11 @@ internal static class NumericCells
             throw new NotSupportedException();
     }
 
-    private sealed class TemperatureHeatConverter(string field) : IMultiValueConverter
+    private sealed class TemperatureHeatConverter(string? field) : IMultiValueConverter
     {
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
-            double value = Value(Field(values[0], field));
+            double value = Value(field is null ? values[0] : Field(values[0], field));
             if (!double.IsFinite(value) || values[2] is not SolidColorBrush surface)
                 return Brushes.Transparent;
             var accent = TemperatureColor(value);

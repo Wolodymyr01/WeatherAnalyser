@@ -41,11 +41,15 @@ public partial class MainWindow
     private void RememberAnalysis()
     {
         if (displayedRange is not { } range || climate.Length == 0) return;
+        var activeGroup = optionalViews.Where(pair => ReferenceEquals(DashboardTabs.SelectedItem, pair.Value.Tab))
+            .Select(pair => (WeatherGroup?)pair.Key).FirstOrDefault();
         latestAnalysis = new SavedAnalysis(displayedRequested, range, displayedWindow, climate,
             MonthPicker.SelectedIndex, (Baseline.SelectedItem as City)?.Id, threshold,
             SelectedTemperature(ThresholdMeasure.SelectedIndex), SelectedTemperature(DistributionMeasure.SelectedIndex),
-            SelectedTemperature(TemperatureTableMeasure.SelectedIndex), DashboardTabs.SelectedIndex, firstSegment, lastSegment,
-            CurrentProbabilitySettings(), displayedCustomPeriod, trendSettings.IsValid(range) ? trendSettings : null);
+            SelectedTemperature(TemperatureTableMeasure.SelectedIndex),
+            activeGroup is null ? DashboardTabs.SelectedIndex : 0, firstSegment, lastSegment,
+            CurrentProbabilitySettings(), displayedCustomPeriod, trendSettings.IsValid(range) ? trendSettings : null,
+            optionalClimate, activeGroup, optionalSelection.Values.ToArray());
     }
 
     private static TemperatureMeasure SelectedTemperature(int index) =>
@@ -53,8 +57,8 @@ public partial class MainWindow
 
     private void UpdateAnalysisButtons()
     {
-        SaveAnalysisButton.IsEnabled = climate.Length > 0 && !analysisFileBusy && loading is null;
-        LoadAnalysisButton.IsEnabled = !analysisFileBusy && loading is null;
+        SaveAnalysisButton.IsEnabled = climate.Length > 0 && !analysisFileBusy;
+        LoadAnalysisButton.IsEnabled = !analysisFileBusy;
     }
 
     private void PersistLastAnalysis()
@@ -122,13 +126,14 @@ public partial class MainWindow
 
     internal async Task LoadAnalysisFileAsync(string path, bool automatic = false)
     {
-        if (analysisFileBusy || loading is not null || lifetime.IsCancellationRequested) return;
+        if (analysisFileBusy || lifetime.IsCancellationRequested) return;
         analysisFileBusy = true;
+        var revision = ++analysisRevision;
         try
         {
             UpdateAnalysisButtons();
             var analysis = await Task.Run(() => AnalysisStore.Read(path));
-            if (lifetime.IsCancellationRequested || automatic && selected.Count > 0 || loading is not null) return;
+            if (lifetime.IsCancellationRequested || automatic && selected.Count > 0 || revision != analysisRevision) return;
             RestoreAnalysis(analysis);
             logger.LogInformation("Restored analysis for {Range} and {CityCount} cities", analysis.Available, analysis.Cities.Length);
         }
@@ -154,6 +159,7 @@ public partial class MainWindow
             calculating.Cancel();
             ranking?.Cancel();
             history = null;
+            downloadedOptional = null;
             session = [];
             selected.Clear();
             foreach (var city in analysis.Cities) selected.Add(city.City);
@@ -167,7 +173,7 @@ public partial class MainWindow
             TemperatureTableMeasure.SelectedIndex = (int)SelectedTemperature((int)analysis.TableMeasure);
             ThresholdMeasure.SelectedIndex = (int)SelectedTemperature((int)analysis.ThresholdMeasure);
             DistributionMeasure.SelectedIndex = (int)SelectedTemperature((int)analysis.DistributionMeasure);
-            DashboardTabs.SelectedIndex = Math.Clamp(analysis.Tab, 0, DashboardTabs.Items.Count - 1);
+            DashboardTabs.SelectedIndex = Math.Clamp(analysis.Tab, 0, DashboardTabs.Items.Count - optionalViews.Count - 1);
             firstSegment = Math.Clamp(analysis.FirstSegment, 1, 36);
             lastSegment = Math.Clamp(analysis.LastSegment, firstSegment, 36);
             window = displayedWindow = analysis.Window;
@@ -182,15 +188,22 @@ public partial class MainWindow
             RestoreTrendSettings(analysis.Trend);
             displayedRequested = analysis.Requested;
             climate = analysis.Cities;
+            optionalClimate = analysis.Optional ?? [];
+            optionalSelection.Clear();
+            foreach (var group in optionalClimate)
+                foreach (var metric in analysis.OptionalMetrics ?? [])
+                    if (group.Series.Any(item => item.Metric == metric)) optionalSelection[group.Group] = metric;
             CoverageStatus.Text = $"ERA5 · {analysis.Available} · Temperature {window}";
             if (analysis.Available != analysis.Requested) CoverageStatus.Text += $" · Requested {analysis.Requested}";
-            Status.Text = "Restored saved analysis from disk.";
+            Status.Text = "";
         }
         finally
         {
             restoringAnalysis = false;
         }
         RefreshDashboard();
+        if (analysis.OptionalTab is { } tab && optionalViews.TryGetValue(tab, out var view))
+            DashboardTabs.SelectedItem = view.Tab;
         RememberAnalysis();
     }
 
@@ -217,6 +230,7 @@ public partial class MainWindow
             var cached = await workflows.LoadAsync(plan, limit, null, operation.Token, allowDownload: false);
             if (!calculating.CanPublish(operation)) return;
             history = cached with { Requested = displayedRequested };
+            downloadedOptional = null;
             historyCustomPeriod = displayedCustomPeriod;
             session = cached.Histories;
             window = requestedWindow;

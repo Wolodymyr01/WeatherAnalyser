@@ -14,7 +14,7 @@ public partial class MainWindow
 {
     private City[] cachedCities = [];
     private City[] onlineCities = [];
-    private HistoryPlan? preparedPlan;
+    private ComparisonPlan? preparedPlan;
     private readonly LatestRequest checkingPlan = new();
 
     private void ThemeClicked(object sender, RoutedEventArgs e)
@@ -23,6 +23,7 @@ public partial class MainWindow
         ApplyAppearance();
         SavePreferences();
         RefreshDashboard();
+        ScrollToSelectedTab();
     }
 
     private void ApplyAppearance()
@@ -203,12 +204,12 @@ public partial class MainWindow
 
     private async Task RefreshPlanAsync()
     {
-        if (lifetime.IsCancellationRequested || loading is not null) return;
+        if (lifetime.IsCancellationRequested) return;
         InvalidatePlan();
         if (!TryRequestedPeriod(out var range)) return;
         if (selected.Count == 0)
         {
-            ArchiveEstimate.Text = "Select cities to preview the archive request cost.";
+            ArchiveEstimate.Text = UiText.Get("ArchivePickCities");
             BannerEstimateText.Text = "";
             DownloadEstimateBanner.Visibility = Visibility.Collapsed;
             UpdateActionBanner();
@@ -218,24 +219,20 @@ public partial class MainWindow
         using var operation = checkingPlan.Start(lifetime.Token);
         var cities = selected.ToArray();
         var recentSession = session;
-        ArchiveEstimate.Text = $"Checking local coverage for {range}…";
+        var groups = SelectedOptionalGroups();
+        var optionalSession = downloadedOptional;
+        ArchiveEstimate.Text = UiText.Format("ArchiveChecking", range);
         try
         {
-            var plan = await workflows.PrepareAsync(cities, range, recentSession, operation.Token);
+            var plan = await workflows.PrepareComparisonAsync(cities, range, recentSession, groups, optionalSession, operation.Token);
             if (!checkingPlan.CanPublish(operation)) return;
             preparedPlan = plan;
             var quotaShare = plan.EstimatedCalls / OpenMeteoClient.FreeCallsPerDay;
             ArchiveEstimate.Text = plan.HttpRequests == 0
-                ? $"Archive estimate for {range} · 0 HTTP requests · " +
-                    (plan.CachedRange is null ? "no compatible common years." : "ready offline.")
-                : $"Archive estimate for {range} · {plan.HttpRequests:N0} HTTP requests · " +
-                    $"≈ {plan.EstimatedCalls:N1} quota calls ({quotaShare:P1} of daily limit), before retries.";
-            BannerEstimateText.Text = plan.HttpRequests > 0 ? ArchiveEstimate.Text : "";
-            DownloadEstimateBanner.Visibility = plan.HttpRequests > 0 ? Visibility.Visible : Visibility.Collapsed;
+                ? UiText.Format(plan.Base.CachedRange is null ? "ArchiveEstimateEmpty" : "ArchiveEstimateReady", range)
+                : UiText.Format("ArchiveEstimateDownload", range, plan.HttpRequests, plan.Optional.Requests.Count,
+                    plan.EstimatedCalls, quotaShare);
             UpdateAvailability();
-            AnalyseCachedButton.Visibility = plan.HttpRequests > 0 && plan.CachedRange is not null
-                ? Visibility.Visible : Visibility.Collapsed;
-            AnalyseCachedButton.ToolTip = plan.CachedRange?.ToString();
             UpdateActionBanner();
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested) { }
@@ -243,12 +240,27 @@ public partial class MainWindow
         {
             logger.RecordFailure("Prepare archive request", exception);
             if (checkingPlan.CanPublish(operation))
-                ArchiveEstimate.Text = "Could not check the city cache. Try again.";
+                ArchiveEstimate.Text = UiText.Get("ArchiveEstimateError");
         }
         finally
         {
             checkingPlan.Finish(operation);
         }
+    }
+
+    private WeatherGroup[] SelectedOptionalGroups()
+    {
+        var groups = new List<WeatherGroup>(2);
+        if (HumidityAndWindOption.IsChecked == true) groups.Add(WeatherGroup.HumidityAndWind);
+        if (SolarAndCloudOption.IsChecked == true) groups.Add(WeatherGroup.SolarAndCloud);
+        return groups.ToArray();
+    }
+
+    private async void OptionalGroupChanged(object sender, RoutedEventArgs e)
+    {
+        if (!ready) return;
+        try { await RefreshPlanAsync(); }
+        catch (Exception exception) { EventFailed("OptionalGroupChanged", exception, ArchiveEstimate); }
     }
 
     internal sealed record CityResult(City City, string Source)

@@ -42,12 +42,16 @@ internal static partial class Program
         AdvancedStatistics();
         CorrelationChecks();
         ArchiveContract().GetAwaiter().GetResult();
+        OptionalArchiveContract().GetAwaiter().GetResult();
+        OptionalCalculations();
+        LocalisedText();
         var root = Path.Combine(Path.GetTempPath(), "WeatherAnalyser-checks-" + Guid.NewGuid().ToString("N"));
         try
         {
             CacheAndResume(Path.Combine(root, "cache")).GetAwaiter().GetResult();
             VersionedCache(Path.Combine(root, "migration"));
             SavedFormats(Path.Combine(root, "save-formats"));
+            OptionalCacheAndResume(Path.Combine(root, "optional")).GetAwaiter().GetResult();
             RequestLifetime();
             LogFiles(Path.Combine(root, "diagnostics"));
             if (args is ["--ui", var screenshots]) Desktop(Path.Combine(root, "ui"), screenshots);
@@ -454,6 +458,7 @@ internal static partial class Program
             True(new PreferencesStore(root).Read().CollapsedCountries?.Length == 1, "Save collapsed country state");
             Equal(0, archive.Calls.Count, "Cached desktop comparison and threshold adjustments require no downloads");
             CheckDownloadProgress(Path.Combine(root, "download-check"), screenshots);
+            CheckOptionalDownloads(Path.Combine(root, "optional-check"), screenshots);
             CheckPeriodAndHandlerRecovery(Path.Combine(root, "handler-check"), screenshots);
         }
         finally
@@ -590,6 +595,9 @@ internal static partial class Program
             Equal(Visibility.Visible, panel.Visibility, "Download bar displayed before the first request");
             Equal(32d, bar.Maximum, "Download bar maximum matches the 30 years and two boundaries");
             Equal(0d, bar.Value, "Download begins at zero completed requests");
+            Click(window, "AnalyseButton");
+            Pump(() => Control<TextBlock>(window, "Status").Text == UiText.Get("NoCachedComparison"));
+            Equal(Visibility.Visible, panel.Visibility, "Checking an empty cache leaves the download running");
             archive.ReleaseFirst();
             Pump(() => bar.Value == 1);
             Snapshot(window, Path.Combine(screenshots, "download-progress.png"));
@@ -743,6 +751,14 @@ internal static partial class Program
             Equal(24, chunk.Hours.Length, "Live archive sample");
             True(chunk.Hours.All(hour => float.IsFinite(hour.Temperature)), "Live 2 m temperatures");
             Console.WriteLine($"{city.Name}: live geocoding and 24 hours of ERA5 verified.");
+            if (city.Id == Warsaw.Id)
+                foreach (var group in Enum.GetValues<WeatherGroup>())
+                {
+                    var optional = await client.DownloadAsync(found, group, start, start + 86400, default);
+                    True(optional.MatchesBase(chunk.Dataset), $"Live {group} grid matches the base archive");
+                    True(optional.Columns.All(column => column.Any(float.IsFinite)), $"Live {group} observations");
+                    Console.WriteLine($"{city.Name}: live {group} fields and grid verified.");
+                }
         }
         var oldYear = HistoryLoader.RequestedRange(30, DateTimeOffset.UtcNow).First;
         var early = await client.DownloadAsync(Warsaw, CityHistory.UtcJanuary(oldYear), CityHistory.UtcJanuary(oldYear + 1), default);
