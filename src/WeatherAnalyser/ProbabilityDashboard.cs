@@ -148,10 +148,10 @@ public partial class MainWindow
             {
                 Content = $"{sign} {thresholdValue:G} °C",
                 GroupName = "ProbabilityTableThreshold",
+                Style = (Style)FindResource("SegmentedRadio"),
                 Tag = thresholdValue,
                 IsChecked = thresholdValue == selectedThreshold,
-                Margin = new Thickness(0, 0, 14, 4),
-                VerticalContentAlignment = VerticalAlignment.Center
+                Margin = new Thickness(0, 0, 6, 4)
             };
             radio.Checked += (_, _) =>
             {

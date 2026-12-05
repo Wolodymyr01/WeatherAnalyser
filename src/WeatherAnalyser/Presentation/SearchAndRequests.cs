@@ -15,7 +15,7 @@ public partial class MainWindow
     private City[] cachedCities = [];
     private City[] onlineCities = [];
     private HistoryPlan? preparedPlan;
-    private CancellationTokenSource? checkingPlan;
+    private readonly LatestRequest checkingPlan = new();
 
     private void ThemeClicked(object sender, RoutedEventArgs e)
     {
@@ -40,13 +40,23 @@ public partial class MainWindow
         }
     }
 
-    private async void SearchClicked(object sender, RoutedEventArgs e) => await SearchAsync();
+    private async void SearchClicked(object sender, RoutedEventArgs e)
+    {
+        try { await SearchAsync(); }
+        catch (Exception exception) { EventFailed("SearchClicked", exception, SearchStatus); }
+    }
 
     private async void SearchKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter) return;
+        try { await SearchFromKeyboardAsync(e); }
+        catch (Exception exception) { EventFailed("SearchKeyDown", exception, SearchStatus); }
+    }
+
+    private Task SearchFromKeyboardAsync(KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return Task.CompletedTask;
         e.Handled = true;
-        await SearchAsync();
+        return SearchAsync();
     }
 
     private void CityFilterChanged(object sender, TextChangedEventArgs e)
@@ -116,7 +126,9 @@ public partial class MainWindow
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException or
             KeyNotFoundException or OperationCanceledException or IOException)
         {
-            if (input == SearchInput()) ShowCityResults($"Online search unavailable. {exception.Message}");
+            logger.RecordFailure("City search", exception);
+            if (input == SearchInput() && !lifetime.IsCancellationRequested)
+                ShowCityResults("Online search unavailable. Try again.");
         }
         finally
         {
@@ -124,21 +136,36 @@ public partial class MainWindow
         }
     }
 
-    private void AddClicked(object sender, RoutedEventArgs e) => AddSearchResult();
-    private void SearchResultDoubleClicked(object sender, MouseButtonEventArgs e)
+    private async void AddClicked(object sender, RoutedEventArgs e)
     {
-        if (e.OriginalSource is DependencyObject source &&
-            ItemsControl.ContainerFromElement(SearchResults, source) is ListBoxItem) AddSearchResult();
+        try { await AddSearchResultAsync(); }
+        catch (Exception exception) { EventFailed("AddClicked", exception, SearchStatus); }
     }
 
-    private void SearchResultKeyDown(object sender, KeyEventArgs e)
+    private async void SearchResultDoubleClicked(object sender, MouseButtonEventArgs e)
     {
-        if (e.Key != Key.Enter) return;
-        AddSearchResult();
+        try { await AddDoubleClickedResultAsync(e); }
+        catch (Exception exception) { EventFailed("SearchResultDoubleClicked", exception, SearchStatus); }
+    }
+
+    private Task AddDoubleClickedResultAsync(MouseButtonEventArgs e) =>
+        e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(SearchResults, source) is ListBoxItem
+            ? AddSearchResultAsync() : Task.CompletedTask;
+
+    private async void SearchResultKeyDown(object sender, KeyEventArgs e)
+    {
+        try { await AddSearchResultFromKeyboardAsync(e); }
+        catch (Exception exception) { EventFailed("SearchResultKeyDown", exception, SearchStatus); }
+    }
+
+    private Task AddSearchResultFromKeyboardAsync(KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return Task.CompletedTask;
         e.Handled = true;
+        return AddSearchResultAsync();
     }
 
-    private void AddSearchResult() => AddCity((SearchResults.SelectedItem as CityResult)?.City);
+    private Task AddSearchResultAsync() => AddCityAsync((SearchResults.SelectedItem as CityResult)?.City);
 
     private void CountryGroupLoaded(object sender, RoutedEventArgs e)
     {
@@ -162,9 +189,6 @@ public partial class MainWindow
         }
     }
 
-    private YearRange RequestedPeriod() =>
-        HistoryLoader.RequestedRange(Period.SelectedIndex == 1 ? 20 : 30, DateTimeOffset.UtcNow);
-
     private void RefreshQuotaNote()
     {
         var caps = $"Published free limits · {OpenMeteoClient.FreeCallsPerMinute:N0}/min · {OpenMeteoClient.FreeCallsPerHour:N0}/hour · " +
@@ -177,53 +201,53 @@ public partial class MainWindow
             : $"{caps} · no current usage reading";
     }
 
-    private async void PeriodChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (ready && !restoringAnalysis) await RefreshPlanAsync();
-    }
-
     private async Task RefreshPlanAsync()
     {
         if (lifetime.IsCancellationRequested || loading is not null) return;
-        checkingPlan?.Cancel();
-        preparedPlan = null;
-        AnalyseButton.IsEnabled = false;
-        AnalyseCachedButton.Visibility = Visibility.Collapsed;
+        InvalidatePlan();
+        if (!TryRequestedPeriod(out var range)) return;
         if (selected.Count == 0)
         {
             ArchiveEstimate.Text = "Select cities to preview the archive request cost.";
+            BannerEstimateText.Text = "";
+            DownloadEstimateBanner.Visibility = Visibility.Collapsed;
+            UpdateActionBanner();
             return;
         }
 
-        using var operation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        checkingPlan = operation;
+        using var operation = checkingPlan.Start(lifetime.Token);
         var cities = selected.ToArray();
-        var range = RequestedPeriod();
         var recentSession = session;
         ArchiveEstimate.Text = $"Checking local coverage for {range}…";
         try
         {
-            var plan = await Task.Run(() => loader.Prepare(cities, range, recentSession, operation.Token));
-            if (operation.IsCancellationRequested) return;
+            var plan = await workflows.PrepareAsync(cities, range, recentSession, operation.Token);
+            if (!checkingPlan.CanPublish(operation)) return;
             preparedPlan = plan;
             var quotaShare = plan.EstimatedCalls / OpenMeteoClient.FreeCallsPerDay;
             ArchiveEstimate.Text = plan.HttpRequests == 0
-                ? $"Archive estimate for {range} · 0 HTTP requests · ready offline."
+                ? $"Archive estimate for {range} · 0 HTTP requests · " +
+                    (plan.CachedRange is null ? "no compatible common years." : "ready offline.")
                 : $"Archive estimate for {range} · {plan.HttpRequests:N0} HTTP requests · " +
                     $"≈ {plan.EstimatedCalls:N1} quota calls ({quotaShare:P1} of daily limit), before retries.";
-            AnalyseButton.IsEnabled = true;
+            BannerEstimateText.Text = plan.HttpRequests > 0 ? ArchiveEstimate.Text : "";
+            DownloadEstimateBanner.Visibility = plan.HttpRequests > 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateAvailability();
             AnalyseCachedButton.Visibility = plan.HttpRequests > 0 && plan.CachedRange is not null
                 ? Visibility.Visible : Visibility.Collapsed;
             AnalyseCachedButton.ToolTip = plan.CachedRange?.ToString();
+            UpdateActionBanner();
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested) { }
-        catch (Exception exception) when (IsCacheError(exception))
+        catch (Exception exception)
         {
-            if (!operation.IsCancellationRequested) ArchiveEstimate.Text = $"Could not check the city cache. {exception.Message}";
+            logger.RecordFailure("Prepare archive request", exception);
+            if (checkingPlan.CanPublish(operation))
+                ArchiveEstimate.Text = "Could not check the city cache. Try again.";
         }
         finally
         {
-            if (ReferenceEquals(checkingPlan, operation)) checkingPlan = null;
+            checkingPlan.Finish(operation);
         }
     }
 

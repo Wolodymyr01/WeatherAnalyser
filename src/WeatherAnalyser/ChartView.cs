@@ -16,7 +16,8 @@ public sealed record ChartSeries(Brush Color, int Style, ChartKind Kind, IReadOn
 public sealed record ChartModel(double XMin, double XMax, double YMin, double YMax,
     IReadOnlyList<ChartSeries> Series, string? Unit = null, string[]? Labels = null,
     int Highlight = 0, bool SelectMonth = false, string? XTitle = null, int YIntervals = 4,
-    double? VerticalGuide = null, (double X, string Label)[]? Ticks = null, int PointsPerMonth = 1);
+    double? VerticalGuide = null, (double X, string Label)[]? Ticks = null, int PointsPerMonth = 1,
+    double? HorizontalGuide = null);
 
 public sealed class ChartView : FrameworkElement
 {
@@ -26,9 +27,34 @@ public sealed class ChartView : FrameworkElement
     private Rect plot;
     private double? dragOrigin;
     private double dragPosition;
+    private double? hoverX;
+    private int? highlightedSeriesIndex;
 
     public event Action<int>? MonthSelected;
     public event Action<double, double>? RangeSelected;
+    public event Action<double?>? HoverXChanged;
+
+    public double? HoverX
+    {
+        get => hoverX;
+        set
+        {
+            if (hoverX == value) return;
+            hoverX = value;
+            InvalidateVisual();
+        }
+    }
+
+    public int? HighlightedSeriesIndex
+    {
+        get => highlightedSeriesIndex;
+        set
+        {
+            if (highlightedSeriesIndex == value) return;
+            highlightedSeriesIndex = value;
+            InvalidateVisual();
+        }
+    }
 
     public ChartModel? Model
     {
@@ -105,12 +131,19 @@ public sealed class ChartView : FrameworkElement
         dc.PushClip(new RectangleGeometry(plot));
         if (m.VerticalGuide is double guide && guide >= m.XMin && guide <= m.XMax)
             dc.DrawLine(CreatePen((Brush)FindResource("Muted"), 1, 1), new Point(X(guide), plot.Top), new Point(X(guide), plot.Bottom));
+        if (m.HorizontalGuide is double hGuide && hGuide >= m.YMin && hGuide <= m.YMax)
+            dc.DrawLine(CreatePen((Brush)FindResource("Muted"), 1, 1), new Point(plot.Left, Y(hGuide)), new Point(plot.Right, Y(hGuide)));
+        if (hoverX is double hx && hx >= m.XMin && hx <= m.XMax)
+            dc.DrawLine(new Pen(WithOpacity((Brush)FindResource("Focus"), .55), 1), new Point(X(hx), plot.Top), new Point(X(hx), plot.Bottom));
         var stacked = new Dictionary<double, double>();
-        foreach (var series in m.Series)
+        for (var seriesIndex = 0; seriesIndex < m.Series.Count; seriesIndex++)
         {
-            var pen = CreatePen(series.Color, series.Style, series.Reference ? 1.15 : 2);
-            var rangePen = new Pen(WithOpacity(series.Color, .40), 1.2);
-            var barFill = series.Kind == ChartKind.Bars ? WithOpacity(series.Color, .55) : null;
+            var series = m.Series[seriesIndex];
+            var dimmed = highlightedSeriesIndex is int focusIndex && !series.Reference && seriesIndex != focusIndex;
+            var seriesColor = dimmed ? WithOpacity(series.Color, .20) : series.Color;
+            var pen = CreatePen(seriesColor, series.Style, series.Reference ? 1.15 : dimmed ? 1.5 : 2);
+            var rangePen = new Pen(WithOpacity(seriesColor, dimmed ? .15 : .40), 1.2);
+            var barFill = series.Kind == ChartKind.Bars ? WithOpacity(seriesColor, .55) : null;
             Point? previous = null;
             foreach (var entry in series.Points)
             {
@@ -130,7 +163,7 @@ public sealed class ChartView : FrameworkElement
                         stacked[entry.X] = top;
                         var width = Math.Min(112, plot.Width / Math.Max(1, m.Labels?.Length ?? 1) * .55);
                         var rectangle = new Rect(current.X - width / 2, Y(top), width, Y(bottom) - Y(top));
-                        dc.DrawRectangle(series.Color, new Pen(surface, .6), rectangle);
+                        dc.DrawRectangle(seriesColor, new Pen(surface, .6), rectangle);
                         AddHit(rectangle, entry.Tooltip);
                         break;
                     }
@@ -140,7 +173,7 @@ public sealed class ChartView : FrameworkElement
                         DrawWhiskers(dc, pen, current.X, Y(entry.Low), Y(entry.High), width / 3);
                         var box = new Rect(current.X - width / 2, Y(entry.BoxHigh), width,
                             Math.Max(1, Y(entry.BoxLow) - Y(entry.BoxHigh)));
-                        dc.DrawRectangle(WithOpacity(series.Color, .15), pen, box);
+                        dc.DrawRectangle(WithOpacity(seriesColor, .15), pen, box);
                         dc.DrawLine(pen, new Point(box.Left, current.Y), new Point(box.Right, current.Y));
                         AddHit(new Rect(box.Left, Y(entry.High) - 3, width, Math.Max(7, Y(entry.Low) - Y(entry.High) + 6)), entry.Tooltip);
                         break;
@@ -160,7 +193,7 @@ public sealed class ChartView : FrameworkElement
                     {
                         if (entry.Y <= 0) continue;
                         var rectangle = new Rect(X(entry.Low), current.Y, X(entry.High) - X(entry.Low), plot.Bottom - current.Y);
-                        dc.DrawRectangle(barFill, new Pen(series.Color, .8), rectangle);
+                        dc.DrawRectangle(barFill, new Pen(seriesColor, .8), rectangle);
                         AddHit(rectangle, entry.Tooltip);
                         break;
                     }
@@ -172,8 +205,8 @@ public sealed class ChartView : FrameworkElement
                         if (!series.Reference)
                         {
                             if (series.Kind == ChartKind.Line)
-                                DrawMarker(dc, current, series.Color, series.Style);
-                            else dc.DrawEllipse(WithOpacity(series.Color, .55), null, current, 2.45, 2.45);
+                                DrawMarker(dc, current, seriesColor, series.Style);
+                            else dc.DrawEllipse(WithOpacity(seriesColor, dimmed ? .18 : .55), null, current, 2.45, 2.45);
                             AddHit(new Rect(current.X - 5, current.Y - 5, 10, 10), entry.Tooltip);
                         }
                         previous = current;
@@ -209,7 +242,20 @@ public sealed class ChartView : FrameworkElement
         if (!plot.Contains(position))
         {
             hover.IsOpen = false;
+            if (hoverX is not null)
+            {
+                hoverX = null;
+                InvalidateVisual();
+                HoverXChanged?.Invoke(null);
+            }
             return;
+        }
+        if (model is { } activeModel && activeModel.Series.Any(s => s.Kind == ChartKind.Line))
+        {
+            var nextX = XValue(position.X, activeModel);
+            hoverX = nextX;
+            InvalidateVisual();
+            HoverXChanged?.Invoke(nextX);
         }
         // A city may share the same chart position with another city. Show every overlapping point.
         var descriptions = hits.Where(hit => hit.Bounds.Contains(position)).Select(hit => hit.Text)
@@ -227,6 +273,12 @@ public sealed class ChartView : FrameworkElement
     protected override void OnMouseLeave(MouseEventArgs e)
     {
         hover.IsOpen = false;
+        if (hoverX is not null)
+        {
+            hoverX = null;
+            InvalidateVisual();
+            HoverXChanged?.Invoke(null);
+        }
         base.OnMouseLeave(e);
     }
 

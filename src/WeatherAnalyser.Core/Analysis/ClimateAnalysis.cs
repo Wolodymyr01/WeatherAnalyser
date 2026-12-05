@@ -59,7 +59,7 @@ public sealed record WeatherMonth(int Year, int[] Counts, int Expected)
 }
 
 public sealed record ClimateMonth(int Month, IReadOnlyDictionary<int, int> WindowsByYear, TemperatureDay[] Days,
-    PrecipitationMonth[] Precipitation, WeatherMonth[] Weather)
+    PrecipitationMonth[] Precipitation, WeatherMonth[] Weather, MonthlyCoverage[]? Coverage = null)
 {
     public int TemperatureWindows => WindowsByYear.Values.Sum();
 
@@ -145,7 +145,7 @@ public readonly record struct Difference(double Value, int Count)
     }
 }
 
-public sealed record ClimateCity(City City, ClimateMonth[] Months, string Grid);
+public sealed record ClimateCity(City City, ClimateMonth[] Months, string Grid, DatasetIdentity? Dataset = null);
 
 public static class ClimateAnalysis
 {
@@ -161,55 +161,49 @@ public static class ClimateAnalysis
 
         var start = CityHistory.UtcJanuary(range.First) - 2 * 86400;
         var end = CityHistory.UtcJanuary(range.Last + 1) + 2 * 86400;
-        long previousTime = long.MinValue;
-        DateTime previousLocal = default;
-        var grids = new HashSet<(double Latitude, double Longitude, double Elevation)>();
-        foreach (var chunk in history.Chunks.Values.OrderBy(chunk => chunk.StartUtc))
+        var previousLocal = clock.LocalTime(start - 3600);
+        var chunks = history.Chunks.Values.Where(chunk => chunk.EndUtc > start && chunk.StartUtc < end)
+            .OrderBy(chunk => chunk.StartUtc).ToArray();
+        var datasets = chunks.Select(chunk => chunk.Dataset).Distinct().ToArray();
+        if (datasets.Length > 1) throw new InvalidDataException("The selected history contains different archive identities.");
+        var chunkIndex = 0;
+        for (var utc = start; utc < end; utc += 3600)
         {
-            if (chunk.EndUtc <= start || chunk.StartUtc >= end) continue;
-            grids.Add((chunk.Latitude, chunk.Longitude, chunk.Elevation));
-            for (var index = 0; index < chunk.Hours.Length; index++)
+            if ((utc - start) % (256 * 3600) == 0) cancellationToken.ThrowIfCancellationRequested();
+            while (chunkIndex < chunks.Length && chunks[chunkIndex].EndUtc <= utc) chunkIndex++;
+            Hour? hour = null;
+            if (chunkIndex < chunks.Length && chunks[chunkIndex].StartUtc <= utc)
             {
-                if (index % 256 == 0) cancellationToken.ThrowIfCancellationRequested();
-                var utc = chunk.StartUtc + index * 3600L;
-                if (utc < start || utc >= end) continue;
-                var local = clock.LocalTime(utc);
-                var hour = chunk.Hours[index];
-                if (window.AnalysisDate(local) is DateOnly day && day.Year >= range.First && day.Year <= range.Last)
-                {
-                    if (!daily.TryGetValue(day, out var accumulator))
-                        daily.Add(day, accumulator = new());
-                    accumulator.Add(hour.Temperature);
-                }
-
-                if (monthly.TryGetValue((local.Year, local.Month), out var localMonth))
-                {
-                    localMonth.ExpectedCodes++;
-                    if (hour.Code >= 0) localMonth.Codes[(int)Classify(hour.Code)]++;
-                }
-
-                var intervalStart = utc - 3600;
-                var localStart = previousTime == intervalStart ? previousLocal : clock.LocalTime(intervalStart);
-                var firstKey = (localStart.Year, localStart.Month);
-                var lastKey = (local.Year, local.Month);
-                if (firstKey == lastKey)
-                {
-                    if (monthly.TryGetValue(firstKey, out var month)) month.AddPrecipitation(hour, 1);
-                }
-                else
-                {
-                    // When a fractional-offset zone crosses local midnight inside an archive interval,
-                    // allocate that interval by overlap, assuming an even rate within the hour.
-                    var boundary = FindMonthBoundary(clock, intervalStart, utc, firstKey);
-                    var fraction = (boundary - intervalStart) / 3600d;
-                    if (fraction > 0 && monthly.TryGetValue(firstKey, out var first))
-                        first.AddPrecipitation(hour, fraction);
-                    if (fraction < 1 && monthly.TryGetValue(lastKey, out var last))
-                        last.AddPrecipitation(hour, 1 - fraction);
-                }
-                previousTime = utc;
-                previousLocal = local;
+                var chunk = chunks[chunkIndex];
+                hour = chunk.Hours[(int)((utc - chunk.StartUtc) / 3600)];
             }
+            var local = clock.LocalTime(utc);
+            if (window.AnalysisDate(local) is DateOnly day && day.Year >= range.First && day.Year <= range.Last)
+            {
+                if (!daily.TryGetValue(day, out var accumulator))
+                    daily.Add(day, accumulator = new());
+                accumulator.Add(hour?.Temperature);
+                monthly[(day.Year, day.Month)].Temperature.Add(hour.HasValue, hour is { } sample && float.IsFinite(sample.Temperature));
+            }
+
+            var firstKey = (previousLocal.Year, previousLocal.Month);
+            var lastKey = (local.Year, local.Month);
+            if (monthly.TryGetValue(lastKey, out var localMonth)) localMonth.AddWeather(hour);
+            if (firstKey == lastKey)
+            {
+                localMonth?.AddPrecipitation(hour, 1);
+            }
+            else
+            {
+                // Prorate intervals that straddle a local month boundary, assuming an even rate.
+                var intervalStart = utc - 3600;
+                var boundary = FindMonthBoundary(clock, intervalStart, utc, firstKey);
+                var fraction = (boundary - intervalStart) / 3600d;
+                if (fraction > 0 && monthly.TryGetValue(firstKey, out var first))
+                    first.AddPrecipitation(hour, fraction);
+                if (fraction < 1) localMonth?.AddPrecipitation(hour, 1 - fraction);
+            }
+            previousLocal = local;
         }
 
         var daysByMonth = daily.Where(item => item.Value.Valid)
@@ -221,15 +215,13 @@ public static class ClimateAnalysis
             var windowsByYear = windowsByMonth[month].GroupBy(day => day.Year).ToDictionary(group => group.Key, group => group.Count());
             return new ClimateMonth(month, windowsByYear, daysByMonth[month].OrderBy(day => day.Date).ToArray(),
                 years.Select(year => monthly[(year, month)].Precipitation(year)).ToArray(),
-                years.Select(year => monthly[(year, month)].Weather(year)).ToArray());
+                years.Select(year => monthly[(year, month)].Weather(year)).ToArray(),
+                years.Select(year => new MonthlyCoverage(year, monthly[(year, month)].Coverage())).ToArray());
         }).ToArray();
-        var grid = $"{grids.Count} reported archive grid locations";
-        if (grids.Count == 1)
-        {
-            var (latitude, longitude, elevation) = grids.Single();
-            grid = FormattableString.Invariant($"{latitude:F3}°, {longitude:F3}° · {elevation:F0} m");
-        }
-        return new ClimateCity(history.City, months, grid);
+        var dataset = datasets.SingleOrDefault();
+        var grid = dataset is null ? "Archive grid unavailable" :
+            FormattableString.Invariant($"{dataset.Latitude:F3}°, {dataset.Longitude:F3}° · {dataset.Elevation:F0} m");
+        return new ClimateCity(history.City, months, grid, dataset);
     }
 
     private static long FindMonthBoundary(CityClock clock, long start, long end, (int Year, int Month) first)
@@ -265,9 +257,9 @@ public static class ClimateAnalysis
         private int count;
         public bool Valid { get; private set; } = true;
 
-        public void Add(float temperature)
+        public void Add(float? observation)
         {
-            if (!float.IsFinite(temperature))
+            if (observation is not float temperature || !float.IsFinite(temperature))
             {
                 Valid = false;
                 return;
@@ -286,17 +278,55 @@ public static class ClimateAnalysis
         private double rain;
         private double snow;
         private double total;
-        public int ExpectedCodes { get; set; }
-        public int[] Codes { get; } = new int[Enum.GetValues<WeatherType>().Length];
+        public Counter Temperature { get; } = new();
+        private readonly Counter rainCount = new();
+        private readonly Counter snowCount = new();
+        private readonly Counter totalCount = new();
+        private readonly Counter weatherCount = new();
+        private readonly int[] codes = new int[Enum.GetValues<WeatherType>().Length];
 
-        public void AddPrecipitation(Hour hour, double fraction)
+        public void AddWeather(Hour? hour)
         {
-            rain += hour.Rain * fraction;
-            snow += hour.Snow * fraction;
-            total += hour.Precipitation * fraction;
+            var code = hour?.Code ?? -1;
+            weatherCount.Add(hour.HasValue, code >= 0);
+            if (code >= 0) codes[(int)Classify(code)]++;
         }
 
-        public PrecipitationMonth Precipitation(int year) => new(year, rain, snow, total);
-        public WeatherMonth Weather(int year) => new(year, Codes, ExpectedCodes);
+        public void AddPrecipitation(Hour? hour, double fraction)
+        {
+            Accumulate(ref rain, rainCount, hour?.Rain, fraction);
+            Accumulate(ref snow, snowCount, hour?.Snow, fraction);
+            Accumulate(ref total, totalCount, hour?.Precipitation, fraction);
+        }
+
+        private static void Accumulate(ref double sum, Counter counter, float? value, double fraction)
+        {
+            var valid = value is float amount && float.IsFinite(amount) && amount >= 0;
+            counter.Add(value.HasValue, valid);
+            if (valid) sum += value!.Value * fraction;
+        }
+
+        public ObservationCoverage Coverage() => new(Temperature.Value, totalCount.Value, rainCount.Value,
+            snowCount.Value, weatherCount.Value);
+        public PrecipitationMonth Precipitation(int year) => new(year, rainCount.Complete(rain),
+            snowCount.Complete(snow), totalCount.Complete(total));
+        public WeatherMonth Weather(int year) => new(year, codes, weatherCount.Value.Expected);
+    }
+
+    private sealed class Counter
+    {
+        private int expected;
+        private int present;
+        private int valid;
+        public ObservationCount Value => new(expected, present, valid);
+
+        public void Add(bool timestampPresent, bool observationValid)
+        {
+            expected++;
+            if (timestampPresent) present++;
+            if (observationValid) valid++;
+        }
+
+        public double Complete(double sum) => expected > 0 && expected == valid ? sum : double.NaN;
     }
 }

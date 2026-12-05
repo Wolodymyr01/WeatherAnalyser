@@ -12,7 +12,7 @@ using System.Windows.Threading;
 using WeatherAnalyser;
 using WeatherAnalyser.Core;
 
-internal static class Program
+internal static partial class Program
 {
     private static readonly City Warsaw = new(756135, "Warsaw", "Mazovia", "Poland", "PL", 52.23, 21.01, "Europe/Warsaw");
     private static readonly City London = new(2643743, "London", "England", "United Kingdom", "GB", 51.51, -.13, "Europe/London");
@@ -34,14 +34,21 @@ internal static class Program
             return;
         }
         LocalTimes();
+        CoverageContracts();
         PeriodsAndStatistics();
+        FlexiblePeriods();
         ThresholdCounts();
         ProbabilityCounts();
+        CorrelationChecks();
         ArchiveContract().GetAwaiter().GetResult();
         var root = Path.Combine(Path.GetTempPath(), "WeatherAnalyser-checks-" + Guid.NewGuid().ToString("N"));
         try
         {
             CacheAndResume(Path.Combine(root, "cache")).GetAwaiter().GetResult();
+            VersionedCache(Path.Combine(root, "migration"));
+            SavedFormats(Path.Combine(root, "save-formats"));
+            RequestLifetime();
+            LogFiles(Path.Combine(root, "diagnostics"));
             if (args is ["--ui", var screenshots]) Desktop(Path.Combine(root, "ui"), screenshots);
         }
         finally
@@ -226,6 +233,53 @@ internal static class Program
         True(Math.Abs(atMean.DayPercent + colder.DayPercent - 100d) < .0001, "Warm and cold single-day probabilities sum to 100%");
     }
 
+    private static void CorrelationChecks()
+    {
+        var rng = new Random(12345);
+        var start = new DateOnly(2022, 1, 1);
+        var totalDays = 365 * 3 + 1;
+        var baseNoise = new double[totalDays + 4];
+        for (var i = 0; i < baseNoise.Length; i++) baseNoise[i] = (rng.NextDouble() * 2 - 1) * 5;
+
+        ClimateCity MakeCity(City city, int lagShift, double offset)
+        {
+            var byMonth = Enumerable.Range(1, 12).ToDictionary(m => m, _ => new List<TemperatureDay>());
+            for (var i = 0; i < totalDays; i++)
+            {
+                var date = start.AddDays(i);
+                var seasonal = 10 + offset + 12 * Math.Cos(2 * Math.PI * (date.DayOfYear - 200) / 365.25);
+                var anomaly = baseNoise[i + 2 - lagShift];
+                var temp = seasonal + anomaly;
+                byMonth[date.Month].Add(new TemperatureDay(date, temp - 2, temp, temp + 2));
+            }
+            return new ClimateCity(city, Enumerable.Range(1, 12)
+                .Select(m => new ClimateMonth(m, new Dictionary<int, int>(), byMonth[m].ToArray(), [], [])).ToArray(), "");
+        }
+
+        var cityA = MakeCity(London, 0, 0);
+        var cityB = MakeCity(Warsaw, 2, -3);
+
+        var pair = TemperatureCorrelation.CalculatePair(cityA, cityB, TemperatureMeasure.Mean, CorrelationScope.FullYear);
+        Equal(15, pair.Lags.Length, "Lag range -7..+7 has 15 points");
+        Equal(2, pair.Peak.LagDays, "Detected exact +2 day synoptic lag");
+        True(pair.Peak.Correlation > .95, "Deseasonalized anomaly correlation peaks near 1 at true lag");
+        True(Math.Abs(pair.SameDay.Correlation) < .25, "Same-day deseasonalized correlation stays low despite shared seasonality");
+        True(double.IsFinite(pair.Peak.Low95) && pair.Peak.Low95 <= pair.Peak.Correlation && pair.Peak.Correlation <= pair.Peak.High95,
+            "Year-block bootstrap 95% CI brackets peak correlation");
+
+        var reversed = TemperatureCorrelation.CalculatePair(cityB, cityA, TemperatureMeasure.Mean, CorrelationScope.FullYear);
+        Equal(-2, reversed.Peak.LagDays, "Reversing city pair negates the peak lag");
+        True(Math.Abs(pair.Peak.Correlation - reversed.Peak.Correlation) < .01, "Peak correlation magnitude is symmetric");
+
+        var spearman = TemperatureCorrelation.CalculatePair(cityA, cityB, TemperatureMeasure.Mean,
+            CorrelationScope.FullYear, method: CorrelationMethod.Spearman);
+        Equal(2, spearman.Peak.LagDays, "Spearman also recovers exact +2 day lag");
+        True(spearman.Peak.Correlation > .90, "Spearman correlation is strong at true lag");
+
+        var scatter = TemperatureCorrelation.Scatter(cityA, cityB, TemperatureMeasure.Mean, CorrelationScope.FullYear, 7, 2);
+        True(scatter.Length > 1000, "Full-year scatter aligns over 1,000 days across 3 years");
+    }
+
     private static async Task CacheAndResume(string root)
     {
         var year = new YearRange(2025, 2025);
@@ -266,7 +320,7 @@ internal static class Program
             .CoversYear(2025), "Small cache retains the complete history of its city");
         cache.SetLimit(1);
         Equal(1, new WeatherCache(root).ReadLimit(), "Persist cache settings");
-        var damaged = Path.Combine(root, "era5-v1", London.Id.ToString(), "2025.hours.gz");
+        var damaged = Path.Combine(root, "era5-v2", London.Id.ToString(), "2025.hours.gz");
         File.WriteAllText(damaged, "damaged archive");
         Equal<ArchiveChunk?>(null, cache.Read(London, 2025), "Damaged chunks are ignored");
         archive.Calls.Clear();
@@ -343,8 +397,8 @@ internal static class Program
             Equal(12, monthly.Series[0].Points.Count, "Twelve calendar-month points per city");
             Equal("Jan", monthly.Labels![0], "Threshold series starts in January");
             Equal("Dec", monthly.Labels[^1], "Threshold series ends in December");
-            Equal(48, Control<DataGrid>(window, "MonthlyThresholdTable").Items.Count, "Monthly table includes four cities for every month");
-            Equal("February 1–28/29", NumericCells.Field(Control<DataGrid>(window, "MonthlyThresholdTable").Items[4], "Month"),
+            Equal(12, Control<DataGrid>(window, "MonthlyThresholdTable").Items.Count, "Monthly table shows 12 chronological calendar months");
+            Equal("February 1–28/29", NumericCells.Field(Control<DataGrid>(window, "MonthlyThresholdTable").Items[1], "Month"),
                 "Threshold table shows the full date span including leap days");
             for (var index = 0; index < 4; index++)
             {
@@ -358,8 +412,19 @@ internal static class Program
             Equal("Switch to light", Control<Button>(window, "ThemeButton").Content, "Dark mode applied");
             Snapshot(window, Path.Combine(screenshots, "threshold-dark.png"));
             CheckProbabilityDashboard(window, tab, screenshots);
-            tab.SelectedItem = Control<TabItem>(window, "CacheTab");
+            CheckStatisticsDashboard(window, tab, screenshots);
+            window.SetCacheViewOpen(true);
+            var observationTable = Control<DataGrid>(window, "ObservationTable");
+            Equal(20, observationTable.Items.Count, "Report all variables for each city");
+            window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            observationTable.BringIntoView();
             Snapshot(window, Path.Combine(screenshots, "cache-dark.png"));
+            Click(window, "ThemeButton");
+            window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            observationTable.BringIntoView();
+            Snapshot(window, Path.Combine(screenshots, "cache-light.png"));
+            Click(window, "ThemeButton");
+            window.SetCacheViewOpen(false);
             tab.SelectedItem = Control<TabItem>(window, "RankingsTab");
             Click(window, "BulkRunButton");
             var rankingTable = Control<DataGrid>(window, "BulkTable");
@@ -386,6 +451,7 @@ internal static class Program
             True(new PreferencesStore(root).Read().CollapsedCountries?.Length == 1, "Save collapsed country state");
             Equal(0, archive.Calls.Count, "Cached desktop comparison and threshold adjustments require no downloads");
             CheckDownloadProgress(Path.Combine(root, "download-check"), screenshots);
+            CheckPeriodAndHandlerRecovery(Path.Combine(root, "handler-check"), screenshots);
         }
         finally
         {
@@ -436,6 +502,26 @@ internal static class Program
         Snapshot(window, Path.Combine(screenshots, "probability-table-dark.png"));
         Control<ComboBox>(window, "ProbabilityDirection").SelectedIndex = 1;
         True(day.Model!.Series[0].Points[0].Y < .001, "Direction control switches to cold threshold crossings");
+    }
+
+    private static void CheckStatisticsDashboard(MainWindow window, TabControl tabs, string screenshots)
+    {
+        tabs.SelectedItem = Control<TabItem>(window, "StatisticsTab");
+        Equal(Visibility.Collapsed, Control<FrameworkElement>(window, "ContextBar").Visibility,
+            "Full-year correlation hides irrelevant global Month/Baseline bar");
+        var lagChart = Control<ChartView>(window, "CorrelationLagChart");
+        Equal(3, lagChart.Model!.Series.Count, "Lag chart shows three comparison cities against reference");
+        Equal(15, lagChart.Model.Series[0].Points.Count, "Lag chart covers -7 to +7 days");
+        Equal(4, Control<DataGrid>(window, "CorrelationMatrix").Items.Count, "Pairwise matrix includes all four cities");
+        True(Control<ChartView>(window, "CorrelationScatterChart").Model!.Series.Count >= 1, "Scatter plot renders aligned anomalies");
+        Snapshot(window, Path.Combine(screenshots, "statistics-correlation-dark.png"));
+
+        Control<RadioButton>(window, "DistributionsModeButton").IsChecked = true;
+        Equal(Visibility.Visible, Control<FrameworkElement>(window, "MonthGroup").Visibility,
+            "Distributions mode shows contextual Month selector");
+        Equal(4, Control<DataGrid>(window, "DistributionTable").Items.Count, "Distribution diagnostics table lists all four cities");
+        Snapshot(window, Path.Combine(screenshots, "statistics-distributions-dark.png"));
+        Control<RadioButton>(window, "CorrelationModeButton").IsChecked = true;
     }
 
     private static void CheckSegmentDifferences(MainWindow window)

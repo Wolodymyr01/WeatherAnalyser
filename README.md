@@ -5,7 +5,7 @@ WeatherAnalyser is a Windows desktop application (WPF / .NET 10) for comparing h
 ## Features
 
 - **City search & local cache**: Browse recent and cached cities grouped by country, filter locally as you type, or search Open-Meteo. Downloaded hourly data is stored in compressed, resumable UTC chunks under `%LOCALAPPDATA%\WeatherAnalyser` with a configurable 1–100 city limit.
-- **Custom local-time windows**: Analyse any 24-hour local-time window (including overnight windows and DST/historical offset transitions via Windows ICU) or all local hours across the latest 20 or 30 complete calendar years.
+- **Local-time windows and historical periods**: Analyse a city-local time window or all local hours, using the latest 20 or 30 complete years or an inclusive custom year range.
 - **Temperature & baseline comparisons**: Interactive 10-day period charts (min, mean, max) with drag-to-zoom, sortable monthly statistics, and half-year mean difference tables relative to a chosen baseline city.
 - **Thresholds & distributions**: Yearly and monthly threshold-crossing counts, histograms, normal Q–Q plots with skewness and correlation diagnostics, and positive rain/snow distributions.
 - **Probability**: Normal-model threshold probabilities (single day, at least one day, and every day in each 10-day period) using each period's mean, standard deviation, and within-period correlation.
@@ -38,6 +38,13 @@ Build or obtain the x64 MSI installer (`artifacts/installer/WeatherAnalyser-Setu
 4. **Probability tab**: Pick an analysed city, daily statistic, crossing condition (`≥` or `≤`), and up to five thresholds. For each of the 36 calendar periods (days 1–10, 11–20, 21–end), single-day probability is estimated from the period's mean and standard deviation, and multi-day probabilities (*At least one* and *Every day*) account for within-period correlation across complete years.
 
 > **Note on data & quotas**: ERA5 is gridded reanalysis derived from a weather model; reported grid coordinates appear under **Cache**. Archive lag and local day boundaries can delay the newest full calendar year until early January.
+
+## Historical periods, coverage, and cache
+
+- Use **Custom years** and **Apply years** to preview a range and its archive cost. New requests start at 1941 because the ERA5 archive starts in 1940 and city-local windows need UTC boundary data. The latest selectable year includes a seven-day allowance for archive lag and boundary data. An offline or interrupted comparison uses the longest contiguous run of complete, compatible years shared by all selected cities. Ties use the most recent run. Ranking compares every city against the same requested period and leaves incomplete cities unranked.
+- **Cache → Observation coverage** shows counts for the selected month across the displayed years. Expected timestamps come from the hourly UTC grid. Present timestamps have an archive row, and valid observations meet the variable's rules. Temperature uses the selected local window with both repeated autumn hours and only real spring-transition hours. A daily temperature result requires a complete window. All other variables use full local months. Each precipitation total requires complete valid coverage for its own variable. When an accumulation crosses a local month boundary, it counts as one contributing interval in each month and its amount is allocated in proportion to overlap. Weather shares use valid codes. Older saved analyses can be reopened offline and display a dash for coverage they did not store.
+- New cache writes use `era5-v2` and record the Open-Meteo ERA5 identity, reported grid, resolution, variable set and units, and dataset schema. Compatible `era5-v1` files remain readable and are preserved on disk. A legacy city evicted from the active cache is marked as retired so its old files do not reappear in the app. Retained legacy files still use disk space. Corrupt chunks are excluded when read and can be replaced by a download. If a provider grid changes, affected chunks cannot be merged. Back up or move the affected city cache before redownloading a consistent history.
+- Local logs are written to `%LOCALAPPDATA%\WeatherAnalyser\Logs`. Logs roll daily or at 5 MiB and retain up to 14 files. If the directory is unavailable, the desktop can still run.
 
 ## Build and Verify
 

@@ -27,8 +27,19 @@ internal static class NumericCells
         (42,  Color.FromRgb(136, 19, 55))    // dark red
     ];
 
+    internal static (double Celsius, Color Color)[] TemperatureGradientStops => TemperatureStops;
+
     public static void Attach(DataGridColumn column, string field) =>
         SetHeatBackground(column, new HeatConverter(field), new Binding("."), nameof(ItemsControl.ItemsSource));
+
+    public static void AttachBounded(DataGridColumn column, string field, double min, double max) =>
+        SetHeatBackground(column, new BoundedHeatConverter(field, min, max), new Binding("."), nameof(ItemsControl.ItemsSource));
+
+    public static void AttachBoundedPath(DataGridColumn column, string path, double min, double max) =>
+        SetHeatBackground(column, new BoundedPathHeatConverter(min, max), new Binding(path), nameof(ItemsControl.ItemsSource));
+
+    public static void AttachCorrelationPath(DataGridColumn column, string path) =>
+        SetHeatBackground(column, new CorrelationPathHeatConverter(), new Binding(path), nameof(ItemsControl.ItemsSource));
 
     public static void AttachTemperature(DataGridColumn column, string field) =>
         SetHeatBackground(column, new TemperatureHeatConverter(field), new Binding("."), nameof(ItemsControl.ItemsSource));
@@ -89,6 +100,55 @@ internal static class NumericCells
         public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
             throw new NotSupportedException();
 
+    }
+
+    private sealed class BoundedHeatConverter(string field, double min, double max) : IMultiValueConverter
+    {
+        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        {
+            double value = Value(Field(values[0], field));
+            if (!double.IsFinite(value) || !(max > min) || values[2] is not SolidColorBrush surface)
+                return Brushes.Transparent;
+            var relative = Math.Clamp((value - min) / (max - min), 0, 1);
+            var accent = Blend(Cool, Warm, relative);
+            var strength = .13 + .15 * Math.Abs(relative * 2 - 1);
+            return HeatBrush(surface.Color, accent, strength + (surface.Color.R < 100 ? .09 : 0));
+        }
+
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class BoundedPathHeatConverter(double min, double max) : IMultiValueConverter
+    {
+        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        {
+            double value = Value(values[0]);
+            if (!double.IsFinite(value) || !(max > min) || values[2] is not SolidColorBrush surface)
+                return Brushes.Transparent;
+            var relative = Math.Clamp((value - min) / (max - min), 0, 1);
+            var accent = Blend(Cool, Warm, relative);
+            var strength = .13 + .15 * Math.Abs(relative * 2 - 1);
+            return HeatBrush(surface.Color, accent, strength + (surface.Color.R < 100 ? .09 : 0));
+        }
+
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class CorrelationPathHeatConverter : IMultiValueConverter
+    {
+        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        {
+            double value = Value(values[0]);
+            if (!double.IsFinite(value) || value == 0 || values[2] is not SolidColorBrush surface)
+                return Brushes.Transparent;
+            var strength = (surface.Color.R < 100 ? .42 : .34) * Math.Clamp(Math.Abs(value), 0, 1);
+            return HeatBrush(surface.Color, value < 0 ? Cool : Warm, strength);
+        }
+
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
     }
 
     private sealed class TemperatureHeatConverter(string field) : IMultiValueConverter

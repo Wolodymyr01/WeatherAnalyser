@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using WeatherAnalyser.Core;
 
@@ -121,12 +123,43 @@ public partial class MainWindow
             return new ChartSeries(CityColors[cityIndex], cityIndex, ChartKind.Line, points);
         }).ToArray();
         SetSeasonal(MonthlyThresholdChart, series, CountAxis(31), "Days", monthIndex);
-        MonthlyThresholdTable.ItemsSource = MonthNames.SelectMany((_, index) => climate.Select((city, cityIndex) =>
+        MonthlyThresholdTable.Columns.Clear();
+        MonthlyThresholdTable.CanUserSortColumns = false;
+        MonthlyThresholdTable.Columns.Add(new DataGridTextColumn
         {
-            var stats = statistics[cityIndex][index];
-            return new MonthlyThresholdRow(WholeMonthLabel(index), city.City.Location, Format(stats.Mean), Format(stats.Minimum, "0"),
-                Format(stats.Maximum, "0"), $"{stats.Count} / {range.Count}");
-        })).ToArray();
+            Header = "Calendar month",
+            Binding = new Binding(nameof(MonthlyMatrixRow.Month)),
+            Width = new DataGridLength(1.4, DataGridLengthUnitType.Star),
+            MinWidth = 120
+        });
+        for (var cityIndex = 0; cityIndex < climate.Length; cityIndex++)
+        {
+            var path = $"Cells[{cityIndex}]";
+            var textStyle = new Style(typeof(TextBlock));
+            textStyle.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
+            textStyle.Setters.Add(new Setter(TextBlock.PaddingProperty, new Thickness(0, 0, 8, 0)));
+            textStyle.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding($"{path}.Detail")));
+            var column = new DataGridTextColumn
+            {
+                Header = climate[cityIndex].City.Name,
+                Binding = new Binding($"{path}.Text"),
+                ElementStyle = textStyle,
+                Width = new DataGridLength(1, DataGridLengthUnitType.Star),
+                MinWidth = 75
+            };
+            NumericCells.AttachBoundedPath(column, $"{path}.Value", 0, 31);
+            MonthlyThresholdTable.Columns.Add(column);
+        }
+        MonthlyThresholdTable.ItemsSource = Enumerable.Range(0, 12).Select(index => new MonthlyMatrixRow(
+            WholeMonthLabel(index),
+            climate.Select((city, cityIndex) =>
+            {
+                var stats = statistics[cityIndex][index];
+                var detail = $"{city.City.Location} · {WholeMonthLabel(index)}\n" +
+                    $"Mean {Format(stats.Mean)} days · Min {Format(stats.Minimum, "0")} · Max {Format(stats.Maximum, "0")}\n" +
+                    $"{stats.Count} of {range.Count} complete years";
+                return new MatrixCell(double.IsFinite(stats.Mean) ? stats.Mean : null, Format(stats.Mean), detail);
+            }).ToArray())).ToArray();
     }
 
     private static string WholeMonthLabel(int monthIndex) => monthIndex == 1
@@ -140,11 +173,13 @@ public partial class MainWindow
         return new(0, step * intervals, intervals);
     }
 
-    private sealed record ThresholdRow(string City, int Below, int Equal, int Above, string Coverage)
+    private sealed record ThresholdRow(string City, int Below, int Above, string Detail)
     {
         public static ThresholdRow From(City city, ThresholdYear year) =>
-            new(city.Location, year.Below, year.Equal, year.Above, $"{year.Valid:N0} / {year.Sampled:N0}");
+            new(city.Location, year.Below, year.Above,
+                $"{city.Location} · Below: {year.Below:N0} · Equal: {year.Equal:N0} · Above: {year.Above:N0} · {year.Valid:N0}/{year.Sampled:N0} valid days");
     }
 
-    private sealed record MonthlyThresholdRow(string Month, string City, string Mean, string Minimum, string Maximum, string Coverage);
+    internal sealed record MonthlyMatrixRow(string Month, MatrixCell[] Cells);
+    internal sealed record MatrixCell(double? Value, string Text, string Detail);
 }

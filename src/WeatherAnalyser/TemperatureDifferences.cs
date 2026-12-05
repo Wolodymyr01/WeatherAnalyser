@@ -64,6 +64,7 @@ public partial class MainWindow
         var limit = rows.SelectMany(row => row.Segments).Where(segment => segment.Value.HasValue)
             .Select(segment => Math.Abs(segment.Value!.Value)).DefaultIfEmpty().Max();
         MeanDifferenceFirstHalf.Tag = MeanDifferenceSecondHalf.Tag = limit;
+        DeltaLegend.Magnitude = limit;
         MeanDifferenceFirstHalf.ItemsSource = MeanDifferenceSecondHalf.ItemsSource = rows;
         MeanDifferenceBaseline.Text = $"Baseline · {baseline.City.Location}. Values are city mean minus baseline mean, in °C.";
     }

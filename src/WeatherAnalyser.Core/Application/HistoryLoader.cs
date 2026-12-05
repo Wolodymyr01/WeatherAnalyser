@@ -27,15 +27,21 @@ public sealed class HistoryPlan
 
 internal sealed record ArchiveWork(City City, int Year, bool MemoryOnly, (long Start, long End)[] Ranges);
 
-public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache)
+public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache, Action<int, Exception>? reportFailure = null)
 {
     private const int Day = 86400;
+
+    public const int FirstSupportedYear = 1941;
+    public const int LastCacheableYear = 2198;
+
+    public static int LatestSupportedYear(DateTimeOffset now) =>
+        Math.Min(LastCacheableYear, now.UtcDateTime.AddDays(-7).Year - 1);
 
     public static YearRange RequestedRange(int years, DateTimeOffset now)
     {
         if (years is not (20 or 30)) throw new ArgumentOutOfRangeException(nameof(years));
-        // The archive normally lags by five days. Two further UTC days cover local boundaries and overnight windows.
-        var last = now.UtcDateTime.AddDays(-7).Year - 1;
+        // Five days of archive lag plus two UTC boundary days.
+        var last = LatestSupportedYear(now);
         return new YearRange(last - years + 1, last);
     }
 
@@ -49,8 +55,6 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache)
             var start = end;
             while (start > requested.First && histories.All(history => history.CoversYear(start - 1))) start--;
             var range = new YearRange(start, end);
-            if (range.Count >= 30 && requested.Count == 30) return range;
-            if (range.Count >= 20) return new YearRange(end - 19, end);
             if (best is null || range.Count > best.Value.Count) best = range;
             end = start;
         }
@@ -60,12 +64,16 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache)
     public HistoryPlan Prepare(IReadOnlyList<City> cities, YearRange requested, IReadOnlyList<CityHistory> session,
         CancellationToken cancellationToken = default)
     {
+        if (requested.First < FirstSupportedYear || requested.Last > LastCacheableYear || requested.Last < requested.First)
+            throw new ArgumentOutOfRangeException(nameof(requested));
         var histories = new List<CityHistory>();
         var work = new List<ArchiveWork>();
         foreach (var city in cities)
         {
             var previous = session.FirstOrDefault(history => history.City.Id == city.Id);
-            var chunks = previous is null ? new Dictionary<int, ArchiveChunk>() : new(previous.Chunks);
+            var chunks = previous is null ? new Dictionary<int, ArchiveChunk>() : previous.Chunks
+                .Where(pair => pair.Key >= requested.First - 1 && pair.Key <= requested.Last + 1)
+                .ToDictionary(pair => pair.Key, pair => pair.Value);
             for (var year = requested.Last + 1; year >= requested.First - 1; year--)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -119,6 +127,8 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache)
                         cancellationToken.ThrowIfCancellationRequested();
                         progress?.Report(new(completed, plan.HttpRequests, city.Name, item.Year));
                         var downloaded = await archive.DownloadAsync(city, start, end, cancellationToken);
+                        if (chunks.Values.Any(chunk => chunk.Dataset != downloaded.Dataset))
+                            throw new InvalidDataException("The archive identity changed between downloads.");
                         existing = Merge(existing, downloaded);
                         chunks[item.Year] = existing;
                         if (retained.Contains(city.Id)) cache.Store(city, item.Year, existing, limit);
@@ -137,7 +147,14 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache)
                 InvalidOperationException or OperationCanceledException or System.Text.Json.JsonException or UnauthorizedAccessException)
             {
                 failedCities.Add(city.Id);
-                errors.Add($"{city.Name}: {exception.Message}");
+                reportFailure?.Invoke(item.Year, exception);
+                var reason = exception switch
+                {
+                    InvalidDataException => "Archive data did not match the cached dataset or the expected hourly format.",
+                    UnauthorizedAccessException or IOException => "The local cache could not be updated.",
+                    _ => "The archive request failed. Try again later."
+                };
+                errors.Add($"{city.Name}: {reason}");
             }
         }
         return new HistoryResult(histories, plan.Requested, CommonRange(histories, plan.Requested), errors,
@@ -164,8 +181,7 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache)
 
     private static ArchiveChunk Combine(ArchiveChunk earlier, ArchiveChunk later)
     {
-        if (earlier.EndUtc != later.StartUtc || earlier.Latitude != later.Latitude ||
-            earlier.Longitude != later.Longitude || earlier.Elevation != later.Elevation)
+        if (earlier.EndUtc != later.StartUtc || earlier.Dataset != later.Dataset)
             throw new InvalidDataException("The archive grid changed between downloads.");
         return earlier with { Hours = [.. earlier.Hours, .. later.Hours] };
     }

@@ -1,4 +1,7 @@
+using System.IO;
 using System.Windows;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace WeatherAnalyser;
 
@@ -31,6 +34,8 @@ public partial class App : Application
     private readonly Mutex instance = new(false, @"Local\WeatherAnalyser.Desktop");
     private readonly bool showStartupWindow;
     private bool ownsMutex;
+    private ILoggerFactory loggerFactory = NullLoggerFactory.Instance;
+    internal ILogger<T> Logger<T>() => loggerFactory.CreateLogger<T>();
 
     public App() : this(true) { }
 
@@ -52,6 +57,9 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        loggerFactory = DesktopLogging.Create(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WeatherAnalyser", "Logs"));
+        Logger<App>().LogInformation("WeatherAnalyser started ({Version})", typeof(App).Assembly.GetName().Version);
         base.OnStartup(e);
         MainWindow = new MainWindow();
         MainWindow.Show();
@@ -59,8 +67,16 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        if (ownsMutex) instance.ReleaseMutex();
-        instance.Dispose();
-        base.OnExit(e);
+        try
+        {
+            Logger<App>().LogInformation("WeatherAnalyser exiting with code {ExitCode}", e.ApplicationExitCode);
+            loggerFactory.Dispose();
+        }
+        finally
+        {
+            if (ownsMutex) instance.ReleaseMutex();
+            instance.Dispose();
+            base.OnExit(e);
+        }
     }
 }

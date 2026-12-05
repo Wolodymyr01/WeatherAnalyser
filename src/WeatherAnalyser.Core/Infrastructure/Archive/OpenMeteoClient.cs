@@ -88,8 +88,10 @@ public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive
                     Number(columns[2].Current, true), Number(columns[3].Current, true),
                     columns[4].Current.ValueKind == JsonValueKind.Null ? (short)-1 : columns[4].Current.GetInt16());
             }
-            return new ArchiveChunk(start, hours, root.GetProperty("latitude").GetDouble(),
+            var identity = DatasetIdentity.OpenMeteoEra5(root.GetProperty("latitude").GetDouble(),
                 root.GetProperty("longitude").GetDouble(), root.GetProperty("elevation").GetDouble());
+            if (!identity.IsSupported) throw new InvalidDataException("Open-Meteo returned invalid grid metadata.");
+            return new ArchiveChunk(start, hours, identity.Latitude, identity.Longitude, identity.Elevation, identity);
         }
         catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException or FormatException)
         {

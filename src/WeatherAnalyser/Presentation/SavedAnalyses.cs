@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using Microsoft.Win32;
+using Microsoft.Extensions.Logging;
 using WeatherAnalyser.Core;
 
 namespace WeatherAnalyser;
@@ -14,6 +15,7 @@ public partial class MainWindow
     private YearRange? displayedRange;
     private YearRange displayedRequested;
     private LocalWindow displayedWindow;
+    private bool displayedCustomPeriod;
     private bool restoringAnalysis;
     private bool analysisFileBusy;
 
@@ -43,7 +45,7 @@ public partial class MainWindow
             MonthPicker.SelectedIndex, (Baseline.SelectedItem as City)?.Id, threshold,
             SelectedTemperature(ThresholdMeasure.SelectedIndex), SelectedTemperature(DistributionMeasure.SelectedIndex),
             SelectedTemperature(TemperatureTableMeasure.SelectedIndex), DashboardTabs.SelectedIndex, firstSegment, lastSegment,
-            CurrentProbabilitySettings());
+            CurrentProbabilitySettings(), displayedCustomPeriod);
     }
 
     private static TemperatureMeasure SelectedTemperature(int index) =>
@@ -66,26 +68,35 @@ public partial class MainWindow
         }
         catch (Exception exception) when (IsCacheError(exception) || exception is InvalidDataException)
         {
-            MessageBox.Show(this, $"The most recent analysis could not be saved. {exception.Message}", "WeatherAnalyser");
+            logger.RecordFailure("Save latest analysis", exception);
+            MessageBox.Show(this, "The most recent analysis could not be saved.", "WeatherAnalyser");
         }
     }
 
     private async void SaveAnalysisClicked(object sender, RoutedEventArgs e)
+    {
+        try { await SaveAnalysisAsync(); }
+        catch (Exception exception) { EventFailed("SaveAnalysisClicked", exception, Status); }
+    }
+
+    private async Task SaveAnalysisAsync()
     {
         RememberAnalysis();
         if (climate.Length == 0 || latestAnalysis is not { } analysis) return;
         var dialog = new SaveFileDialog { Filter = AnalysisFilter, DefaultExt = ".weatheranalysis", FileName = "Weather analysis" };
         if (dialog.ShowDialog(this) != true) return;
         analysisFileBusy = true;
-        UpdateAnalysisButtons();
         try
         {
+            UpdateAnalysisButtons();
             await Task.Run(() => AnalysisStore.Save(dialog.FileName, analysis));
+            logger.LogInformation("Saved analysis for {Range} and {CityCount} cities", analysis.Available, analysis.Cities.Length);
             if (!lifetime.IsCancellationRequested) Status.Text = $"Saved {Path.GetFileName(dialog.FileName)}.";
         }
         catch (Exception exception) when (IsCacheError(exception) || exception is InvalidDataException)
         {
-            Status.Text = $"Could not save the analysis. {exception.Message}";
+            logger.RecordFailure("Save analysis", exception);
+            Status.Text = "Could not save the analysis. Try again.";
         }
         finally
         {
@@ -96,6 +107,12 @@ public partial class MainWindow
 
     private async void LoadAnalysisClicked(object sender, RoutedEventArgs e)
     {
+        try { await OpenAnalysisAsync(); }
+        catch (Exception exception) { EventFailed("LoadAnalysisClicked", exception, Status); }
+    }
+
+    private async Task OpenAnalysisAsync()
+    {
         var dialog = new OpenFileDialog { Filter = AnalysisFilter };
         if (dialog.ShowDialog(this) == true) await LoadAnalysisFileAsync(dialog.FileName);
     }
@@ -105,24 +122,28 @@ public partial class MainWindow
 
     internal async Task LoadAnalysisFileAsync(string path, bool automatic = false)
     {
+        if (analysisFileBusy || loading is not null || lifetime.IsCancellationRequested) return;
         analysisFileBusy = true;
-        UpdateAnalysisButtons();
         try
         {
+            UpdateAnalysisButtons();
             var analysis = await Task.Run(() => AnalysisStore.Read(path));
             if (lifetime.IsCancellationRequested || automatic && selected.Count > 0 || loading is not null) return;
             RestoreAnalysis(analysis);
-            _ = RefreshPlanAsync();
+            logger.LogInformation("Restored analysis for {Range} and {CityCount} cities", analysis.Available, analysis.Cities.Length);
         }
         catch (Exception exception) when (IsCacheError(exception) || exception is InvalidDataException)
         {
-            Status.Text = $"Could not restore the analysis. {exception.Message}";
+            logger.RecordFailure("Restore analysis", exception);
+            Status.Text = "Could not restore the analysis. Check the file and try again.";
+            return;
         }
         finally
         {
             analysisFileBusy = false;
             UpdateAnalysisButtons();
         }
+        await RefreshPlanAsync();
     }
 
     private void RestoreAnalysis(SavedAnalysis analysis)
@@ -130,7 +151,8 @@ public partial class MainWindow
         restoringAnalysis = true;
         try
         {
-            calculating?.Cancel();
+            calculating.Cancel();
+            ranking?.Cancel();
             history = null;
             session = [];
             selected.Clear();
@@ -139,7 +161,8 @@ public partial class MainWindow
             RemoveButton.IsEnabled = true;
             Baseline.ItemsSource = selected.ToArray();
             Baseline.SelectedItem = selected.FirstOrDefault(city => city.Id == analysis.BaselineId) ?? selected.First();
-            Period.SelectedIndex = analysis.Requested.Count == 20 ? 1 : 0;
+            RestorePeriod(analysis);
+            displayedCustomPeriod = analysis.CustomPeriod;
             MonthPicker.SelectedIndex = Math.Clamp(analysis.Month, 0, 11);
             TemperatureTableMeasure.SelectedIndex = (int)SelectedTemperature((int)analysis.TableMeasure);
             ThresholdMeasure.SelectedIndex = (int)SelectedTemperature((int)analysis.ThresholdMeasure);
@@ -159,6 +182,7 @@ public partial class MainWindow
             displayedRequested = analysis.Requested;
             climate = analysis.Cities;
             CoverageStatus.Text = $"ERA5 · {analysis.Available} · Temperature {window}";
+            if (analysis.Available != analysis.Requested) CoverageStatus.Text += $" · Requested {analysis.Requested}";
             Status.Text = "Restored saved analysis from disk.";
         }
         finally
@@ -172,36 +196,41 @@ public partial class MainWindow
     private async Task RecalculateSavedWindowAsync(YearRange range, LocalWindow requestedWindow)
     {
         if (analysisFileBusy || lifetime.IsCancellationRequested) return;
+        if (range.First < HistoryLoader.FirstSupportedYear)
+        {
+            Status.Text = "Choose a range from 1941 onward to recalculate with complete boundary coverage.";
+            return;
+        }
         var cities = selected.ToArray();
-        using var operation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        calculating?.Cancel();
-        calculating = operation;
+        using var operation = calculating.Start(lifetime.Token);
         Status.Text = "Checking saved years in the local archive…";
         try
         {
-            var plan = await Task.Run(() => loader.Prepare(cities, range, [], operation.Token));
-            if (operation.IsCancellationRequested) return;
+            var plan = await workflows.PrepareAsync(cities, range, [], operation.Token);
+            if (!calculating.CanPublish(operation)) return;
             if (plan.CachedRange != range)
             {
                 Status.Text = "The saved years are no longer fully cached. Choose Analyse cities to download coverage for a new window.";
                 return;
             }
-            var cached = await Task.Run(() => loader.LoadAsync(plan, limit, null, operation.Token, allowDownload: false));
-            if (operation.IsCancellationRequested) return;
+            var cached = await workflows.LoadAsync(plan, limit, null, operation.Token, allowDownload: false);
+            if (!calculating.CanPublish(operation)) return;
             history = cached with { Requested = displayedRequested };
+            historyCustomPeriod = displayedCustomPeriod;
             session = cached.Histories;
             window = requestedWindow;
-            calculating = null;
+            calculating.Finish(operation);
             await CalculateAsync();
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested) { }
         catch (Exception exception) when (IsCacheError(exception))
         {
-            Status.Text = $"Could not access the cached data. {exception.Message}";
+            logger.RecordFailure("Recalculate saved analysis", exception);
+            if (calculating.CanPublish(operation)) Status.Text = "Could not access the cached data. Try again.";
         }
         finally
         {
-            if (ReferenceEquals(calculating, operation)) calculating = null;
+            calculating.Finish(operation);
         }
     }
 }
