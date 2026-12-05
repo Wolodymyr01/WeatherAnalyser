@@ -38,6 +38,7 @@ public partial class MainWindow
         comfortRequest.Cancel();
         comfortRankRequest.Cancel();
         comfortProfile = profile;
+        UpdateTravelComfortAvailability();
         ComfortEditButton.IsEnabled = ComfortCopyButton.IsEnabled = ComfortSaveButton.IsEnabled = profile is not null;
         ComfortRunButton.IsEnabled = profile is not null && !comfortBusy;
         ComfortRankRun.IsEnabled = profile is not null && !comfortRankingBusy;
@@ -250,11 +251,19 @@ public partial class MainWindow
 
     private void UpdateComfortCoverageStatus()
     {
-        var comfortVisible = ReferenceEquals(DashboardTabs.SelectedItem, ComfortTab) && comfortResult is not null;
-        CoverageStatus.Visibility = comfortVisible ? Visibility.Collapsed : Visibility.Visible;
-        ComfortCoverageStatus.Visibility = comfortVisible ? Visibility.Visible : Visibility.Collapsed;
-        if (comfortVisible)
-            ComfortCoverageStatus.Text = UiText.Format("ComfortWindowSummary", comfortResult!.Range, comfortResult.Profile.Window);
+        var text = DashboardTabs.SelectedItem switch
+        {
+            var tab when ReferenceEquals(tab, ComfortTab) && comfortResult is { } comfort =>
+                UiText.Format("ComfortWindowSummary", comfort.Range, comfort.Profile.Window),
+            var tab when ReferenceEquals(tab, ExtremesTab) && extremeResults.Length > 0 =>
+                UiText.Format("ExtremeHeader", extremePeriod),
+            var tab when ReferenceEquals(tab, TravelPlannerTab) && travelResult is { } travel =>
+                UiText.Format("TravelHeader", travel.StartYears, travel.Settings.Length),
+            _ => null
+        };
+        CoverageStatus.Visibility = text is null ? Visibility.Visible : Visibility.Collapsed;
+        ComfortCoverageStatus.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+        ComfortCoverageStatus.Text = text ?? "";
     }
 
     private async void ComfortDisplayChanged(object sender, RoutedEventArgs e)

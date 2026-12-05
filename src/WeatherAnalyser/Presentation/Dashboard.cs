@@ -169,6 +169,8 @@ public partial class MainWindow
         ApplyCityHighlight();
         RefreshOptionalDashboard();
         RenderComfortCalendar();
+        RenderExtremes();
+        RenderTravel();
         if (comfortResult is not null) SetComfortResultStatus();
         UpdateContextBar();
         ShowObservationCoverage(index);

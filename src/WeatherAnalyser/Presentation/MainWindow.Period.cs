@@ -61,6 +61,7 @@ public partial class MainWindow
         analysisRevision++;
         ranking?.Cancel();
         ComfortPeriodChanged();
+        InvalidateExtremeTravel();
         CustomPeriodPanel.Visibility = Period.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
         return RefreshPlanAsync();
     }
@@ -71,6 +72,7 @@ public partial class MainWindow
         analysisRevision++;
         ranking?.Cancel();
         ComfortPeriodChanged();
+        InvalidateExtremeTravel();
         InvalidatePlan();
         PeriodError.Text = "";
         ArchiveEstimate.Text = "Apply the years to preview cache coverage and download cost.";

@@ -193,6 +193,7 @@ public partial class MainWindow
             climate = analysis.Cities;
             optionalClimate = analysis.Optional ?? [];
             ResetComfortComparison();
+            InvalidateExtremeTravel();
             if (analysis.Comfort is { } comfort)
             {
                 SetComfortProfile(comfort.Profile);

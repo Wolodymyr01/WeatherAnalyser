@@ -46,6 +46,7 @@ internal static partial class Program
         OptionalCalculations();
         LocalisedText();
         ComfortCoreChecks();
+        ExtremeAndTravelChecks();
         var root = Path.Combine(Path.GetTempPath(), "WeatherAnalyser-checks-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -462,6 +463,7 @@ internal static partial class Program
             CheckDownloadProgress(Path.Combine(root, "download-check"), screenshots);
             CheckOptionalDownloads(Path.Combine(root, "optional-check"), screenshots);
             CheckComfortDashboard(Path.Combine(root, "comfort-check"), screenshots);
+            CheckExtremeTravelDashboard(Path.Combine(root, "extreme-travel"), screenshots);
             CheckPeriodAndHandlerRecovery(Path.Combine(root, "handler-check"), screenshots);
         }
         finally
