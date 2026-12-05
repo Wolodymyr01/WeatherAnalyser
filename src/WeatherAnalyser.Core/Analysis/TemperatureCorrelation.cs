@@ -20,7 +20,8 @@ public static class TemperatureCorrelation
 
     public static CityPairCorrelation CalculatePair(ClimateCity reference, ClimateCity target,
         TemperatureMeasure measure, CorrelationScope scope = CorrelationScope.FullYear,
-        int month = 7, CorrelationMethod method = CorrelationMethod.Pearson, int maxLag = DefaultMaxLag)
+        int month = 7, CorrelationMethod method = CorrelationMethod.Pearson, int maxLag = DefaultMaxLag,
+        CancellationToken token = default)
     {
         if (maxLag < 0 || maxLag > 30) throw new ArgumentOutOfRangeException(nameof(maxLag));
         var refSeries = BuildAnomalies(reference, measure);
@@ -30,8 +31,9 @@ public static class TemperatureCorrelation
         var lags = new LagCorrelation[maxLag * 2 + 1];
         for (var lag = -maxLag; lag <= maxLag; lag++)
         {
+            token.ThrowIfCancellationRequested();
             var aligned = Align(refSeries, targetSeries, allowedMonths, lag);
-            lags[lag + maxLag] = EvaluateLag(lag, aligned, method);
+            lags[lag + maxLag] = EvaluateLag(lag, aligned, method, token);
         }
 
         var sameDay = lags[maxLag];
@@ -119,7 +121,7 @@ public static class TemperatureCorrelation
         return pairs.ToArray();
     }
 
-    private static LagCorrelation EvaluateLag(int lag, AnomalyPoint[] pairs, CorrelationMethod method)
+    private static LagCorrelation EvaluateLag(int lag, AnomalyPoint[] pairs, CorrelationMethod method, CancellationToken token)
     {
         if (pairs.Length < MinimumPairs)
             return new(lag, double.NaN, double.NaN, double.NaN, pairs.Length);
@@ -131,33 +133,30 @@ public static class TemperatureCorrelation
             xs[i] = pairs[i].ReferenceAnomaly;
             ys[i] = pairs[i].TargetAnomaly;
         }
-        var r = Correlate(xs, ys, method);
+        var ranks = method == CorrelationMethod.Spearman ? new RankedPairs(xs, ys) : null;
+        var weights = new int[pairs.Length];
+        Array.Fill(weights, 1);
+        double Correlate() => ranks is null ? Pearson(xs, ys, weights) : ranks.Correlate(weights);
+        var r = Correlate();
         if (!double.IsFinite(r))
             return new(lag, double.NaN, double.NaN, double.NaN, pairs.Length);
 
         // Year-block bootstrap to account for day-to-day autocorrelation within each year.
-        var byYear = pairs.GroupBy(pair => pair.ReferenceDate.Year).Select(group => group.ToArray()).ToArray();
-        if (byYear.Length < 3)
+        var years = pairs.Select(pair => pair.ReferenceDate.Year).Distinct().Order().ToArray();
+        if (years.Length < 3)
             return new(lag, r, double.NaN, double.NaN, pairs.Length);
 
+        var yearIndices = pairs.Select(pair => Array.BinarySearch(years, pair.ReferenceDate.Year)).ToArray();
+        var yearWeights = new int[years.Length];
         var random = new Random(42 + lag * 31);
         var estimates = new List<double>(BootstrapSamples);
-        var sampleX = new List<double>(pairs.Length);
-        var sampleY = new List<double>(pairs.Length);
         for (var iteration = 0; iteration < BootstrapSamples; iteration++)
         {
-            sampleX.Clear();
-            sampleY.Clear();
-            for (var y = 0; y < byYear.Length; y++)
-            {
-                var block = byYear[random.Next(byYear.Length)];
-                foreach (var point in block)
-                {
-                    sampleX.Add(point.ReferenceAnomaly);
-                    sampleY.Add(point.TargetAnomaly);
-                }
-            }
-            var sampleR = Correlate(sampleX.ToArray(), sampleY.ToArray(), method);
+            token.ThrowIfCancellationRequested();
+            Array.Clear(yearWeights);
+            for (var y = 0; y < years.Length; y++) yearWeights[random.Next(years.Length)]++;
+            for (var i = 0; i < pairs.Length; i++) weights[i] = yearWeights[yearIndices[i]];
+            var sampleR = Correlate();
             if (double.IsFinite(sampleR)) estimates.Add(sampleR);
         }
         if (estimates.Count < 20)
@@ -170,49 +169,67 @@ public static class TemperatureCorrelation
         return new(lag, Math.Clamp(r, -1, 1), low, high, pairs.Length);
     }
 
-    private static double Correlate(double[] x, double[] y, CorrelationMethod method)
+    private static double Pearson(double[] x, double[] y, int[] weights)
     {
-        if (method == CorrelationMethod.Spearman)
-        {
-            x = Ranks(x);
-            y = Ranks(y);
-        }
-        return Pearson(x, y);
-    }
-
-    private static double Pearson(double[] x, double[] y)
-    {
-        if (x.Length < 2 || x.Length != y.Length) return double.NaN;
         double sumX = 0, sumY = 0;
-        for (var i = 0; i < x.Length; i++) { sumX += x[i]; sumY += y[i]; }
-        var meanX = sumX / x.Length;
-        var meanY = sumY / y.Length;
+        var count = 0;
+        for (var i = 0; i < x.Length; i++)
+        {
+            count += weights[i];
+            sumX += weights[i] * x[i];
+            sumY += weights[i] * y[i];
+        }
+        var meanX = sumX / count;
+        var meanY = sumY / count;
         double cov = 0, varX = 0, varY = 0;
         for (var i = 0; i < x.Length; i++)
         {
             var dx = x[i] - meanX;
             var dy = y[i] - meanY;
-            cov += dx * dy;
-            varX += dx * dx;
-            varY += dy * dy;
+            cov += weights[i] * dx * dy;
+            varX += weights[i] * dx * dx;
+            varY += weights[i] * dy * dy;
         }
         var denom = Math.Sqrt(varX * varY);
         return denom > 0 ? Math.Clamp(cov / denom, -1, 1) : double.NaN;
     }
 
-    private static double[] Ranks(double[] values)
+    private sealed class RankedPairs(double[] x, double[] y)
     {
-        var order = Enumerable.Range(0, values.Length).OrderBy(index => values[index]).ToArray();
-        var ranks = new double[values.Length];
-        var i = 0;
-        while (i < order.Length)
+        private readonly int[] xOrder = SortOrder(x);
+        private readonly int[] yOrder = SortOrder(y);
+        private readonly double[] xRanks = new double[x.Length];
+        private readonly double[] yRanks = new double[y.Length];
+
+        internal double Correlate(int[] weights)
         {
-            var j = i + 1;
-            while (j < order.Length && values[order[j]] == values[order[i]]) j++;
-            var averageRank = (i + j - 1) / 2d + 1;
-            for (var k = i; k < j; k++) ranks[order[k]] = averageRank;
-            i = j;
+            AssignRanks(x, xOrder, weights, xRanks);
+            AssignRanks(y, yOrder, weights, yRanks);
+            return Pearson(xRanks, yRanks, weights);
         }
-        return ranks;
+
+        private static int[] SortOrder(double[] values) =>
+            Enumerable.Range(0, values.Length).OrderBy(index => values[index]).ToArray();
+
+        // A resample repeats or omits whole years. Recompute tie ranks from the
+        // multiplicities in the original sorted order, equivalent to sorting the expanded draw.
+        private static void AssignRanks(double[] values, int[] order, int[] weights, double[] ranks)
+        {
+            var preceding = 0;
+            for (var start = 0; start < order.Length;)
+            {
+                var end = start + 1;
+                var tiedCount = weights[order[start]];
+                while (end < order.Length && values[order[end]] == values[order[start]])
+                {
+                    tiedCount += weights[order[end]];
+                    end++;
+                }
+                var rank = preceding + (tiedCount + 1) / 2d;
+                for (var i = start; i < end; i++) ranks[order[i]] = rank;
+                preceding += tiedCount;
+                start = end;
+            }
+        }
     }
 }

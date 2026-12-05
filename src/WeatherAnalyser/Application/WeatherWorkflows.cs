@@ -17,6 +17,18 @@ internal sealed class WeatherWorkflows(HistoryLoader loader)
     internal Task<CityTrend[]> TrendsAsync(ClimateCity[] cities, YearRange range, TrendSettings settings, CancellationToken token) =>
         Task.Run(() => ClimateTrends.Calculate(cities, range, settings, token), token);
 
+    internal Task<Dictionary<(int, int), CityPairCorrelation>> CorrelationsAsync(ClimateCity[] cities, TemperatureMeasure measure,
+        CorrelationScope scope, int month, CorrelationMethod method, CancellationToken token) => Task.Run(() =>
+    {
+        var result = new Dictionary<(int, int), CityPairCorrelation>();
+        foreach (var first in cities)
+            foreach (var second in cities)
+                if (first.City.Id != second.City.Id)
+                    result.Add((first.City.Id, second.City.Id),
+                        TemperatureCorrelation.CalculatePair(first, second, measure, scope, month, method, token: token));
+        return result;
+    }, token);
+
     internal Task<EmpiricalPeriod[]> EmpiricalAsync(ClimateCity city, YearRange range, ProbabilitySettings settings, CancellationToken token) =>
         Task.Run(() => EmpiricalProbability.Calculate(city, range, settings, token), token);
 

@@ -91,8 +91,9 @@ public sealed record ClimateMonth(int Month, IReadOnlyDictionary<int, int> Windo
 
     public static int CompareToThreshold(double value, double threshold)
     {
-        // Allow for Float32 rounding when the archive temperature is decoded.
-        return Math.Abs(value - threshold) <= 0.00001 ? 0 : value.CompareTo(threshold);
+        if (value >= TemperatureThreshold.Boundary(threshold, ThresholdDirection.AtOrAbove) &&
+            value <= TemperatureThreshold.Boundary(threshold, ThresholdDirection.AtOrBelow)) return 0;
+        return value.CompareTo(threshold);
     }
 
     public Summary PrecipitationStats(PrecipitationMeasure measure) =>

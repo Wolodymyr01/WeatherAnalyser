@@ -2,6 +2,18 @@ namespace WeatherAnalyser.Core;
 
 public enum ThresholdDirection { AtOrAbove, AtOrBelow }
 
+internal static class TemperatureThreshold
+{
+    // Allow for Float32 rounding in archive temperatures.
+    private const double Tolerance = 0.00001;
+
+    internal static double Boundary(double threshold, ThresholdDirection direction) =>
+        direction == ThresholdDirection.AtOrAbove ? threshold - Tolerance : threshold + Tolerance;
+
+    internal static bool Crosses(double value, double threshold, ThresholdDirection direction) =>
+        direction == ThresholdDirection.AtOrAbove ? value >= Boundary(threshold, direction) : value <= Boundary(threshold, direction);
+}
+
 public sealed record ProbabilitySettings(double[] Thresholds, TemperatureMeasure Measure, ThresholdDirection Direction, int? CityId)
 {
     public bool IsValid() => Thresholds is { Length: >= 1 and <= 5 } && Thresholds.All(double.IsFinite) &&
@@ -64,9 +76,9 @@ public static class TemperatureProbability
         internal (double Day, double Any, double All) Predict(double threshold, ThresholdDirection direction, int days)
         {
             var sign = direction == ThresholdDirection.AtOrAbove ? 1 : -1;
-            var z = Deviation > 0 ? sign * (Mean - threshold) / Deviation : double.NaN;
+            var z = Deviation > 0 ? sign * (Mean - TemperatureThreshold.Boundary(threshold, direction)) / Deviation : double.NaN;
             var day = Deviation == 0
-                ? (ClimateMonth.CompareToThreshold(Mean, threshold) * sign >= 0 ? 1d : 0d)
+                ? (TemperatureThreshold.Crosses(Mean, threshold, direction) ? 1d : 0d)
                 : NormalCdf(z);
             if (days == 1) return (day, day, day);
             if (!double.IsFinite(Correlation)) return (day, double.NaN, double.NaN);

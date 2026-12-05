@@ -11,6 +11,7 @@ internal static partial class Program
         TrendSeries();
         EmpiricalFrequencies();
         BacktestScores();
+        ProbabilityThresholdBoundaries();
     }
 
     private static void TrendSeries()
@@ -129,6 +130,35 @@ internal static partial class Program
             row.Model is not (ProbabilityModel.SkewNormal or ProbabilityModel.KernelDensity)), "Marginal models do not predict joint events");
     }
 
+    private static void ProbabilityThresholdBoundaries()
+    {
+        const double threshold = 5;
+        var years = new YearRange(2000, 2010);
+        foreach (var direction in Enum.GetValues<ThresholdDirection>())
+        {
+            var sign = direction == ThresholdDirection.AtOrAbove ? 1 : -1;
+            foreach (var (distance, expected) in new[] { (0.000005, 1d), (0.000015, 0d) })
+            {
+                var climate = DailyFixture(new(2000, 1, 1), new(2010, 1, 10), date =>
+                    date.Month == 1 && date.Day <= 10 ? threshold - sign * distance + (date.Day - 5.5) * 1e-8 : null);
+                var settings = new ProbabilitySettings([threshold], TemperatureMeasure.Mean, direction, Warsaw.Id);
+                var normal = TemperatureProbability.Calculate(climate, years, settings)[0];
+                var empirical = EmpiricalProbability.Calculate(climate, years, settings)[0];
+                Near(expected * 100, normal.DayPercent, "Gaussian mass applies the direction-specific tolerance");
+                Near(expected * 100, empirical.Day.Percent!.Value, "Empirical outcomes share the Gaussian event boundary");
+
+                var comparisons = ProbabilityBacktest.Calculate(climate, years, settings).Comparisons;
+                foreach (var model in new[] { ProbabilityModel.Normal, ProbabilityModel.Empirical, ProbabilityModel.KernelDensity, ProbabilityModel.SkewNormal })
+                {
+                    var occupied = comparisons.Single(row => row.Model == model && row.Event == ProbabilityEvent.Day)
+                        .Candidate.Calibration.Single(bin => bin.Count > 0);
+                    Near(expected, occupied.Prediction, $"{model} uses the shared event boundary");
+                    Near(expected, occupied.Observed, "Held-out labels use the shared event boundary");
+                }
+            }
+        }
+    }
+
     private static ClimateCity DailyFixture(DateOnly first, DateOnly last, Func<DateOnly, double?> value)
     {
         var days = new List<TemperatureDay>();
@@ -153,7 +183,14 @@ internal static partial class Program
         Equal(8, chart.Model!.Series.Count, "Trends show observed and rolling series for four offline cities");
         Control<ComboBox>(window, "TrendPlot").SelectedIndex = 1;
         Equal(8, chart.Model!.Series.Count, "Absolute temperature can be selected independently of the normal");
+        var trendDetails = Control<DataGrid>(window, "TrendTable");
+        Equal(4, trendDetails.Columns.Count, "Trend details leave coverage counts out of the chronological table");
+        Equal(nameof(TrendPoint.RollingTemperature), ((System.Windows.Data.Binding)((DataGridTextColumn)trendDetails.Columns[^1]).Binding).Path.Path,
+            "The rolling detail follows the absolute chart selection");
+        Equal(5, trendSummary.Columns.Count, "Common reference and fit coverage is shown once outside the summary grid");
         Control<ComboBox>(window, "TrendPlot").SelectedIndex = 0;
+        Equal(nameof(TrendPoint.RollingAnomaly), ((System.Windows.Data.Binding)((DataGridTextColumn)trendDetails.Columns[^1]).Binding).Path.Path,
+            "The rolling detail follows the anomaly chart selection");
         Control<TextBox>(window, "ReferenceFirst").Text = "1900";
         Click(window, "TrendApply");
         True(trendStatus.Text.Contains("within"), "Invalid reference years receive inline feedback");

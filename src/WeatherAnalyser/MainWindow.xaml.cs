@@ -531,6 +531,7 @@ public partial class MainWindow : Window
     private void DashboardTabChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ready || !ReferenceEquals(e.OriginalSource, DashboardTabs)) return;
+        if (!restoringAnalysis) SetCorrelation(Math.Max(0, MonthPicker.SelectedIndex));
         UpdateContextBar();
     }
 

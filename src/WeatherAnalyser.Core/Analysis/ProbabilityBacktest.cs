@@ -87,7 +87,8 @@ public static class ProbabilityBacktest
         if (sample.Length < 30 || !(fit.Deviation > 0)) return double.NaN;
         var bandwidth = 1.06 * fit.Deviation * Math.Pow(sample.Length, -.2);
         var sign = direction == ThresholdDirection.AtOrAbove ? 1 : -1;
-        return sample.Average(value => TemperatureProbability.NormalCdf(sign * (value - threshold) / bandwidth));
+        var boundary = TemperatureThreshold.Boundary(threshold, direction);
+        return sample.Average(value => TemperatureProbability.NormalCdf(sign * (value - boundary) / bandwidth));
     }
 
     private static double SkewNormal(double[] sample, TemperatureProbability.NormalFit fit, double threshold, ThresholdDirection direction)
@@ -100,7 +101,7 @@ public static class ProbabilityBacktest
         if (!double.IsFinite(delta) || Math.Abs(delta) >= .995) return double.NaN;
         var scale = Math.Sqrt(variance / (1 - 2 * delta * delta / Math.PI));
         var location = fit.Mean - scale * delta * Math.Sqrt(2 / Math.PI);
-        var z = (threshold - location) / scale;
+        var z = (TemperatureThreshold.Boundary(threshold, direction) - location) / scale;
         var angle = Math.Asin(delta);
         // Integrate Owen's T after substituting t = tan(angle).
         const int steps = 64;
@@ -139,11 +140,11 @@ public static class ProbabilityBacktest
         {
             if (trial % 64 == 0) token.ThrowIfCancellationRequested();
             var residual = fit.Deviation * NormalDraw();
-            var hits = TemperatureYearSegment.Crosses(fit.Mean + residual, threshold, direction) ? 1 : 0;
+            var hits = TemperatureThreshold.Crosses(fit.Mean + residual, threshold, direction) ? 1 : 0;
             for (var day = 1; day < test.ExpectedDays; day++)
             {
                 residual = coefficient * residual + innovation * NormalDraw();
-                if (TemperatureYearSegment.Crosses(fit.Mean + residual, threshold, direction)) hits++;
+                if (TemperatureThreshold.Crosses(fit.Mean + residual, threshold, direction)) hits++;
             }
             if (hits > 0) any++;
             if (hits == test.ExpectedDays) all++;

@@ -14,6 +14,7 @@ public partial class MainWindow
     private CityTrend[] trendResults = [];
     private YearRange? trendZoom;
     private int? trendCityId;
+    private DataGridTextColumn rollingTrendColumn = null!;
 
     private void InitializeTrends()
     {
@@ -30,19 +31,22 @@ public partial class MainWindow
         };
         AddAnalysisColumn(TrendSummary, "City.Location", "City", 2);
         NumericCells.AttachTemperature(AddAnalysisColumn(TrendSummary, nameof(CityTrend.Normal), "Normal", 1, "0.0"), nameof(CityTrend.Normal));
-        AddAnalysisColumn(TrendSummary, nameof(TrendSummaryRow.Reference), "Ref. years", 1.1, tooltip: nameof(TrendSummaryRow.ReferenceDetails));
-        AddAnalysisColumn(TrendSummary, nameof(CityTrend.TrendYears), "Fit years", .8, "0", nameof(TrendSummaryRow.TrendDetails));
         AddAnalysisColumn(TrendSummary, nameof(CityTrend.RegressionPerDecade), "OLS", 1.1, "+0.00;-0.00;0.00");
         AddAnalysisColumn(TrendSummary, nameof(CityTrend.SenPerDecade), "Sen", 1.1, "+0.00;-0.00;0.00");
         AddAnalysisColumn(TrendSummary, nameof(CityTrend.KendallTau), "MK τ", .8, "+0.00;-0.00;0.00", nameof(TrendSummaryRow.KendallDetails));
-        AddAnalysisColumn(TrendTable, nameof(TrendPoint.Year), "Year", 1, "0");
+        var yearColumn = AddAnalysisColumn(TrendTable, nameof(TrendPoint.Year), "Year", 1, "0");
+        var coverageTooltip = new MultiBinding { StringFormat = "{0} / {1} valid days" };
+        coverageTooltip.Bindings.Add(new Binding(nameof(TrendPoint.ValidDays)));
+        coverageTooltip.Bindings.Add(new Binding(nameof(TrendPoint.ExpectedDays)));
+        var yearStyle = new Style(typeof(TextBlock), yearColumn.ElementStyle);
+        yearStyle.Setters.Add(new Setter(ToolTipProperty, coverageTooltip));
+        yearColumn.ElementStyle = yearStyle;
         NumericCells.AttachTemperature(AddAnalysisColumn(TrendTable, nameof(TrendPoint.Temperature), "Temp. (°C)", 1.4, "0.0"),
             nameof(TrendPoint.Temperature));
         NumericCells.AttachDifference(AddAnalysisColumn(TrendTable, nameof(TrendPoint.Anomaly), "Anomaly (°C)", 1.4, "+0.0;-0.0;0.0"),
             nameof(TrendPoint.Anomaly));
-        NumericCells.AttachDifference(AddAnalysisColumn(TrendTable, nameof(TrendPoint.RollingAnomaly), "Rolling anomaly (°C)", 1.6, "+0.0;-0.0;0.0"),
-            nameof(TrendPoint.RollingAnomaly));
-        AddAnalysisColumn(TrendTable, nameof(TrendTableRow.Days), "Valid / expected days", 2);
+        rollingTrendColumn = AddAnalysisColumn(TrendTable, nameof(TrendPoint.RollingAnomaly), "Rolling anomaly (°C)", 1.6, "+0.0;-0.0;0.0");
+        UpdateRollingTrendColumn();
     }
 
     private void RestoreTrendSettings(TrendSettings? settings)
@@ -127,7 +131,9 @@ public partial class MainWindow
             var reference = trendSettings.Reference ?? range;
             TrendStatus.Text = $"{TrendSeasons[(int)trendSettings.Season]} · {TemperatureLabels[(int)trendSettings.Measure]} · " +
                 $"{displayedWindow} · Reference {reference.First}–{reference.Last} · {trendSettings.RollingYears}-year trailing mean.";
-            if (result.Length > 1) TrendStatus.Text += " Normals and slopes use complete periods shared by all cities.";
+            var coverage = result[0];
+            TrendStatus.Text += $" Eligible years{(result.Length > 1 ? " shared by all cities" : "")}: {coverage.ReferenceYears}/{coverage.ExpectedReferenceYears} reference, {coverage.TrendYears}/{range.Count} fit.";
+            TrendStatus.ToolTip = $"Reference: {string.Join(", ", coverage.ReferenceYearsUsed)}\nFit: {string.Join(", ", coverage.TrendYearsUsed)}";
             if (result.Any(city => !city.Normal.HasValue))
                 TrendStatus.Text += $" A normal requires {ClimateTrends.MinimumReferenceYears} eligible reference periods. Choose Temperature to see available period values.";
         }
@@ -145,6 +151,7 @@ public partial class MainWindow
 
     private void SetTrendResults(CityTrend[] results)
     {
+        if (results.Length == 0) TrendStatus.ToolTip = null;
         trendResults = results;
         TrendSummary.ItemsSource = results.Select(city => new TrendSummaryRow(city)).ToArray();
         TrendCity.ItemsSource = results;
@@ -160,12 +167,27 @@ public partial class MainWindow
     {
         var city = TrendCity.SelectedItem as CityTrend;
         if (city is not null) trendCityId = city.City.Id;
-        TrendTable.ItemsSource = city?.Series.Select(point => new TrendTableRow(point)).ToArray();
+        TrendTable.ItemsSource = city?.Series;
     }
 
     private void TrendPlotChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ready) RenderTrendChart();
+        if (!ready) return;
+        UpdateRollingTrendColumn();
+        RenderTrendChart();
+    }
+
+    private void UpdateRollingTrendColumn()
+    {
+        var anomaly = TrendPlot.SelectedIndex == 0;
+        var field = anomaly ? nameof(TrendPoint.RollingAnomaly) : nameof(TrendPoint.RollingTemperature);
+        rollingTrendColumn.Header = anomaly ? "Rolling anomaly (°C)" : "Rolling temp. (°C)";
+        rollingTrendColumn.Binding = new Binding(field)
+        {
+            Mode = BindingMode.OneWay, TargetNullValue = "—", StringFormat = anomaly ? "{0:+0.0;-0.0;0.0}" : "{0:0.0}"
+        };
+        if (anomaly) NumericCells.AttachDifference(rollingTrendColumn, field);
+        else NumericCells.AttachTemperature(rollingTrendColumn, field);
     }
 
     private void CancelTrendClicked(object sender, RoutedEventArgs e)
@@ -243,22 +265,10 @@ public partial class MainWindow
     {
         public City City => Trend.City;
         public double? Normal => Trend.Normal;
-        public string Reference => $"{Trend.ReferenceYears} / {Trend.ExpectedReferenceYears}";
-        public string ReferenceDetails => Trend.ReferenceYears == 0 ? "No complete reference years." : string.Join(", ", Trend.ReferenceYearsUsed);
-        public int TrendYears => Trend.TrendYears;
-        public string TrendDetails => Trend.TrendYears == 0 ? "No complete trend years." : string.Join(", ", Trend.TrendYearsUsed);
         public double? RegressionPerDecade => Trend.RegressionPerDecade;
         public double? SenPerDecade => Trend.SenPerDecade;
         public double? KendallTau => Trend.KendallTau;
         public string KendallDetails => Trend.KendallScore is { } score ? $"Mann–Kendall S = {score}" : "Insufficient complete periods.";
     }
 
-    private sealed record TrendTableRow(TrendPoint Point)
-    {
-        public int Year => Point.Year;
-        public double? Temperature => Point.Temperature;
-        public double? Anomaly => Point.Anomaly;
-        public double? RollingAnomaly => Point.RollingAnomaly;
-        public string Days => $"{Point.ValidDays} / {Point.ExpectedDays}";
-    }
 }

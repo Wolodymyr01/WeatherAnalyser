@@ -23,9 +23,9 @@ public partial class MainWindow
         ComparisonEvent.ItemsSource = ProbabilityEvents;
         ComparisonEvent.SelectedIndex = 0;
         AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Period), "Period", .9);
-        foreach (var (field, label) in new[] { (nameof(EmpiricalRow.Observed), "Observed (%)"), (nameof(EmpiricalRow.Normal), "Normal (%)") })
+        foreach (var (field, label) in new[] { (nameof(EmpiricalRow.Observed), "Historical (%)"), (nameof(EmpiricalRow.Normal), "Normal (%)") })
             NumericCells.AttachBoundedPath(AddAnalysisColumn(EmpiricalProbabilityTable, field, label, .9, "0.0"), field, 0, 100);
-        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Interval), "95% interval (%)", 1.15);
+        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Interval), "95% interval (%)", 1.45, tooltip: nameof(EmpiricalRow.IntervalDetails));
         AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Events), "Events", .7, "0");
         AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.ObservedSamples), "Valid / expected", 1.1);
         empiricalYearsColumn = AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Years), "Years", .65, "0");
@@ -224,7 +224,7 @@ public partial class MainWindow
                 _ => (period.Day, normal.DayPercent, period.ExpectedDays)
             };
             return new EmpiricalRow(PeriodLabel(normal), (period.Month - 1) * 3 + period.Segment + 1, observed,
-                double.IsFinite(basis) ? basis : null, expected);
+                double.IsFinite(basis) ? basis : null, expected, period.BlockYears);
         }).ToArray();
         var unit = kind == ProbabilityEvent.Day ? "days" : "year-segments";
         empiricalYearsColumn!.Visibility = kind == ProbabilityEvent.Day ? Visibility.Visible : Visibility.Collapsed;
@@ -232,8 +232,8 @@ public partial class MainWindow
             ? $"Insufficient observed data. Each segment needs {EmpiricalProbability.MinimumYears} eligible years."
             : $"Sample counts are valid / expected {unit}. Intervals require {EmpiricalProbability.MinimumIntervalYears} eligible years with varying outcomes.";
         EmpiricalProbabilityTable.ItemsSource = rows;
-        ChartPoint Point(EmpiricalRow row) => new(row.X, row.Observed ?? double.NaN, $"{row.Period} · Observed {ProbabilityPercent(row.Observed ?? double.NaN)}\n" +
-            $"{row.Events} events · {row.ObservedSamples} {unit}\n95% interval: {row.Interval}", row.Frequency.Low95 ?? double.NaN, row.Frequency.High95 ?? double.NaN);
+        ChartPoint Point(EmpiricalRow row) => new(row.X, row.Observed ?? double.NaN, $"{row.Period} · Historical {ProbabilityPercent(row.Observed ?? double.NaN)}\n" +
+            $"{row.Events} events · {row.ObservedSamples} {unit}\n{row.IntervalDetails}", row.Frequency.Low95 ?? double.NaN, row.Frequency.High95 ?? double.NaN);
         var observedSeries = new ChartSeries(CityColors[0], 0, ChartKind.Line, rows.Select(Point).ToArray());
         var normalSeries = new ChartSeries(CityColors[1], 1, ChartKind.Line, rows.Select(row =>
             new ChartPoint(row.X, row.Normal ?? double.NaN, $"{row.Period} · Normal {ProbabilityPercent(row.Normal ?? double.NaN)}")).ToArray());
@@ -289,13 +289,20 @@ public partial class MainWindow
         internal ProbabilitySettings Settings => new([Threshold], Measure, Direction, City.City.Id);
     }
 
-    private sealed record EmpiricalRow(string Period, int X, EventFrequency Frequency, double? Normal, int Expected)
+    private sealed record EmpiricalRow(string Period, int X, EventFrequency Frequency, double? Normal, int Expected, int BlockYears)
     {
         public double? Observed => Frequency.Percent;
         public int Events => Frequency.Events;
         public int Years => Frequency.Years;
         public string ObservedSamples => $"{Frequency.Observations:N0} / {Expected:N0}";
-        public string Interval => Frequency.Low95 is { } low ? $"{low:0.0}–{Frequency.High95:0.0}" : "—";
+        public string Interval => Frequency.Low95 is { } low ? $"{low:0.0}–{Frequency.High95:0.0}"
+            : Observed.HasValue ? "Unavailable" : "Insufficient data";
+        public string IntervalDetails => !Observed.HasValue ? "Too few eligible years for a historical estimate."
+            : !Frequency.Low95.HasValue ? Frequency.Years < EmpiricalProbability.MinimumIntervalYears
+                ? $"The historical estimate is available. The interval requires {EmpiricalProbability.MinimumIntervalYears} eligible years."
+                : "The historical estimate is available. An interval requires both events and non-events."
+            : $"95% interval: {Interval}. " + (BlockYears == 1
+                ? "Bootstrap resamples individual years." : "Bootstrap resamples contiguous two-year blocks.");
     }
 
     private sealed record BacktestRow(ModelComparison Comparison)

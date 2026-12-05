@@ -353,7 +353,7 @@
                                     </WrapPanel>
                                     <TextBlock x:Name="AdvancedProbabilityStatus" Style="{StaticResource StatusNote}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                     <StackPanel x:Name="EmpiricalProbabilityPanel">
-                                        <TextBlock Text="Observed frequency (solid) and normal estimate (dashed). Whiskers show 95% bootstrap intervals where available."
+                                        <TextBlock Text="Historical frequency (solid) and normal estimate (dashed). Whiskers show 95% bootstrap intervals. A changing climate can make future frequencies differ."
                                                    Style="{StaticResource Note}" TextWrapping="Wrap"/>
                                         <local:ChartView x:Name="EmpiricalProbabilityChart" Height="230" AutomationProperties.Name="Observed and normal probabilities by calendar segment"/>
                                         <DataGrid x:Name="EmpiricalProbabilityTable" MaxHeight="405" Margin="0,8,0,0" CanUserSortColumns="False"

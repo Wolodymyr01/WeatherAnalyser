@@ -90,13 +90,7 @@ internal sealed record TemperatureYearSegment(int Year, int ExpectedDays, double
     internal bool Complete => Values.Length == ExpectedDays;
 
     internal (int Hits, int Days, bool Complete) Count(double threshold, ThresholdDirection direction) =>
-        (Values.Count(value => Crosses(value, threshold, direction)), Values.Length, Complete);
-
-    internal static bool Crosses(double value, double threshold, ThresholdDirection direction)
-    {
-        var comparison = ClimateMonth.CompareToThreshold(value, threshold);
-        return direction == ThresholdDirection.AtOrAbove ? comparison >= 0 : comparison <= 0;
-    }
+        (Values.Count(value => TemperatureThreshold.Crosses(value, threshold, direction)), Values.Length, Complete);
 }
 
 internal static class TemperatureSegments
