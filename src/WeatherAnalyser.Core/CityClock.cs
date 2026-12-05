@@ -43,6 +43,19 @@ public sealed class CityClock : IDisposable
         return DateTime.SpecifyKind(utc.UtcDateTime.AddMilliseconds(offset), DateTimeKind.Unspecified);
     }
 
+    internal int SecondsBeforeLocalDayEnds(long start, DateTime firstDate)
+    {
+        var lower = 0;
+        var upper = 3600;
+        while (upper - lower > 1)
+        {
+            var middle = (upper + lower) / 2;
+            if (LocalTime(start + middle).Date == firstDate) lower = middle;
+            else upper = middle;
+        }
+        return upper;
+    }
+
     public void Dispose() => calendar?.Dispose();
 
     private sealed class SafeCalendar() : SafeHandleZeroOrMinusOneIsInvalid(true)

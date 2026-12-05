@@ -747,6 +747,126 @@
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
+                    <TabItem x:Name="ExtremesTab" Header="{local:UiText ExtremesTab}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="15">
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Label Content="{local:UiText ExtremeHeatThreshold}" Target="{Binding ElementName=ExtremeHeat}" Style="{StaticResource FormLabel}"/>
+                                    <TextBox x:Name="ExtremeHeat" Text="30" MinWidth="60" Margin="0,0,9,4" TextChanged="ExtremesEdited"/>
+                                    <Label Content="{local:UiText ExtremeHeatDays}" Target="{Binding ElementName=ExtremeDuration}" Style="{StaticResource FormLabel}"/>
+                                    <TextBox x:Name="ExtremeDuration" Text="3" MinWidth="55" Margin="0,0,9,4" TextChanged="ExtremesEdited"/>
+                                    <Button x:Name="ExtremeRunButton" Content="{local:UiText ExtremeCalculate}" Click="RunExtremes" Margin="0,0,6,4"/>
+                                    <Button x:Name="ExtremeCancelButton" Content="{local:UiText ExtremeCancel}" Click="CancelExtremes" Visibility="Collapsed"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="ExtremeStatus" Style="{StaticResource StatusNote}" AutomationProperties.LiveSetting="Polite"/>
+                                <StackPanel x:Name="ExtremeResultsPanel" Visibility="Collapsed">
+                                    <WrapPanel Margin="0,7,0,4">
+                                        <Label Content="{local:UiText ExtremeMetric}" Target="{Binding ElementName=ExtremeMetricPicker}" Style="{StaticResource FormLabel}"/>
+                                        <ComboBox x:Name="ExtremeMetricPicker" MinWidth="190" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="ExtremeViewChanged"/>
+                                    </WrapPanel>
+                                    <WrapPanel x:Name="ExtremeLegend" Margin="0,2,0,3"/>
+                                    <local:ChartView x:Name="ExtremeChart" Height="230" AutomationProperties.Name="{local:UiText ExtremesTab}"/>
+                                    <DataGrid x:Name="ExtremeTable" MaxHeight="300" CanUserSortColumns="False" AutomationProperties.Name="{local:UiText ExtremesTab}"/>
+                                    <Expander Header="{local:UiText ExtremeEvents}" Margin="0,8,0,0">
+                                        <StackPanel>
+                                            <ComboBox x:Name="ExtremeEventCity" DisplayMemberPath="Location" SelectionChanged="ExtremeEventCityChanged"
+                                                      AutomationProperties.Name="{local:UiText City}" MinWidth="170" HorizontalAlignment="Left"/>
+                                            <DataGrid x:Name="ExtremeEventTable" MaxHeight="300" Margin="0,4,0,0" CanUserSortColumns="False"/>
+                                        </StackPanel>
+                                    </Expander>
+                                    <Expander x:Name="ExtremeFitPanel" Header="{local:UiText ExtremeFit}" Margin="0,8,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{local:UiText ExtremeFitContext}" Style="{StaticResource Note}" Margin="0,0,0,6"/>
+                                            <WrapPanel Margin="0,0,0,5">
+                                                <ComboBox x:Name="ExtremeFitCity" DisplayMemberPath="Location" MinWidth="150" Margin="0,0,6,4"
+                                                          AutomationProperties.Name="{local:UiText City}" SelectionChanged="ExtremeFitInputChanged"/>
+                                                <ComboBox x:Name="ExtremeFitMetric" DisplayMemberPath="Label" SelectedValuePath="Id" MinWidth="150" Margin="0,0,6,4"
+                                                          AutomationProperties.Name="{local:UiText ExtremeFitMetric}" SelectionChanged="ExtremeFitInputChanged"/>
+                                                <ComboBox x:Name="ExtremeFitMethodPicker" DisplayMemberPath="Label" SelectedValuePath="Id" MinWidth="145" Margin="0,0,6,4"
+                                                          AutomationProperties.Name="{local:UiText ExtremeFitMethod}" SelectionChanged="ExtremeFitInputChanged"/>
+                                                <Button x:Name="ExtremeFitRunButton" Content="{local:UiText ExtremeModel}" Click="RunExtremeFit" Margin="0,0,6,4"/>
+                                                <Button x:Name="ExtremeFitCancelButton" Content="{local:UiText ExtremeCancel}" Click="CancelExtremeFit" Visibility="Collapsed" Margin="0,0,3,4"/>
+                                            </WrapPanel>
+                                            <TextBlock x:Name="ExtremeFitStatus" Style="{StaticResource StatusNote}" AutomationProperties.LiveSetting="Polite"/>
+                                            <DataGrid x:Name="ExtremeReturnTable" MaxHeight="170" CanUserSortColumns="False"/>
+                                            <Expander Header="{local:UiText ExtremeFitDiagnostics}" Margin="0,6,0,0">
+                                                <StackPanel>
+                                                    <TextBlock x:Name="ExtremeFitStats" Style="{StaticResource Note}"/>
+                                                    <local:ChartView x:Name="ExtremeQqChart" Height="215" AutomationProperties.Name="{local:UiText ExtremeFitDiagnostics}"/>
+                                                    <TextBlock x:Name="ExtremeThresholdTitle" Text="{local:UiText ExtremeFitThresholds}" Style="{StaticResource SectionTitle}"/>
+                                                    <DataGrid x:Name="ExtremeThresholdTable" MaxHeight="160" CanUserSortColumns="False"/>
+                                                </StackPanel>
+                                            </Expander>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem x:Name="TravelPlannerTab" Header="{local:UiText TravelPlannerTab}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="15">
+                                <WrapPanel Margin="0,0,0,5">
+                                    <Button Content="{local:UiText TravelOpenProfile}" Click="OpenTravelProfile" Margin="0,0,6,4"/>
+                                    <Button x:Name="TravelUseComfortButton" Content="{local:UiText TravelUseProfile}" Click="UseTravelComfortProfile" Margin="0,0,6,4"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="TravelProfileLabel" Style="{StaticResource Note}" Margin="0,0,0,7"/>
+                                <WrapPanel Margin="0,0,0,5">
+                                    <Label Content="{local:UiText TravelStartFrom}" Target="{Binding ElementName=TravelFirstStart}" Style="{StaticResource FormLabel}"/>
+                                    <TextBox x:Name="TravelFirstStart" Text="01-01" MinWidth="60" TextChanged="TravelEdited" Margin="0,0,8,4"/>
+                                    <Label Content="{local:UiText TravelStartTo}" Target="{Binding ElementName=TravelLastStart}" Style="{StaticResource FormLabel}"/>
+                                    <TextBox x:Name="TravelLastStart" Text="12-31" MinWidth="60" TextChanged="TravelEdited" Margin="0,0,8,4"/>
+                                    <Label Content="{local:UiText TravelLength}" Target="{Binding ElementName=TravelLength}" Style="{StaticResource FormLabel}"/>
+                                    <TextBox x:Name="TravelLength" Text="7" MinWidth="52" TextChanged="TravelEdited" Margin="0,0,8,4"/>
+                                </WrapPanel>
+                                <WrapPanel Margin="0,0,0,5">
+                                    <Label Content="{local:UiText TravelLevel}" Target="{Binding ElementName=TravelLevelPicker}" Style="{StaticResource FormLabel}"/>
+                                    <ComboBox x:Name="TravelLevelPicker" DisplayMemberPath="Name" MinWidth="140" SelectionChanged="TravelEdited" Margin="0,0,8,4"/>
+                                    <Label Content="{local:UiText TravelComfortDays}" Target="{Binding ElementName=TravelMinimumDays}" Style="{StaticResource FormLabel}"/>
+                                    <TextBox x:Name="TravelMinimumDays" Text="5" MinWidth="50" TextChanged="TravelEdited" Margin="0,0,8,4"/>
+                                </WrapPanel>
+                                <WrapPanel Margin="0,0,0,5">
+                                    <CheckBox x:Name="TravelRainEnabled" Content="{local:UiText TravelRainLimit}" VerticalAlignment="Center"
+                                              Checked="TravelEdited" Unchecked="TravelEdited" Margin="0,0,9,4"/>
+                                    <StackPanel x:Name="TravelRainInputs" Visibility="Collapsed" Orientation="Horizontal">
+                                        <Label Content="{local:UiText TravelRainThreshold}" Target="{Binding ElementName=TravelRainThreshold}" Style="{StaticResource FormLabel}"/>
+                                        <TextBox x:Name="TravelRainThreshold" Text="10" MinWidth="48" TextChanged="TravelEdited" Margin="0,0,8,4"/>
+                                        <Label Content="{local:UiText TravelRainDays}" Target="{Binding ElementName=TravelRainDays}" Style="{StaticResource FormLabel}"/>
+                                        <TextBox x:Name="TravelRainDays" Text="0" MinWidth="48" TextChanged="TravelEdited" Margin="0,0,8,4"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                                <WrapPanel Margin="0,0,0,5">
+                                    <CheckBox x:Name="TravelHeatEnabled" Content="{local:UiText TravelHeatLimit}" VerticalAlignment="Center"
+                                              Checked="TravelEdited" Unchecked="TravelEdited" Margin="0,0,9,4"/>
+                                    <StackPanel x:Name="TravelHeatInputs" Visibility="Collapsed" Orientation="Horizontal">
+                                        <Label Content="{local:UiText TravelHeatThreshold}" Target="{Binding ElementName=TravelHeatThreshold}" Style="{StaticResource FormLabel}"/>
+                                        <TextBox x:Name="TravelHeatThreshold" Text="32" MinWidth="48" TextChanged="TravelEdited" Margin="0,0,8,4"/>
+                                        <Label Content="{local:UiText TravelHeatDays}" Target="{Binding ElementName=TravelHeatDays}" Style="{StaticResource FormLabel}"/>
+                                        <TextBox x:Name="TravelHeatDays" Text="0" MinWidth="48" TextChanged="TravelEdited" Margin="0,0,8,4"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                                <WrapPanel Margin="0,2,0,5">
+                                    <Button x:Name="TravelRunButton" Content="{local:UiText TravelRun}" Click="RunTravel" Margin="0,0,8,4"/>
+                                    <Button x:Name="TravelCancelButton" Content="{local:UiText ExtremeCancel}" Click="CancelTravel" Visibility="Collapsed"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="TravelStatus" Style="{StaticResource StatusNote}" AutomationProperties.LiveSetting="Polite"/>
+                                <StackPanel x:Name="TravelResultsPanel" Visibility="Collapsed" Margin="0,7,0,0">
+                                    <TextBlock Text="{local:UiText TravelCountNote}" Style="{StaticResource Note}" Margin="0,0,0,6"/>
+                                    <CheckBox x:Name="TravelLeapPicker" Content="{local:UiText TravelLeapOnly}" Checked="TravelCalendarChanged" Unchecked="TravelCalendarChanged" Margin="0,0,0,6"/>
+                                    <WrapPanel Margin="0,0,0,6">
+                                        <RadioButton x:Name="TravelRankView" Content="{local:UiText TravelRanked}" IsChecked="True"
+                                                     Checked="TravelViewChanged" Margin="0,0,12,0"/>
+                                        <RadioButton x:Name="TravelCalendarView" Content="{local:UiText TravelChronology}" Checked="TravelViewChanged"/>
+                                    </WrapPanel>
+                                    <DataGrid x:Name="TravelRankTable" MaxHeight="275" CanUserSortColumns="False" AutomationProperties.Name="{local:UiText TravelRanked}"/>
+                                    <StackPanel x:Name="TravelCalendarPanel" Visibility="Collapsed">
+                                        <WrapPanel x:Name="TravelLegend" Margin="0,0,0,3"/>
+                                        <local:ChartView x:Name="TravelChart" Height="235" AutomationProperties.Name="{local:UiText TravelChronology}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
                 </TabControl>
 
                 <!-- Dedicated Data & Cache View (toggled from top header, outside the analytical tab strip) -->

@@ -193,4 +193,111 @@
   <data name="ComfortOpenResults" xml:space="preserve"><value>Open results…</value></data>
   <data name="ComfortResultsFile" xml:space="preserve"><value>WeatherAnalyser comfort results (*.comfortresults)|*.comfortresults</value></data>
   <data name="ComfortResultsIO" xml:space="preserve"><value>The comfort results could not be opened or saved.</value></data>
+  <data name="ExtremesTab" xml:space="preserve"><value>Extremes</value></data>
+  <data name="TravelPlannerTab" xml:space="preserve"><value>Travel planner</value></data>
+  <data name="ExtremeCalculate" xml:space="preserve"><value>Calculate from cache</value></data>
+  <data name="ExtremeCancel" xml:space="preserve"><value>Cancel calculation</value></data>
+  <data name="ExtremeMetric" xml:space="preserve"><value>Index</value></data>
+  <data name="ExtremeHeatThreshold" xml:space="preserve"><value>Heatwave threshold (°C)</value></data>
+  <data name="ExtremeHeatDays" xml:space="preserve"><value>Minimum heatwave days</value></data>
+  <data name="ExtremeNeedsCities" xml:space="preserve"><value>Select at least one city and a historical period.</value></data>
+  <data name="ExtremePending" xml:space="preserve"><value>Reading cached city-local days…</value></data>
+  <data name="ExtremeUnavailable" xml:space="preserve"><value>No complete years for this metric. Coverage is shown in the annual table.</value></data>
+  <data name="ExtremeFailed" xml:space="preserve"><value>Could not calculate extreme weather from the cache.</value></data>
+  <data name="ExtremeStale" xml:space="preserve"><value>Showing results for the previous settings. Calculate again to update them.</value></data>
+  <data name="ExtremeInputs" xml:space="preserve"><value>Enter a finite heatwave threshold and a duration from 2 to 366 days.</value></data>
+  <data name="ExtremeSummary" xml:space="preserve"><value>{0} · Full city-local days · {1}</value></data>
+  <data name="ExtremeEventNote" xml:space="preserve"><value>Heatwaves use daily maximum above {0:N1} °C for at least {1:N0} days. Annual heatwave totals use observed qualifying runs.</value></data>
+  <data name="ExtremeEvents" xml:space="preserve"><value>Observed events</value></data>
+  <data name="ExtremeYear" xml:space="preserve"><value>Year</value></data>
+  <data name="ExtremeStart" xml:space="preserve"><value>Start date</value></data>
+  <data name="ExtremeEnd" xml:space="preserve"><value>End date</value></data>
+  <data name="ExtremeDays" xml:space="preserve"><value>Days</value></data>
+  <data name="ExtremeBoundary" xml:space="preserve"><value>Boundary</value></data>
+  <data name="ExtremeCertain" xml:space="preserve"><value>Observed</value></data>
+  <data name="ExtremeCensored" xml:space="preserve"><value>Duration may extend beyond observed days</value></data>
+  <data name="ExtremeDry" xml:space="preserve"><value>Dry spell</value></data>
+  <data name="ExtremeWet" xml:space="preserve"><value>Wet spell</value></data>
+  <data name="ExtremeHeatwave" xml:space="preserve"><value>Heatwave</value></data>
+  <data name="ExtremeTXx" xml:space="preserve"><value>Hottest daily maximum (TXx)</value></data>
+  <data name="ExtremeTNn" xml:space="preserve"><value>Coldest daily minimum (TNn)</value></data>
+  <data name="ExtremeFrostDays" xml:space="preserve"><value>Frost days</value></data>
+  <data name="ExtremeTropicalNights" xml:space="preserve"><value>Tropical nights</value></data>
+  <data name="ExtremeCDD" xml:space="preserve"><value>Longest dry run (CDD)</value></data>
+  <data name="ExtremeCWD" xml:space="preserve"><value>Longest wet run (CWD)</value></data>
+  <data name="ExtremeRx1day" xml:space="preserve"><value>Wettest day (Rx1day)</value></data>
+  <data name="ExtremeRx5day" xml:space="preserve"><value>Wettest five days (Rx5day)</value></data>
+  <data name="ExtremeHeatwaveDays" xml:space="preserve"><value>Heatwave days</value></data>
+  <data name="ExtremeCoverageCell" xml:space="preserve"><value>{0} · {1:N0}
+{2:N1} {3}
+{4:N0} valid / {5:N0} expected</value></data>
+  <data name="ExtremeFit" xml:space="preserve"><value>Return levels</value></data>
+  <data name="ExtremeGev" xml:space="preserve"><value>GEV · annual maxima</value></data>
+  <data name="ExtremeGpd" xml:space="preserve"><value>GPD · peaks over threshold</value></data>
+  <data name="ExtremeFitMetric" xml:space="preserve"><value>Variable</value></data>
+  <data name="ExtremeFitMethod" xml:space="preserve"><value>Model</value></data>
+  <data name="ExtremeModel" xml:space="preserve"><value>Fit model</value></data>
+  <data name="ExtremeFitWorking" xml:space="preserve"><value>Fitting and checking return levels…</value></data>
+  <data name="ExtremeFitReport" xml:space="preserve"><value>{0} · {1:N0} complete years · {2:N0} samples</value></data>
+  <data name="ExtremeFitAvailable" xml:space="preserve"><value>Fit passed the display checks.</value></data>
+  <data name="ExtremeFitTooFewSamples" xml:space="preserve"><value>Too few complete years or confirmed peaks for a fit.</value></data>
+  <data name="ExtremeFitUnstable" xml:space="preserve"><value>The fit was unstable or fell outside the supported shape range.</value></data>
+  <data name="ExtremeFitPoorFit" xml:space="preserve"><value>The model did not agree closely enough with the observed quantiles.</value></data>
+  <data name="ExtremeFitInsufficientBootstrap" xml:space="preserve"><value>Too few bootstrap fits supported a return level.</value></data>
+  <data name="ExtremeFitContext" xml:space="preserve"><value>Estimates assume a stationary historical climate and are shown only within the tested return-period limit.</value></data>
+  <data name="ExtremeFitDiagnostics" xml:space="preserve"><value>Fit diagnostics</value></data>
+  <data name="ExtremeFitStatistics" xml:space="preserve"><value>Shape {0} · quantile agreement {1}</value></data>
+  <data name="ExtremeFitThresholds" xml:space="preserve"><value>GPD threshold sensitivity</value></data>
+  <data name="ExtremeFitPeriod" xml:space="preserve"><value>Return period (years)</value></data>
+  <data name="ExtremeFitEmpirical" xml:space="preserve"><value>Empirical</value></data>
+  <data name="ExtremeFitEstimate" xml:space="preserve"><value>Fitted level</value></data>
+  <data name="ExtremeFitLower" xml:space="preserve"><value>95% lower</value></data>
+  <data name="ExtremeFitUpper" xml:space="preserve"><value>95% upper</value></data>
+  <data name="ExtremeFitPercentile" xml:space="preserve"><value>Percentile</value></data>
+  <data name="ExtremeFitCutoff" xml:space="preserve"><value>Threshold</value></data>
+  <data name="ExtremeFitClusters" xml:space="preserve"><value>Clusters</value></data>
+  <data name="ExtremeFitShape" xml:space="preserve"><value>Shape</value></data>
+  <data name="ExtremeFitScale" xml:space="preserve"><value>Scale</value></data>
+  <data name="ExtremeFitModelled" xml:space="preserve"><value>Fitted quantile</value></data>
+  <data name="ExtremeFitObserved" xml:space="preserve"><value>Observed quantile</value></data>
+  <data name="TravelOpenProfile" xml:space="preserve"><value>Open comfort profile…</value></data>
+  <data name="TravelUseProfile" xml:space="preserve"><value>Use Comfort tab profile</value></data>
+  <data name="TravelProfile" xml:space="preserve"><value>Profile</value></data>
+  <data name="TravelNoProfile" xml:space="preserve"><value>Open a saved comfort profile or use the profile from the Comfort tab.</value></data>
+  <data name="TravelProfileName" xml:space="preserve"><value>Profile · {0}</value></data>
+  <data name="TravelStartFrom" xml:space="preserve"><value>First start (MM-dd)</value></data>
+  <data name="TravelStartTo" xml:space="preserve"><value>Last start (MM-dd)</value></data>
+  <data name="TravelLength" xml:space="preserve"><value>Trip days</value></data>
+  <data name="TravelComfortDays" xml:space="preserve"><value>Minimum comfort days</value></data>
+  <data name="TravelLevel" xml:space="preserve"><value>Minimum comfort level</value></data>
+  <data name="TravelRainLimit" xml:space="preserve"><value>Limit heavy-rain days</value></data>
+  <data name="TravelRainThreshold" xml:space="preserve"><value>Heavy rain (mm/day)</value></data>
+  <data name="TravelRainDays" xml:space="preserve"><value>Maximum rainy days</value></data>
+  <data name="TravelHeatLimit" xml:space="preserve"><value>Limit hot days</value></data>
+  <data name="TravelHeatThreshold" xml:space="preserve"><value>Hot day (°C max)</value></data>
+  <data name="TravelHeatDays" xml:space="preserve"><value>Maximum hot days</value></data>
+  <data name="TravelRun" xml:space="preserve"><value>Find historical windows</value></data>
+  <data name="TravelPending" xml:space="preserve"><value>Evaluating complete historical trips…</value></data>
+  <data name="TravelInputs" xml:space="preserve"><value>Enter valid dates, thresholds, and day counts. The trip cannot be longer than the selected historical period.</value></data>
+  <data name="TravelFailed" xml:space="preserve"><value>Could not compare trips from the cache.</value></data>
+  <data name="TravelReport" xml:space="preserve"><value>{0} · {1:N0}-day trips · {2}</value></data>
+  <data name="TravelChronology" xml:space="preserve"><value>Nearby start dates</value></data>
+  <data name="TravelRanked" xml:space="preserve"><value>Ranked starts</value></data>
+  <data name="TravelLeapOnly" xml:space="preserve"><value>Leap-day starts only</value></data>
+  <data name="TravelRegular" xml:space="preserve"><value>Regular starts</value></data>
+  <data name="TravelEmpty" xml:space="preserve"><value>No comparable start years across these dates and cities. Try a narrower start range or check cache coverage.</value></data>
+  <data name="TravelFrequency" xml:space="preserve"><value>Success (%)</value></data>
+  <data name="TravelEligible" xml:space="preserve"><value>Eligible years</value></data>
+  <data name="TravelMatched" xml:space="preserve"><value>Shared years</value></data>
+  <data name="TravelSuccesses" xml:space="preserve"><value>Successful years</value></data>
+  <data name="TravelMatchedSuccesses" xml:space="preserve"><value>Hits / shared</value></data>
+  <data name="TravelInterval" xml:space="preserve"><value>95% interval</value></data>
+  <data name="ExtremeHeader" xml:space="preserve"><value>Extremes · {0} · Full local days</value></data>
+  <data name="TravelHeader" xml:space="preserve"><value>Travel · {0} · {1:N0}-day trips</value></data>
+  <data name="TravelStart" xml:space="preserve"><value>Start date</value></data>
+  <data name="TravelCountNote" xml:space="preserve"><value>Rankings use complete trips on common start years. February 29 is a separate comparison. Intervals require eight shared years and both successes and failures.</value></data>
+  <data name="ExtremeEventType" xml:space="preserve"><value>Event</value></data>
+  <data name="TravelPoint" xml:space="preserve"><value>{0} · {1}
+{2:N0} successes over {3:N0} shared years · {4:N0} eligible</value></data>
+  <data name="TravelStale" xml:space="preserve"><value>Showing the previous search. Find historical windows again to apply the current settings.</value></data>
 </root>

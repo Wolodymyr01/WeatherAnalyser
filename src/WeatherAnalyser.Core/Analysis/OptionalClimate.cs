@@ -82,7 +82,7 @@ public static class OptionalClimate
                 var previousDay = DateOnly.FromDateTime(previous).DayNumber - first.DayNumber;
                 var finalDay = DateOnly.FromDateTime(final).DayNumber - first.DayNumber;
                 var currentDay = DateOnly.FromDateTime(current).DayNumber - first.DayNumber;
-                var split = previousDay != finalDay ? FindDayBoundary(clock, utc - 3600, previous.Date) : 3600;
+                var split = previousDay != finalDay ? clock.SecondsBeforeLocalDayEnds(utc - 3600, previous.Date) : 3600;
                 var present = chunk is not null && utc >= chunk.StartUtc && utc < chunk.EndUtc;
                 for (var field = 0; field < fields.Count; field++)
                 {
@@ -105,19 +105,6 @@ public static class OptionalClimate
             }
         }
         return days;
-    }
-
-    private static int FindDayBoundary(CityClock clock, long start, DateTime firstDate)
-    {
-        var lower = 0;
-        var upper = 3600;
-        while (upper - lower > 1)
-        {
-            var middle = (upper + lower) / 2;
-            if (clock.LocalTime(start + middle).Date == firstDate) lower = middle;
-            else upper = middle;
-        }
-        return upper;
     }
 
     private struct DayTotal

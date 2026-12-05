@@ -94,6 +94,7 @@ public partial class MainWindow : Window
         InitializeTrends();
         InitializeAdvancedProbability();
         InitializeComfort();
+        InitializeExtremesAndTravel();
         foreach (var chart in new[] { MinChart, MeanChart, MaxChart, RainChart, SnowChart, TotalChart, MonthlyThresholdChart })
         {
             chart.MonthSelected += month => MonthPicker.SelectedIndex = month - 1;
@@ -125,6 +126,7 @@ public partial class MainWindow : Window
             comfortRequest.Cancel();
             comfortSummaryRequest.Cancel();
             comfortRankRequest.Cancel();
+            CancelExtremeTravel();
             http.Dispose();
         };
     }
@@ -200,6 +202,7 @@ public partial class MainWindow : Window
         displayedHistory = null;
         downloadedOptional = null;
         ResetComfortComparison();
+        InvalidateExtremeTravel();
         optionalClimate = [];
         climate = [];
         displayedRange = null;
@@ -655,7 +658,8 @@ public partial class MainWindow : Window
     private void ScrollToSelectedTab()
     {
         if (DashboardTabs.SelectedItem is not TabItem tab ||
-            !ReferenceEquals(ComfortTab, tab) && !optionalViews.Values.Any(view => ReferenceEquals(tab, view.Tab))) return;
+            !ReferenceEquals(ComfortTab, tab) && !ReferenceEquals(ExtremesTab, tab) &&
+            !ReferenceEquals(TravelPlannerTab, tab) && !optionalViews.Values.Any(view => ReferenceEquals(tab, view.Tab))) return;
         Dispatcher.InvokeAsync(() =>
         {
             if (DashboardTabs.IsVisible && ReferenceEquals(DashboardTabs.SelectedItem, tab))

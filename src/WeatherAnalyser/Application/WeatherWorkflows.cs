@@ -8,8 +8,43 @@ internal sealed record ComparisonPlan(HistoryPlan Base, OptionalPlan Optional)
     internal double EstimatedCalls => Base.EstimatedCalls + Optional.EstimatedCalls;
 }
 
+internal sealed record ExtremeCityResult(DailyWeather Daily, ExtremeSummary Summary);
+
 internal sealed class WeatherWorkflows(HistoryLoader loader, OptionalWeatherLoader optional)
 {
+    internal Task<ExtremeCityResult[]> ExtremesAsync(City[] cities, YearRange range, double threshold, int duration,
+        IReadOnlyList<CityHistory> session, CancellationToken token) => Task.Run(() =>
+    {
+        var archiveRange = new YearRange(Math.Max(HistoryLoader.FirstSupportedYear, range.First - 1),
+            Math.Min(HistoryLoader.LastCacheableYear, range.Last + 1));
+        var border = Math.Max(4, duration - 1);
+        var first = new DateOnly(range.First, 1, 1).AddDays(-border);
+        var last = new DateOnly(range.Last, 12, 31).AddDays(border);
+        return cities.Select(city =>
+        {
+            token.ThrowIfCancellationRequested();
+            var history = loader.Prepare([city], archiveRange, session, token).Cached.Single();
+            var daily = DailyWeatherSeries.Read(history, first, last, token);
+            return new ExtremeCityResult(daily, ClimateExtremes.Calculate(daily, range, threshold, duration, token));
+        }).ToArray();
+    }, token);
+
+    internal Task<TravelResult> TravelAsync(City[] cities, YearRange startYears, ComfortProfile profile,
+        TravelSettings settings, IReadOnlyList<CityHistory> session, OptionalLoadResult? loaded, CancellationToken token) => Task.Run(() =>
+    {
+        var latestEnd = new DateOnly(startYears.Last, 12, 31).AddDays(settings.Length - 1);
+        var years = new YearRange(startYears.First, Math.Min(latestEnd.Year, HistoryLoader.LastCacheableYear));
+        var histories = loader.Prepare(cities, years, session, token).Cached;
+        var results = histories.Select(history =>
+        {
+            var daily = DailyWeatherSeries.Read(history, new(years.First, 1, 1), new(years.Last, 12, 31), token);
+            var comfort = Comfort.Evaluate(history, years, profile,
+                (group, year) => optional.ReadCached(history, group, year, loaded), token);
+            return (daily, comfort);
+        }).ToArray();
+        return TravelPlanner.Calculate(startYears, profile, settings, results, token);
+    }, token);
+
     internal Task<HistoryPlan> PrepareAsync(IReadOnlyList<City> cities, YearRange range, IReadOnlyList<CityHistory> session,
         CancellationToken token) => Task.Run(() => loader.Prepare(cities, range, session, token), token);
 
