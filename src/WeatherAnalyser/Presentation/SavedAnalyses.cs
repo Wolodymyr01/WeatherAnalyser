@@ -49,7 +49,9 @@ public partial class MainWindow
             SelectedTemperature(TemperatureTableMeasure.SelectedIndex),
             activeGroup is null ? DashboardTabs.SelectedIndex : 0, firstSegment, lastSegment,
             CurrentProbabilitySettings(), displayedCustomPeriod, trendSettings.IsValid(range) ? trendSettings : null,
-            optionalClimate, activeGroup, optionalSelection.Values.ToArray());
+            optionalClimate, activeGroup, optionalSelection.Values.ToArray(),
+            comfortResult is { } comfort && climate.Select(city => city.City.Id)
+                .SequenceEqual(comfort.Cities.Select(city => city.CityId)) ? comfort : null);
     }
 
     private static TemperatureMeasure SelectedTemperature(int index) =>
@@ -189,6 +191,12 @@ public partial class MainWindow
             displayedRequested = analysis.Requested;
             climate = analysis.Cities;
             optionalClimate = analysis.Optional ?? [];
+            ResetComfortComparison();
+            if (analysis.Comfort is { } comfort)
+            {
+                SetComfortProfile(comfort.Profile);
+                SetComfortResult(comfort);
+            }
             optionalSelection.Clear();
             foreach (var group in optionalClimate)
                 foreach (var metric in analysis.OptionalMetrics ?? [])

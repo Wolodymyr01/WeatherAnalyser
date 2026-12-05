@@ -61,4 +61,130 @@
   <data name="Rain" xml:space="preserve"><value>Rain</value></data>
   <data name="Snowfall" xml:space="preserve"><value>Snowfall</value></data>
   <data name="Total" xml:space="preserve"><value>Total precipitation</value></data>
+  <data name="ComfortTab" xml:space="preserve"><value>Comfort</value></data>
+  <data name="ComfortEdit" xml:space="preserve"><value>Edit profile…</value></data>
+  <data name="ComfortNew" xml:space="preserve"><value>New profile…</value></data>
+  <data name="ComfortCopy" xml:space="preserve"><value>Duplicate…</value></data>
+  <data name="ComfortSave" xml:space="preserve"><value>Save profile…</value></data>
+  <data name="ComfortOpen" xml:space="preserve"><value>Open profile…</value></data>
+  <data name="ComfortApply" xml:space="preserve"><value>Analyse cached cities</value></data>
+  <data name="ComfortCancel" xml:space="preserve"><value>Cancel calculation</value></data>
+  <data name="ComfortEmpty" xml:space="preserve"><value>Create or open a profile, then analyse the selected cities from the cache.</value></data>
+  <data name="ComfortCalculating" xml:space="preserve"><value>Reading cached observations · {0:N0}/{1:N0} cities</value></data>
+  <data name="ComfortReady" xml:space="preserve"><value>{0} · {1} · {2}. Shares use matched eligible dates. Coverage and sample counts are in the table.</value></data>
+  <data name="ComfortNoData" xml:space="preserve"><value>The selected cities have no eligible windows. Check the years, local hours, and required variable groups.</value></data>
+  <data name="ComfortMissingGroups" xml:space="preserve"><value>Required optional data: {0}. Select these groups in Optional weather downloads if coverage is missing.</value></data>
+  <data name="ComfortProfileError" xml:space="preserve"><value>Check the profile name, local hours, level names and rule bounds before applying.</value></data>
+  <data name="ComfortProfileIO" xml:space="preserve"><value>The comfort profile could not be opened or saved.</value></data>
+  <data name="ComfortRunError" xml:space="preserve"><value>Could not calculate comfort from the cache.</value></data>
+  <data name="ComfortName" xml:space="preserve"><value>Profile name</value></data>
+  <data name="ComfortHours" xml:space="preserve"><value>Local hours</value></data>
+  <data name="ComfortAllHours" xml:space="preserve"><value>All local hours</value></data>
+  <data name="ComfortStart" xml:space="preserve"><value>Start (HH:mm)</value></data>
+  <data name="ComfortEnd" xml:space="preserve"><value>End (HH:mm)</value></data>
+  <data name="ComfortMode" xml:space="preserve"><value>Window qualifies when</value></data>
+  <data name="ComfortAnyHour" xml:space="preserve"><value>Any hour matches</value></data>
+  <data name="ComfortEveryHour" xml:space="preserve"><value>Every hour matches</value></data>
+  <data name="ComfortFraction" xml:space="preserve"><value>A minimum share of hours matches</value></data>
+  <data name="ComfortPercent" xml:space="preserve"><value>Minimum matching hours (%)</value></data>
+  <data name="ComfortLevels" xml:space="preserve"><value>Preference levels, highest first</value></data>
+  <data name="ComfortLevelName" xml:space="preserve"><value>Level name</value></data>
+  <data name="ComfortLevelUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="ComfortLevelDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="ComfortAddLevel" xml:space="preserve"><value>Add level</value></data>
+  <data name="ComfortRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="ComfortRemoveRule" xml:space="preserve"><value>Remove rule</value></data>
+  <data name="ComfortRuleJoin" xml:space="preserve"><value>Rules in the same numbered group all have to match. A match in any group qualifies the hour.</value></data>
+  <data name="ComfortGroup" xml:space="preserve"><value>OR group</value></data>
+  <data name="ComfortVariable" xml:space="preserve"><value>Variable</value></data>
+  <data name="ComfortMinimum" xml:space="preserve"><value>Minimum</value></data>
+  <data name="ComfortMaximum" xml:space="preserve"><value>Maximum</value></data>
+  <data name="ComfortAddRule" xml:space="preserve"><value>Add rule</value></data>
+  <data name="ComfortExample" xml:space="preserve"><value>Use temperature example</value></data>
+  <data name="ComfortExampleName" xml:space="preserve"><value>Temperature example</value></data>
+  <data name="ComfortIdeal" xml:space="preserve"><value>Ideal</value></data>
+  <data name="ComfortGood" xml:space="preserve"><value>Good</value></data>
+  <data name="ComfortModerate" xml:space="preserve"><value>Moderate</value></data>
+  <data name="ComfortTolerable" xml:space="preserve"><value>Tolerable</value></data>
+  <data name="ComfortLevelDefault" xml:space="preserve"><value>Level {0}</value></data>
+  <data name="ComfortApplyProfile" xml:space="preserve"><value>Apply profile</value></data>
+  <data name="ComfortClose" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ComfortBounds" xml:space="preserve"><value>Leave one bound blank for an open-ended range. Bounds are inclusive.</value></data>
+  <data name="ComfortTemperature" xml:space="preserve"><value>Temperature</value></data>
+  <data name="ComfortRain" xml:space="preserve"><value>Rain in preceding hour</value></data>
+  <data name="ComfortHumidity" xml:space="preserve"><value>Relative humidity</value></data>
+  <data name="ComfortDewPoint" xml:space="preserve"><value>Dew point</value></data>
+  <data name="ComfortWindSpeed" xml:space="preserve"><value>Wind speed</value></data>
+  <data name="ComfortWindGust" xml:space="preserve"><value>Wind gust</value></data>
+  <data name="ComfortApparentTemperature" xml:space="preserve"><value>Apparent temperature</value></data>
+  <data name="ComfortCloudCover" xml:space="preserve"><value>Cloud cover</value></data>
+  <data name="ComfortSolarIrradiance" xml:space="preserve"><value>Mean irradiance over preceding hour</value></data>
+  <data name="ComfortSunshine" xml:space="preserve"><value>Bright sunshine in preceding hour</value></data>
+  <data name="ComfortMonth" xml:space="preserve"><value>Monthly</value></data>
+  <data name="ComfortSeason" xml:space="preserve"><value>Seasonal</value></data>
+  <data name="ComfortWinter" xml:space="preserve"><value>Winter</value></data>
+  <data name="ComfortSpring" xml:space="preserve"><value>Spring</value></data>
+  <data name="ComfortSummer" xml:space="preserve"><value>Summer</value></data>
+  <data name="ComfortAutumn" xml:space="preserve"><value>Autumn</value></data>
+  <data name="ComfortAtLeast" xml:space="preserve"><value>This level or better</value></data>
+  <data name="ComfortNoMatch" xml:space="preserve"><value>Below all levels</value></data>
+  <data name="ComfortUnavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="ComfortDate" xml:space="preserve"><value>Local date</value></data>
+  <data name="ComfortDaily" xml:space="preserve"><value>Daily breakdown</value></data>
+  <data name="ComfortCoverage" xml:space="preserve"><value>Valid / expected hours</value></data>
+  <data name="ComfortMatched" xml:space="preserve"><value>Aligned days</value></data>
+  <data name="ComfortPerMonth" xml:space="preserve"><value>Period</value></data>
+  <data name="ComfortInterval" xml:space="preserve"><value>95% interval</value></data>
+  <data name="ComfortCityValue" xml:space="preserve"><value>{0} (%)</value></data>
+  <data name="ComfortShareDetail" xml:space="preserve"><value>{0} · {1}
+{2} · {3:N0}/{4:N0} qualifying days
+{5:N0} eligible / {6:N0} expected · 95% interval {7}</value></data>
+  <data name="ComfortBetween" xml:space="preserve"><value>{0:N1}–{1:N1}%</value></data>
+  <data name="ComfortChart" xml:space="preserve"><value>Historical comfort frequency</value></data>
+  <data name="ComfortResultStale" xml:space="preserve"><value>Showing the last calculated profile and period. Analyse again to apply the current settings.</value></data>
+  <data name="ComfortFileFilter" xml:space="preserve"><value>WeatherAnalyser comfort profile (*.weathercomfort)|*.weathercomfort</value></data>
+  <data name="ComfortRanking" xml:space="preserve"><value>Comfort rankings</value></data>
+  <data name="ComfortComparison" xml:space="preserve"><value>Seasonal comparison</value></data>
+  <data name="ComfortRankingTitle" xml:space="preserve"><value>Rank cached cities by the applied profile</value></data>
+  <data name="ComfortRankExplain" xml:space="preserve"><value>Rankings use the same local dates for all participating cities. Each month must have at least 80% coverage. Criteria use this level or better.</value></data>
+  <data name="ComfortRunRank" xml:space="preserve"><value>Rank cached cities</value></data>
+  <data name="ComfortRankSettings" xml:space="preserve"><value>Scoring criteria and filters</value></data>
+  <data name="ComfortRankLevel" xml:space="preserve"><value>Preference level</value></data>
+  <data name="ComfortRankWeight" xml:space="preserve"><value>Weight</value></data>
+  <data name="ComfortRankLow" xml:space="preserve"><value>Scale minimum (%)</value></data>
+  <data name="ComfortRankHigh" xml:space="preserve"><value>Scale maximum (%)</value></data>
+  <data name="ComfortRankDirection" xml:space="preserve"><value>Higher is better</value></data>
+  <data name="ComfortRankFilter" xml:space="preserve"><value>Minimum share (%)</value></data>
+  <data name="ComfortRankBadCriteria" xml:space="preserve"><value>Use valid scoring bounds and at least one positive weight.</value></data>
+  <data name="ComfortRankReference" xml:space="preserve"><value>Similarity reference</value></data>
+  <data name="ComfortRankScore" xml:space="preserve"><value>Score</value></data>
+  <data name="ComfortRankPosition" xml:space="preserve"><value>Rank</value></data>
+  <data name="ComfortRankSettingsChanged" xml:space="preserve"><value>Run the ranking again to apply the updated criteria or reference city.</value></data>
+  <data name="ComfortPareto" xml:space="preserve"><value>Pareto</value></data>
+  <data name="ComfortSimilarity" xml:space="preserve"><value>Distance</value></data>
+  <data name="ComfortRankStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="ComfortRanked" xml:space="preserve"><value>Ranked</value></data>
+  <data name="ComfortInsufficientCoverage" xml:space="preserve"><value>Insufficient coverage</value></data>
+  <data name="ComfortNoCommonCoverage" xml:space="preserve"><value>Insufficient common dates</value></data>
+  <data name="ComfortFiltered" xml:space="preserve"><value>Below filter</value></data>
+  <data name="ComfortRankContribution" xml:space="preserve"><value>Contribution</value></data>
+  <data name="ComfortRankNormalized" xml:space="preserve"><value>Normalized score</value></data>
+  <data name="ComfortRankShare" xml:space="preserve"><value>Historical share (%)</value></data>
+  <data name="ComfortRankDifference" xml:space="preserve"><value>Monthly distance</value></data>
+  <data name="ComfortYes" xml:space="preserve"><value>Yes</value></data>
+  <data name="ComfortRankCityDetail" xml:space="preserve"><value>Breakdown for selected city</value></data>
+  <data name="ComfortRankReady" xml:space="preserve"><value>{0} · {1} · {2:N0} of {3:N0} cities ranked.</value></data>
+  <data name="ComfortNoCities" xml:space="preserve"><value>Select at least one city or add a city to the cache first.</value></data>
+  <data name="ComfortRankFailed" xml:space="preserve"><value>Below filter · {0}</value></data>
+  <data name="ComfortNoRankResults" xml:space="preserve"><value>Run the ranking to compare scores, Pareto alternatives, and similarity.</value></data>
+  <data name="ComfortRankParetoOnly" xml:space="preserve"><value>Show Pareto alternatives only</value></data>
+  <data name="ComfortWindowSummary" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="ComfortSeasonNote" xml:space="preserve"><value>Winter belongs to the year containing January. Partial winters at the range edges are excluded.</value></data>
+  <data name="ComfortProfileRequired" xml:space="preserve"><value>Create or open a profile first.</value></data>
+  <data name="ComfortDelta" xml:space="preserve"><value>Difference vs {0}: {1:+0.0;-0.0;0.0} percentage points · 95% interval {2}</value></data>
+  <data name="ComfortDeltaInterval" xml:space="preserve"><value>{0:+0.0;-0.0;0.0} to {1:+0.0;-0.0;0.0}</value></data>
+  <data name="ComfortSaveResults" xml:space="preserve"><value>Save results…</value></data>
+  <data name="ComfortOpenResults" xml:space="preserve"><value>Open results…</value></data>
+  <data name="ComfortResultsFile" xml:space="preserve"><value>WeatherAnalyser comfort results (*.comfortresults)|*.comfortresults</value></data>
+  <data name="ComfortResultsIO" xml:space="preserve"><value>The comfort results could not be opened or saved.</value></data>
 </root>

@@ -45,6 +45,7 @@ internal static partial class Program
         OptionalArchiveContract().GetAwaiter().GetResult();
         OptionalCalculations();
         LocalisedText();
+        ComfortCoreChecks();
         var root = Path.Combine(Path.GetTempPath(), "WeatherAnalyser-checks-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -52,6 +53,7 @@ internal static partial class Program
             VersionedCache(Path.Combine(root, "migration"));
             SavedFormats(Path.Combine(root, "save-formats"));
             OptionalCacheAndResume(Path.Combine(root, "optional")).GetAwaiter().GetResult();
+            ComfortFiles(Path.Combine(root, "comfort-files"));
             RequestLifetime();
             LogFiles(Path.Combine(root, "diagnostics"));
             if (args is ["--ui", var screenshots]) Desktop(Path.Combine(root, "ui"), screenshots);
@@ -459,6 +461,7 @@ internal static partial class Program
             Equal(0, archive.Calls.Count, "Cached desktop comparison and threshold adjustments require no downloads");
             CheckDownloadProgress(Path.Combine(root, "download-check"), screenshots);
             CheckOptionalDownloads(Path.Combine(root, "optional-check"), screenshots);
+            CheckComfortDashboard(Path.Combine(root, "comfort-check"), screenshots);
             CheckPeriodAndHandlerRecovery(Path.Combine(root, "handler-check"), screenshots);
         }
         finally

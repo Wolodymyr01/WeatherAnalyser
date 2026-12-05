@@ -92,18 +92,19 @@ public sealed class OptionalWeatherLoader(IOptionalWeatherArchive? archive, Weat
         var results = new List<OptionalAnalysis>();
         foreach (var group in Enum.GetValues<WeatherGroup>())
         {
-            OptionalChunk? Read(CityHistory city, int year)
-            {
-                var identity = BaseIdentity(city, year);
-                var chunk = loaded?.Chunks.GetValueOrDefault((city.City.Id, group, year)) ??
-                    cache.ReadOptional(city.City, year, group);
-                return identity is not null && chunk?.MatchesBase(identity) == true ? chunk : null;
-            }
-
-            var result = OptionalClimate.Calculate(group, baseline.Histories, range, Read, token);
+            var result = OptionalClimate.Calculate(group, baseline.Histories, range,
+                (city, year) => ReadCached(city, group, year, loaded), token);
             if (result.Series.Length > 0) results.Add(result);
         }
         return results.ToArray();
+    }
+
+    public OptionalChunk? ReadCached(CityHistory city, WeatherGroup group, int year, OptionalLoadResult? loaded)
+    {
+        var identity = BaseIdentity(city, year);
+        var chunk = loaded?.Chunks.GetValueOrDefault((city.City.Id, group, year)) ??
+            cache.ReadOptional(city.City, year, group);
+        return identity is not null && chunk?.MatchesBase(identity) == true ? chunk : null;
     }
 
     private static DatasetIdentity? BaseIdentity(CityHistory city, int year) =>

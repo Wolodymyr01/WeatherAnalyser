@@ -8,7 +8,8 @@ public sealed record SavedAnalysis(YearRange Requested, YearRange Available, Loc
     ClimateCity[] Cities, int Month, int? BaselineId, double Threshold, TemperatureMeasure ThresholdMeasure,
     TemperatureMeasure DistributionMeasure, TemperatureMeasure TableMeasure, int Tab, int FirstSegment, int LastSegment,
     ProbabilitySettings? Probability = null, bool CustomPeriod = false, TrendSettings? Trend = null,
-    OptionalAnalysis[]? Optional = null, WeatherGroup? OptionalTab = null, WeatherMetric[]? OptionalMetrics = null);
+    OptionalAnalysis[]? Optional = null, WeatherGroup? OptionalTab = null, WeatherMetric[]? OptionalMetrics = null,
+    ComfortResult? Comfort = null);
 
 public static class AnalysisStore
 {
@@ -44,7 +45,8 @@ public static class AnalysisStore
             analysis.Available.Last > analysis.Requested.Last || !double.IsFinite(analysis.Threshold) ||
             analysis.Probability is { } probability && !probability.IsValid() ||
             analysis.Trend is { } trend && !trend.IsValid(analysis.Available) ||
-            !ValidOptional(analysis))
+            !ValidOptional(analysis) || analysis.Comfort is { } comfort &&
+            !ComfortStore.ValidResult(comfort, analysis.Cities.Select(city => city.City.Id).ToHashSet()))
             throw new InvalidDataException("This file is not a supported WeatherAnalyser analysis.");
 
         return analysis;
