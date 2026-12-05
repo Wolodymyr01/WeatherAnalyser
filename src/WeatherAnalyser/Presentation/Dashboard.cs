@@ -169,6 +169,7 @@ public partial class MainWindow
         ApplyCityHighlight();
         RefreshOptionalDashboard();
         RenderComfortCalendar();
+        if (comfortResult is not null) SetComfortResultStatus();
         UpdateContextBar();
         ShowObservationCoverage(index);
         GridDetails.Text = climate.Length == 0 ? "Load a city to see its reported archive grid location."

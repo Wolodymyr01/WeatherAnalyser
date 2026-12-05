@@ -10,6 +10,7 @@ public partial class MainWindow
 {
     private readonly LatestRequest comfortRankRequest = new();
     private bool comfortRankingBusy;
+    private bool comfortRankingStale;
     private ComfortRankDisplay[] comfortRankRows = [];
     private ComfortProfile? comfortRankProfile;
     private YearRange? comfortRankPeriod;
@@ -70,7 +71,10 @@ public partial class MainWindow
         cityColumn.ElementStyle = cityStyle;
         foreach (var column in ComfortRankTable.Columns)
             column.CanUserSort = column.SortMemberPath is nameof(ComfortRankDisplay.Score) or nameof(ComfortRankDisplay.Distance);
-        ComfortCriteriaTable.CellEditEnding += (_, _) => MarkComfortRankingSettingsChanged();
+        ComfortCriteriaTable.CellEditEnding += (_, e) =>
+        {
+            if (e.EditAction == DataGridEditAction.Commit) MarkComfortRankingSettingsChanged();
+        };
         ComfortRankReference.SelectionChanged += (_, e) =>
         {
             if (e.AddedItems.Count > 0) MarkComfortRankingSettingsChanged();
@@ -83,6 +87,7 @@ public partial class MainWindow
         comfortRankRows = [];
         comfortRankProfile = null;
         comfortRankPeriod = null;
+        SetComfortRankingStale(false);
         comfortSortByDistance = comfortSortAscending = false;
         RenderComfortRanking();
         ComfortRankNotice.Text = UiText.Get("ComfortNoRankResults");
@@ -147,6 +152,7 @@ public partial class MainWindow
                     : UiText.Get("Comfort" + row.Status), row.Pareto ? UiText.Get("ComfortYes") : "", row);
             }).ToArray();
             RenderComfortRanking();
+            SetComfortRankingStale((ComfortRankReference.SelectedItem as City)?.Id != reference);
             UpdateComfortRankingStatus();
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
@@ -176,7 +182,7 @@ public partial class MainWindow
         ComfortRankNotice.Text = UiText.Format("ComfortRankReady", comfortRankProfile.Name, period,
             comfortRankRows.Count(item => item.Row.Status == ComfortRankStatus.Ranked), comfortRankRows.Length);
         if (!TryRequestedPeriod(out var current) || current != period || comfortRankProfile != comfortProfile)
-            ComfortRankNotice.Text += " " + UiText.Get("ComfortResultStale");
+            SetComfortRankingStale(true);
     }
 
     private void CancelComfortRanking(object sender, RoutedEventArgs e) => comfortRankRequest.Cancel();
@@ -185,8 +191,14 @@ public partial class MainWindow
     private void MarkComfortRankingSettingsChanged()
     {
         if (comfortRankRows.Length == 0 || comfortRankingBusy) return;
-        UpdateComfortRankingStatus();
-        ComfortRankNotice.Text += " " + UiText.Get("ComfortRankSettingsChanged");
+        SetComfortRankingStale(true);
+    }
+
+    private void SetComfortRankingStale(bool stale)
+    {
+        comfortRankingStale = stale;
+        ComfortRankStale.Visibility = stale ? Visibility.Visible : Visibility.Collapsed;
+        ComfortRankResultsPanel.IsEnabled = !stale;
     }
 
     private void RenderComfortRanking()
@@ -204,6 +216,7 @@ public partial class MainWindow
     private void SortComfortRanking(object sender, DataGridSortingEventArgs e)
     {
         e.Handled = true;
+        if (comfortRankingStale) return;
         var distance = e.Column.SortMemberPath == nameof(ComfortRankDisplay.Distance);
         comfortSortAscending = distance == comfortSortByDistance ? !comfortSortAscending : distance;
         comfortSortByDistance = distance;

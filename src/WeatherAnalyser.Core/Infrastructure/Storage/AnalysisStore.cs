@@ -9,7 +9,7 @@ public sealed record SavedAnalysis(YearRange Requested, YearRange Available, Loc
     TemperatureMeasure DistributionMeasure, TemperatureMeasure TableMeasure, int Tab, int FirstSegment, int LastSegment,
     ProbabilitySettings? Probability = null, bool CustomPeriod = false, TrendSettings? Trend = null,
     OptionalAnalysis[]? Optional = null, WeatherGroup? OptionalTab = null, WeatherMetric[]? OptionalMetrics = null,
-    ComfortResult? Comfort = null);
+    ComfortResult? Comfort = null, bool ComfortSharesBaseSnapshot = false);
 
 public static class AnalysisStore
 {
@@ -22,8 +22,16 @@ public static class AnalysisStore
     public static void Save(string path, SavedAnalysis analysis) => WeatherCache.WriteAtomically(path, file =>
     {
         using var compressor = new GZipStream(file, CompressionLevel.Fastest, leaveOpen: true);
+        var comfort = analysis.Comfort;
+        if (comfort is null || !analysis.ComfortSharesBaseSnapshot || !CanEmbedComfort(comfort, analysis.Available, analysis.Cities))
+            analysis = analysis with { Comfort = null, ComfortSharesBaseSnapshot = false };
         JsonSerializer.Serialize(compressor, new SavedFile(Version, analysis), Options);
     });
+
+    public static bool CanEmbedComfort(ComfortResult comfort, YearRange available, IReadOnlyList<ClimateCity> cities) =>
+        comfort.Range == available && comfort.Cities.Length == cities.Count &&
+        comfort.Cities.Zip(cities).All(pair => pair.First.CityId == pair.Second.City.Id &&
+            pair.First.Dataset is { } source && source == pair.Second.Dataset);
 
     public static SavedAnalysis Read(string path)
     {

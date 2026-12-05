@@ -41,14 +41,14 @@ internal sealed class WeatherWorkflows(HistoryLoader loader, OptionalWeatherLoad
 
     internal Task<ComfortResult> ComfortAsync(IReadOnlyList<City> cities, YearRange range, ComfortProfile profile,
         IReadOnlyList<CityHistory> session, OptionalLoadResult? loaded, IProgress<int> progress,
-        CancellationToken token) => Task.Run(() =>
+        CancellationToken token, IReadOnlyList<CityHistory>? pinnedBase = null) => Task.Run(() =>
     {
         var results = new ComfortCity[cities.Count];
         var completed = 0;
         var options = new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = 4 };
         Parallel.For(0, cities.Count, options, index =>
         {
-            var history = loader.Prepare([cities[index]], range, session, token).Cached.Single();
+            var history = pinnedBase?[index] ?? loader.Prepare([cities[index]], range, session, token).Cached.Single();
             results[index] = Comfort.Evaluate(history, range, profile,
                 (group, year) => optional.ReadCached(history, group, year, loaded), token);
             progress.Report(Interlocked.Increment(ref completed));

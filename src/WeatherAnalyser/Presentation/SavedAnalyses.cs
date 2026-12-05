@@ -43,6 +43,7 @@ public partial class MainWindow
         if (displayedRange is not { } range || climate.Length == 0) return;
         var activeGroup = optionalViews.Where(pair => ReferenceEquals(DashboardTabs.SelectedItem, pair.Value.Tab))
             .Select(pair => (WeatherGroup?)pair.Key).FirstOrDefault();
+        var comfort = ComfortForAnalysis(range);
         latestAnalysis = new SavedAnalysis(displayedRequested, range, displayedWindow, climate,
             MonthPicker.SelectedIndex, (Baseline.SelectedItem as City)?.Id, threshold,
             SelectedTemperature(ThresholdMeasure.SelectedIndex), SelectedTemperature(DistributionMeasure.SelectedIndex),
@@ -50,8 +51,7 @@ public partial class MainWindow
             activeGroup is null ? DashboardTabs.SelectedIndex : 0, firstSegment, lastSegment,
             CurrentProbabilitySettings(), displayedCustomPeriod, trendSettings.IsValid(range) ? trendSettings : null,
             optionalClimate, activeGroup, optionalSelection.Values.ToArray(),
-            comfortResult is { } comfort && climate.Select(city => city.City.Id)
-                .SequenceEqual(comfort.Cities.Select(city => city.CityId)) ? comfort : null);
+            comfort, ComfortSharesBaseSnapshot: comfort is not null);
     }
 
     private static TemperatureMeasure SelectedTemperature(int index) =>
@@ -161,6 +161,7 @@ public partial class MainWindow
             calculating.Cancel();
             ranking?.Cancel();
             history = null;
+            displayedHistory = null;
             downloadedOptional = null;
             session = [];
             selected.Clear();
@@ -195,7 +196,9 @@ public partial class MainWindow
             if (analysis.Comfort is { } comfort)
             {
                 SetComfortProfile(comfort.Profile);
-                SetComfortResult(comfort);
+                var baseSnapshot = analysis.ComfortSharesBaseSnapshot &&
+                    AnalysisStore.CanEmbedComfort(comfort, analysis.Available, climate) ? climate : null;
+                SetComfortResult(comfort, baseSnapshot: baseSnapshot);
             }
             optionalSelection.Clear();
             foreach (var group in optionalClimate)

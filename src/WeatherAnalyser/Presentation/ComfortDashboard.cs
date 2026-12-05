@@ -14,6 +14,7 @@ public partial class MainWindow
     private readonly LatestRequest comfortSummaryRequest = new();
     private ComfortProfile? comfortProfile;
     private ComfortResult? comfortResult;
+    private ClimateCity[]? comfortBaseSnapshot;
     private City[] comfortCities = [];
     private ComfortPeriod[] comfortPeriods = [];
     private bool updatingComfort;
@@ -114,6 +115,9 @@ public partial class MainWindow
             return;
         }
         var revision = analysisRevision;
+        var pinned = displayedHistory is { } source && displayedRange == period &&
+            source.Histories.Select(item => item.City.Id).SequenceEqual(cities.Select(city => city.Id)) ? source.Histories : null;
+        var baseSnapshot = pinned is null ? null : climate;
         using var request = comfortRequest.Start(lifetime.Token);
         comfortBusy = true;
         ComfortRunButton.IsEnabled = false;
@@ -121,9 +125,9 @@ public partial class MainWindow
         var progress = ComfortProgress(cities.Length, ComfortStatus, comfortRequest, request);
         try
         {
-            var result = await workflows.ComfortAsync(cities, period, profile, session, downloadedOptional, progress, request.Token);
+            var result = await workflows.ComfortAsync(cities, period, profile, session, downloadedOptional, progress, request.Token, pinned);
             if (!comfortRequest.CanPublish(request) || revision != analysisRevision) return;
-            SetComfortResult(result);
+            SetComfortResult(result, baseSnapshot: baseSnapshot);
             RememberAnalysis();
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
@@ -198,10 +202,11 @@ public partial class MainWindow
         SetComfortResult(null);
     }
 
-    private void SetComfortResult(ComfortResult? result, IReadOnlyList<City>? cities = null)
+    private void SetComfortResult(ComfortResult? result, IReadOnlyList<City>? cities = null, ClimateCity[]? baseSnapshot = null)
     {
         comfortSummaryRequest.Cancel();
         comfortResult = result;
+        comfortBaseSnapshot = baseSnapshot;
         comfortCities = result?.Cities.Select(city => (cities ?? selected).First(item => item.Id == city.CityId)).ToArray() ?? [];
         ComfortSaveResultsButton.IsEnabled = result is not null;
         comfortPeriods = [];
@@ -235,8 +240,13 @@ public partial class MainWindow
         if (comfortProfile != result.Profile || !comfortCities.Select(city => city.Id).SequenceEqual(selected.Select(city => city.Id)) ||
             !TryRequestedPeriod(out var period) || period != result.Range)
             text += " " + UiText.Get("ComfortResultStale");
+        if (displayedRange is { } baseRange && ComfortForAnalysis(baseRange) is null)
+            text += " " + UiText.Get("ComfortSeparateSnapshot");
         ComfortStatus.Text = text;
     }
+
+    private ComfortResult? ComfortForAnalysis(YearRange range) => comfortResult is { } result &&
+        ReferenceEquals(comfortBaseSnapshot, climate) && AnalysisStore.CanEmbedComfort(result, range, climate) ? result : null;
 
     private void UpdateComfortCoverageStatus()
     {
@@ -286,12 +296,14 @@ public partial class MainWindow
             period.Cities.Select((share, city) =>
             {
                 var value = share.Percent?.ToString("N1") ?? UiText.Get("Missing");
-                var bounds = share.Low is double low ? UiText.Format("ComfortBetween", low, share.High) : UiText.Get("Missing");
+                var bounds = share.Low is double low ? UiText.Format("ComfortBetween", low, share.High) :
+                    UiText.Get("ComfortInterval" + share.IntervalStatus);
                 var notes = UiText.Format("ComfortShareDetail", cities[city].Location, names[index],
-                    value, share.Qualified, share.Matched, share.Eligible, share.Expected, bounds);
+                    value, share.Qualified, share.Matched, share.Eligible, share.Expected, bounds, share.MatchedYears);
                 if (share.Difference is double delta)
                     notes += "\n" + UiText.Format("ComfortDelta", cities[0].Name, delta,
-                        share.DifferenceLow is double left ? UiText.Format("ComfortDeltaInterval", left, share.DifferenceHigh) : UiText.Get("Missing"));
+                        share.DifferenceLow is double left ? UiText.Format("ComfortDeltaInterval", left, share.DifferenceHigh) :
+                            UiText.Get("ComfortInterval" + share.DifferenceIntervalStatus));
                 return new ComfortCell(share.Percent, notes);
             }).ToArray())).ToArray();
         var chartSeries = cities.Select((city, index) => new ChartSeries(CityColors[index], index, ChartKind.Line,

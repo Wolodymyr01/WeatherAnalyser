@@ -138,7 +138,13 @@
   <data name="ComfortCityValue" xml:space="preserve"><value>{0} (%)</value></data>
   <data name="ComfortShareDetail" xml:space="preserve"><value>{0} · {1}
 {2} · {3:N0}/{4:N0} qualifying days
-{5:N0} eligible / {6:N0} expected · 95% interval {7}</value></data>
+{5:N0} eligible / {6:N0} expected · {8:N0} matched years
+95% interval: {7}</value></data>
+  <data name="ComfortIntervalNoMatchedDays" xml:space="preserve"><value>unavailable because there are no matched days</value></data>
+  <data name="ComfortIntervalTooFewYears" xml:space="preserve"><value>unavailable because fewer than eight years have matched days</value></data>
+  <data name="ComfortIntervalConstantOutcome" xml:space="preserve"><value>unavailable because all matched years have the same rate. The historical estimate still has uncertainty.</value></data>
+  <data name="ComfortIntervalNote" xml:space="preserve"><value>Intervals require eight matched years and variation between years. An observed 0% or 100% still has uncertainty.</value></data>
+  <data name="ComfortSeparateSnapshot" xml:space="preserve"><value>These comfort results belong to a separate comparison. Save them with Save results.</value></data>
   <data name="ComfortBetween" xml:space="preserve"><value>{0:N1}–{1:N1}%</value></data>
   <data name="ComfortChart" xml:space="preserve"><value>Historical comfort frequency</value></data>
   <data name="ComfortResultStale" xml:space="preserve"><value>Showing the last calculated profile and period. Analyse again to apply the current settings.</value></data>
@@ -146,7 +152,7 @@
   <data name="ComfortRanking" xml:space="preserve"><value>Comfort rankings</value></data>
   <data name="ComfortComparison" xml:space="preserve"><value>Seasonal comparison</value></data>
   <data name="ComfortRankingTitle" xml:space="preserve"><value>Rank cached cities by the applied profile</value></data>
-  <data name="ComfortRankExplain" xml:space="preserve"><value>Rankings use the same local dates for all participating cities. Each month must have at least 80% coverage. Criteria use this level or better.</value></data>
+  <data name="ComfortRankExplain" xml:space="preserve"><value>Ranks share one set of dates with at least 80% coverage in each calendar month. Cities may be excluded to reach that threshold. An eligible reference city stays in the cohort. Criteria use this level or better.</value></data>
   <data name="ComfortRunRank" xml:space="preserve"><value>Rank cached cities</value></data>
   <data name="ComfortRankSettings" xml:space="preserve"><value>Scoring criteria and filters</value></data>
   <data name="ComfortRankLevel" xml:space="preserve"><value>Preference level</value></data>
@@ -159,13 +165,13 @@
   <data name="ComfortRankReference" xml:space="preserve"><value>Similarity reference</value></data>
   <data name="ComfortRankScore" xml:space="preserve"><value>Score</value></data>
   <data name="ComfortRankPosition" xml:space="preserve"><value>Rank</value></data>
-  <data name="ComfortRankSettingsChanged" xml:space="preserve"><value>Run the ranking again to apply the updated criteria or reference city.</value></data>
+  <data name="ComfortRankSettingsChanged" xml:space="preserve"><value>Outdated results. Run the ranking again to apply the current settings.</value></data>
   <data name="ComfortPareto" xml:space="preserve"><value>Pareto</value></data>
   <data name="ComfortSimilarity" xml:space="preserve"><value>Distance</value></data>
   <data name="ComfortRankStatus" xml:space="preserve"><value>Status</value></data>
   <data name="ComfortRanked" xml:space="preserve"><value>Ranked</value></data>
   <data name="ComfortInsufficientCoverage" xml:space="preserve"><value>Insufficient coverage</value></data>
-  <data name="ComfortNoCommonCoverage" xml:space="preserve"><value>Insufficient common dates</value></data>
+  <data name="ComfortNoCommonCoverage" xml:space="preserve"><value>Excluded from shared dates</value></data>
   <data name="ComfortFiltered" xml:space="preserve"><value>Below filter</value></data>
   <data name="ComfortRankContribution" xml:space="preserve"><value>Contribution</value></data>
   <data name="ComfortRankNormalized" xml:space="preserve"><value>Normalized score</value></data>

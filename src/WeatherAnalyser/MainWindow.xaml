@@ -699,6 +699,7 @@
                                         </WrapPanel>
                                         <WrapPanel x:Name="ComfortLegend" Margin="0,3,0,3"/>
                                         <local:ChartView x:Name="ComfortChart" Height="235" Margin="0,0,0,7" AutomationProperties.Name="{local:UiText ComfortChart}"/>
+                                        <TextBlock Text="{local:UiText ComfortIntervalNote}" Style="{StaticResource Note}" Margin="0,0,0,6"/>
                                         <DataGrid x:Name="ComfortCalendarTable" IsReadOnly="True" CanUserSortColumns="False"
                                                   AutomationProperties.Name="{local:UiText ComfortChart}"/>
                                         <Expander Header="{local:UiText ComfortDaily}" Margin="0,8,0,0">
@@ -725,7 +726,11 @@
                                                 Visibility="Collapsed" Margin="0,0,7,4"/>
                                     </WrapPanel>
                                     <TextBlock x:Name="ComfortRankNotice" Style="{StaticResource StatusNote}" AutomationProperties.LiveSetting="Polite"/>
-                                    <CheckBox x:Name="ComfortParetoOnly" Content="{local:UiText ComfortRankParetoOnly}" Checked="ComfortRankFilterChanged"
+                                    <TextBlock x:Name="ComfortRankStale" Text="{local:UiText ComfortRankSettingsChanged}"
+                                               Style="{StaticResource Note}" FontWeight="SemiBold" Visibility="Collapsed"
+                                               AutomationProperties.LiveSetting="Polite" Margin="0,4,0,4"/>
+                                    <StackPanel x:Name="ComfortRankResultsPanel">
+                                      <CheckBox x:Name="ComfortParetoOnly" Content="{local:UiText ComfortRankParetoOnly}" Checked="ComfortRankFilterChanged"
                                               Unchecked="ComfortRankFilterChanged" Margin="0,3,0,5"/>
                                     <DataGrid x:Name="ComfortRankTable" IsReadOnly="True" MaxHeight="350" SelectionChanged="ComfortRankCityChanged"
                                               Sorting="SortComfortRanking"
@@ -737,6 +742,7 @@
                                                       AutomationProperties.Name="{local:UiText ComfortRankDifference}"/>
                                         </StackPanel>
                                     </Expander>
+                                    </StackPanel>
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>

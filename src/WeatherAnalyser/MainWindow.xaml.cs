@@ -50,6 +50,7 @@ public partial class MainWindow : Window
     private IReadOnlyList<CityHistory> session = [];
     private ClimateCity[] climate = [];
     private HistoryResult? history;
+    private HistoryResult? displayedHistory;
     private bool historyCustomPeriod;
     private LocalWindow window = new(new TimeOnly(17, 0), new TimeOnly(19, 0));
     private int limit = 100;
@@ -196,6 +197,7 @@ public partial class MainWindow : Window
         analysisRevision++;
         calculating.Cancel();
         history = null;
+        displayedHistory = null;
         downloadedOptional = null;
         ResetComfortComparison();
         optionalClimate = [];
@@ -498,6 +500,7 @@ public partial class MainWindow : Window
             logger.LogInformation("Analysis completed for {Range} and {CityCount} cities in {ElapsedMs} ms",
                 range, calculated.Cities.Length, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             climate = calculated.Cities;
+            displayedHistory = current;
             optionalClimate = calculated.Optional;
             displayedRange = range;
             displayedRequested = current.Requested;

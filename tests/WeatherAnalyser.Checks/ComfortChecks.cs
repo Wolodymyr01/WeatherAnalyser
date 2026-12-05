@@ -86,7 +86,7 @@ internal static partial class Program
         var cities = new[]
         {
             CitySeries(Warsaw, day => day.Day == 1 ? null : day.Day < 22 ? 1 : 0),
-            CitySeries(London, day => day.Day == 2 ? null : day.Day < 16 ? 1 : 2),
+            CitySeries(London, day => day.Day == 2 ? null : day.Day < 16 + day.Year % 2 ? 1 : 2),
             CitySeries(Oslo, _ => 0)
         };
         var result = new ComfortResult(profile, comparisonRange, cities);
@@ -95,6 +95,30 @@ internal static partial class Program
         True(january.Cities[1].Difference < 0 && january.Cities[1].DifferenceLow.HasValue,
             "Paired comparison supplies deterministic intervals");
         Equal(january.Cities[1], ComfortComparison.Calendar(result, 1, false, false)[0].Cities[1], "Bootstrap is reproducible");
+        Equal(ComfortIntervalStatus.ConstantOutcome, january.Cities[2].IntervalStatus, "Observed zero has a distinct interval explanation");
+        var sparse = new[]
+        {
+            CitySeries(Warsaw, day => day.Month == 1 && day.Day == 1 ? day.Year % 2 : null),
+            CitySeries(London, day => day.Month != 1 ? null : day.Year is 2017 or 2021
+                ? (day.Day == 2 ? 1 : null) : day.Day == 1 ? 1 : null)
+        };
+        var interrupted = ComfortComparison.Calendar(result with { Cities = sparse }, 1, false, false)[0];
+        Equal(8, interrupted.Cities[1].MatchedYears, "Only matched years contribute under interrupted coverage");
+        Equal(8, interrupted.Cities[1].Matched, "Sparse years can supply one valid date each");
+        Near(62.5, interrupted.Cities[1].Difference!.Value, "Paired bootstrap uses the same dates after skipping interior years");
+        Equal(ComfortIntervalStatus.ConstantOutcome, interrupted.Cities[1].IntervalStatus,
+            "Observed 100% is distinct from too few years");
+        Equal(ComfortIntervalStatus.Available, interrupted.Cities[1].DifferenceIntervalStatus,
+            "A constant marginal rate can still have a varying paired difference");
+        True(interrupted.Cities[1].DifferenceLow is double left && double.IsFinite(left) &&
+            interrupted.Cities[1].DifferenceHigh is double right && double.IsFinite(right), "Sparse paired draws have positive denominators");
+        sparse[1] = CitySeries(London, day => day.Month == 1 && day.Day == 1 && day.Year >= 2018 ? 1 : null);
+        var sevenYears = ComfortComparison.Calendar(result with { Cities = sparse }, 1, false, false)[0].Cities[1];
+        Equal(7, sevenYears.MatchedYears, "Interrupted coverage can fall below the year minimum");
+        Equal(ComfortIntervalStatus.TooFewYears, sevenYears.IntervalStatus, "Too few years explains an unavailable interval");
+        var noDates = ComfortComparison.Calendar(result with { Cities =
+            [sparse[0], CitySeries(Oslo, day => day.Month == 1 && day.Day == 2 ? 1 : null)] }, 1, false, false)[0].Cities[1];
+        Equal(ComfortIntervalStatus.NoMatchedDays, noDates.IntervalStatus, "Disjoint dates are distinct from constant outcomes");
         var winter = ComfortComparison.Calendar(result, 1, false, true)[0];
         Equal(813, winter.Cities[0].Expected, "Winter keeps complete December–February seasons including leap days");
 
@@ -108,6 +132,22 @@ internal static partial class Program
         Equal(ComfortRankStatus.Filtered, filtered.Single(row => row.CityId == Warsaw.Id).Status, "Hard filter excludes a city from ranking");
         True(!ComfortComparison.ValidCriteria(profile, criteria.Select(item => item with { Weight = 0 }).ToArray()),
             "Zero total weight is invalid");
+        var competingCoverage = new[]
+        {
+            CitySeries(Warsaw, _ => 1),
+            CitySeries(London, day => day.Day <= 4 ? null : 1),
+            CitySeries(Oslo, day => day.Day is >= 5 and <= 8 ? null : 1)
+        };
+        var cohort = ComfortComparison.Rank(result with { Cities = competingCoverage }, criteria, Oslo.Id);
+        Equal(ComfortRankStatus.NoCommonCoverage, cohort.Single(row => row.CityId == London.Id).Status,
+            "Coverage exclusion protects an otherwise eligible reference");
+        var kept = cohort.Where(row => row.Status == ComfortRankStatus.Ranked).ToArray();
+        Equal(2, kept.Length, "Poor coverage overlap no longer makes every candidate unavailable");
+        Equal(days.Length - comparisonRange.Count * 48, kept[0].MatchedDays, "Excluded city cannot change the denominator");
+        Equal(kept[0].MatchedDays, kept[1].MatchedDays, "Remaining cities use one fair denominator");
+        Equal(string.Join(",", cohort.Select(row => row.CityId)), string.Join(",", ComfortComparison.Rank(
+            result with { Cities = competingCoverage.Reverse().ToArray() }, criteria, Oslo.Id).Select(row => row.CityId)),
+            "Cohort selection is deterministic across cache order");
     }
 
     private static void ComfortFiles(string root)
@@ -125,6 +165,23 @@ internal static partial class Program
         var snapshot = Path.Combine(root, "comparison.comfortresults");
         ComfortStore.SaveSnapshot(snapshot, new([Warsaw], new(restored, range, [outcomes])));
         Equal(outcomes.Days[0], ComfortStore.ReadSnapshot(snapshot).Result.Cities[0].Days[0], "Offline outcomes round-trip");
+        var weather = ClimateAnalysis.Calculate(Fixture(Warsaw, range), range, new(default, default, true));
+        var comfort = new ComfortResult(restored, range, [outcomes]);
+        var comparison = new SavedAnalysis(range, range, new(default, default, true), [weather], 0, Warsaw.Id, 0,
+            TemperatureMeasure.Mean, TemperatureMeasure.Mean, TemperatureMeasure.Mean, 0, 1, 36,
+            Comfort: comfort, ComfortSharesBaseSnapshot: true);
+        var combined = Path.Combine(root, "comparison.weatheranalysis");
+        AnalysisStore.Save(combined, comparison);
+        True(AnalysisStore.Read(combined).Comfort is not null, "Compatible comfort results are embedded");
+        AnalysisStore.Save(combined, comparison with { ComfortSharesBaseSnapshot = false });
+        True(AnalysisStore.Read(combined).Comfort is null, "Matching metadata alone does not prove a shared base snapshot");
+        AnalysisStore.Save(combined, comparison with { Comfort = comfort with { Range = new(2023, 2024) } });
+        True(AnalysisStore.Read(combined).Comfort is null, "Different ranges cannot be saved together");
+        AnalysisStore.Save(combined, comparison with { Comfort = comfort with
+        {
+            Cities = [outcomes with { Dataset = outcomes.Dataset! with { Longitude = 0 } }]
+        } });
+        True(AnalysisStore.Read(combined).Comfort is null, "Matching city IDs cannot override different grid provenance");
     }
 
     private static void CheckComfortDashboard(string root, string screenshots)
@@ -146,6 +203,9 @@ internal static partial class Program
             Control<TextBox>(window, "FirstYear").Text = "2024";
             Control<TextBox>(window, "LastYear").Text = "2024";
             RaiseApplyYears(window);
+            Pump(() => Control<Button>(window, "AnalyseButton").IsEnabled);
+            Click(window, "AnalyseButton");
+            Pump(() => Control<Button>(window, "SaveAnalysisButton").IsEnabled);
             Control<TabControl>(window, "DashboardTabs").SelectedItem = Control<TabItem>(window, "ComfortTab");
             window.SetComfortProfile(ComfortFixtureProfile());
             var editor = new ComfortProfileEditor(window, ComfortFixtureProfile());
@@ -182,10 +242,22 @@ internal static partial class Program
             Click(window, "ComfortRankRun");
             var rankings = Control<DataGrid>(window, "ComfortRankTable");
             Pump(() => rankings.Items.Count == 4, () => Control<TextBlock>(window, "ComfortRankNotice").Text);
+            var stale = Control<TextBlock>(window, "ComfortRankStale");
+            var reference = Control<ComboBox>(window, "ComfortRankReference");
+            reference.SelectedIndex = (reference.SelectedIndex + 1) % reference.Items.Count;
+            Equal(Visibility.Visible, stale.Visibility, "Changing the reference marks displayed ranks as outdated");
+            True(!rankings.IsEnabled, "Outdated ranking interactions are disabled");
+            Snapshot(window, Path.Combine(screenshots, "comfort-ranking-stale-dark.png"));
+            Click(window, "ComfortRankRun");
+            Pump(() => stale.Visibility == Visibility.Collapsed && rankings.IsEnabled);
             Snapshot(window, Path.Combine(screenshots, "comfort-ranking-dark.png"));
             Click(window, "ThemeButton");
             Snapshot(window, Path.Combine(screenshots, "comfort-ranking-light.png"));
+            Click(window, "WindowButton");
+            Pump(() => Control<TextBlock>(window, "ComfortStatus").Text.Contains(UiText.Get("ComfortSeparateSnapshot")));
         }
         finally { window.Close(); }
+        True(AnalysisStore.Read(Path.Combine(root, "last-analysis.weatheranalysis")).Comfort is null,
+            "Recalculating the base comparison invalidates comfort embedding even with the same period and grid");
     }
 }
