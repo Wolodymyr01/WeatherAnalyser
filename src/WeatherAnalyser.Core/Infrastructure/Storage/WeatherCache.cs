@@ -7,7 +7,7 @@ namespace WeatherAnalyser.Core;
 public sealed record CachedCity(City City, DateTime LastUsedUtc, DateTimeOffset? FromUtc,
     DateTimeOffset? ToUtc, long Bytes);
 
-public sealed class WeatherCache(string root, Action<int, int, Exception>? reportCorruption = null)
+public sealed partial class WeatherCache(string root, Action<int, int, Exception>? reportCorruption = null)
 {
     private const int Format = 2;
     private readonly string cacheRoot = Path.Combine(root, "era5-v2");
@@ -83,7 +83,7 @@ public sealed class WeatherCache(string root, Action<int, int, Exception>? repor
             yield return new CacheEntry(new CachedCity(city, timestamp,
                 earliest is long first ? DateTimeOffset.FromUnixTimeSeconds(first) : null,
                 latest is long lastHour ? DateTimeOffset.FromUnixTimeSeconds(lastHour) : null,
-                inspectChunks ? files.Sum(file => file.Length) : 0), id);
+                inspectChunks ? files.Concat(OptionalFiles(current)).Sum(file => file.Length) : 0), id);
         }
     }
 
@@ -219,6 +219,7 @@ public sealed class WeatherCache(string root, Action<int, int, Exception>? repor
             }
             if (!Directory.Exists(path) || File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) continue;
             foreach (var file in ChunkFiles(path)) file.Delete();
+            foreach (var file in OptionalFiles(path)) file.Delete();
             File.Delete(Path.Combine(path, "city.json"));
             File.Delete(Path.Combine(path, "last-used"));
             if (!Directory.EnumerateFileSystemEntries(path).Any()) Directory.Delete(path);

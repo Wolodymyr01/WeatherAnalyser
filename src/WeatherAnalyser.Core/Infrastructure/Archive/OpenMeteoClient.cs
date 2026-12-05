@@ -10,9 +10,14 @@ public interface IWeatherArchive
     Task<ArchiveChunk> DownloadAsync(City city, long start, long end, CancellationToken cancellationToken);
 }
 
+public interface IOptionalWeatherArchive
+{
+    Task<OptionalChunk> DownloadAsync(City city, WeatherGroup group, long start, long end, CancellationToken cancellationToken);
+}
+
 public sealed record ArchiveQuota(double Remaining, double Limit, TimeSpan Window, DateTimeOffset ResetsUtc);
 
-public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive
+public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive, IOptionalWeatherArchive
 {
     private static readonly string[] Fields = ["temperature_2m", "precipitation", "rain", "snowfall", "weather_code"];
     private static readonly string[] Units = ["°C", "mm", "mm", "cm", "wmo code"];
@@ -27,7 +32,14 @@ public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive
 
     // The public pricing calculator weights one location and one model by duration and variable count.
     public static double EstimateArchiveCalls(long start, long end) =>
-        Math.Max(1, Fields.Length / 10d * Math.Max(1, (end - start) / (14d * 86400)));
+        EstimateArchiveCalls(start, end, Fields.Length);
+
+    public static double EstimateArchiveCalls(long start, long end, int fieldCount)
+    {
+        var days = (DateTimeOffset.FromUnixTimeSeconds(end - 1).Date -
+            DateTimeOffset.FromUnixTimeSeconds(start).Date).Days + 1;
+        return Math.Max(1, fieldCount / 10d * Math.Max(1, days / 14d));
+    }
 
     public async Task<City[]> SearchAsync(string query, string? countryCode, CancellationToken cancellationToken)
     {
@@ -48,14 +60,68 @@ public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive
 
     public async Task<ArchiveChunk> DownloadAsync(City city, long start, long end, CancellationToken cancellationToken)
     {
-        var firstDate = DateTimeOffset.FromUnixTimeSeconds(start);
-        var lastDate = DateTimeOffset.FromUnixTimeSeconds(end - 1);
-        var uri = FormattableString.Invariant(
-            $"https://archive-api.open-meteo.com/v1/archive?latitude={city.Latitude}&longitude={city.Longitude}&start_date={firstDate:yyyy-MM-dd}&end_date={lastDate:yyyy-MM-dd}&models=era5&timezone=GMT&timeformat=unixtime&temperature_unit=celsius&precipitation_unit=mm&cell_selection=land");
-        uri += "&hourly=" + string.Join(',', Fields);
+        var uri = ArchiveUrl(city, start, end, Fields);
         var weight = EstimateArchiveCalls(start, end);
         using var document = await GetAsync(uri, cancellationToken, weight);
         return ParseArchive(document.RootElement, start, end);
+    }
+
+    public async Task<OptionalChunk> DownloadAsync(City city, WeatherGroup group, long start, long end,
+        CancellationToken cancellationToken)
+    {
+        var fields = OptionalWeather.Fields(group);
+        var uri = ArchiveUrl(city, start, end, fields.Select(field => field.ProviderField)) + "&wind_speed_unit=kmh";
+        using var document = await GetAsync(uri, cancellationToken, EstimateArchiveCalls(start, end, fields.Count));
+        return ParseOptionalArchive(document.RootElement, group, start, end);
+    }
+
+    private static string ArchiveUrl(City city, long start, long end, IEnumerable<string> fields)
+    {
+        var firstDate = DateTimeOffset.FromUnixTimeSeconds(start);
+        var lastDate = DateTimeOffset.FromUnixTimeSeconds(end - 1);
+        return FormattableString.Invariant(
+            $"https://archive-api.open-meteo.com/v1/archive?latitude={city.Latitude}&longitude={city.Longitude}&start_date={firstDate:yyyy-MM-dd}&end_date={lastDate:yyyy-MM-dd}&models=era5&timezone=GMT&timeformat=unixtime&temperature_unit=celsius&precipitation_unit=mm&cell_selection=land")
+            + "&hourly=" + string.Join(',', fields);
+    }
+
+    public static OptionalChunk ParseOptionalArchive(JsonElement root, WeatherGroup group, long start, long end)
+    {
+        try
+        {
+            var hourly = root.GetProperty("hourly");
+            var units = root.GetProperty("hourly_units");
+            var count = checked((int)((end - start) / 3600));
+            var timestamps = hourly.GetProperty("time");
+            if (count <= 0 || (end - start) % 3600 != 0 || timestamps.GetArrayLength() != count)
+                throw new InvalidDataException("Open-Meteo returned incomplete hourly coverage.");
+            var index = 0;
+            foreach (var time in timestamps.EnumerateArray())
+                if (time.GetInt64() != start + index++ * 3600L)
+                    throw new InvalidDataException("Open-Meteo returned an unexpected hourly timestamp.");
+
+            var columns = OptionalWeather.Fields(group).Select(field =>
+            {
+                var name = field.ProviderField;
+                var data = hourly.GetProperty(name);
+                if (!string.Equals(String(units, name), field.SourceUnit, StringComparison.OrdinalIgnoreCase) ||
+                    data.GetArrayLength() != count)
+                    throw new InvalidDataException($"Open-Meteo returned unexpected units or coverage for {name}.");
+                return data.EnumerateArray().Select(value =>
+                {
+                    if (value.ValueKind == JsonValueKind.Null) return float.NaN;
+                    var number = value.GetSingle();
+                    return field.IsValid(number) ? number : float.NaN;
+                }).ToArray();
+            }).ToArray();
+            var baseline = DatasetIdentity.OpenMeteoEra5(root.GetProperty("latitude").GetDouble(),
+                root.GetProperty("longitude").GetDouble(), root.GetProperty("elevation").GetDouble());
+            if (!baseline.IsSupported) throw new InvalidDataException("Open-Meteo returned invalid grid metadata.");
+            return new(group, OptionalWeather.Identity(group, baseline.Latitude, baseline.Longitude, baseline.Elevation), start, columns);
+        }
+        catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException or FormatException or OverflowException)
+        {
+            throw new InvalidDataException("Open-Meteo returned an unexpected optional archive response.", exception);
+        }
     }
 
     public static ArchiveChunk ParseArchive(JsonElement root, long start, long end)

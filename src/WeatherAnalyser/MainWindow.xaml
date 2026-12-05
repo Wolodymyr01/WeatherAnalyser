@@ -43,10 +43,18 @@
                 <Border DockPanel.Dock="Bottom" Background="{DynamicResource ControlSurface}" BorderBrush="{DynamicResource Border}"
                         BorderThickness="0,1,0,0" Padding="14,10">
                     <StackPanel>
+                        <Expander x:Name="OptionalGroups" Header="{local:UiText OptionalGroups}" Margin="0,0,0,6">
+                            <StackPanel Margin="0,6,0,2">
+                                <CheckBox x:Name="HumidityAndWindOption" Content="{local:UiText HumidityAndWind}"
+                                          Checked="OptionalGroupChanged" Unchecked="OptionalGroupChanged"/>
+                                <CheckBox x:Name="SolarAndCloudOption" Content="{local:UiText SolarAndCloud}"
+                                          Checked="OptionalGroupChanged" Unchecked="OptionalGroupChanged"/>
+                            </StackPanel>
+                        </Expander>
                         <Button x:Name="WindowButton" Content="Apply temperature window" Click="WindowClicked"/>
-                        <Button x:Name="AnalyseButton" Click="AnalyseClicked" Content="Analyse cities" Margin="0,6,0,0"
+                        <Button x:Name="AnalyseButton" Click="AnalyseClicked" Content="{local:UiText AnalyseCities}" Margin="0,6,0,0"
                                 Background="{DynamicResource Accent}" Foreground="White" FontWeight="SemiBold"/>
-                        <Button x:Name="CancelButton" Click="CancelClicked" Content="Stop download" Margin="0,6,0,0"
+                        <Button x:Name="CancelButton" Click="CancelClicked" Content="{local:UiText StopDownload}" Margin="0,6,0,0"
                                 Visibility="Collapsed"/>
                     </StackPanel>
                 </Border>
@@ -174,14 +182,16 @@
                         BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,8" Visibility="Collapsed">
                     <StackPanel>
                         <TextBlock x:Name="Status" Style="{StaticResource StatusNote}"/>
+                        <TextBlock x:Name="DownloadNotice" Style="{StaticResource StatusNote}"/>
                         <StackPanel x:Name="DownloadProgressPanel" Visibility="Collapsed" Margin="0,4,0,0">
+                            <TextBlock x:Name="DownloadWorkLabel" Style="{StaticResource Note}" TextWrapping="Wrap"/>
                             <TextBlock x:Name="DownloadProgressLabel" Style="{StaticResource Note}" Margin="0,0,0,4"/>
                             <ProgressBar x:Name="DownloadProgressBar" Height="8" Minimum="0"
                                          Foreground="{DynamicResource Focus}" Background="{DynamicResource ChartGrid}"
-                                         AutomationProperties.Name="Archive download progress"/>
+                                         AutomationProperties.Name="{local:UiText DownloadProgress}"/>
                         </StackPanel>
                         <DockPanel x:Name="DownloadEstimateBanner" Visibility="Collapsed" Margin="0,4,0,0">
-                            <Button x:Name="AnalyseCachedButton" DockPanel.Dock="Right" Content="Use cached years"
+                            <Button x:Name="AnalyseCachedButton" DockPanel.Dock="Right" Content="{local:UiText UseCached}"
                                     Click="AnalyseCachedClicked" Visibility="Collapsed" Margin="8,0,0,0"/>
                             <TextBlock x:Name="BannerEstimateText" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </DockPanel>
@@ -206,7 +216,7 @@
                     </DockPanel>
                 </Border>
 
-                <!-- 6 Extensible Analytical Tabs (single-row horizontally scrollable) -->
+                <!-- Scrollable analytical tabs -->
                 <TabControl x:Name="DashboardTabs" Grid.Row="2" Style="{StaticResource ScrollableTabs}" SelectionChanged="DashboardTabChanged">
                     <TabItem x:Name="TemperatureTab" Header="Temperature">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">

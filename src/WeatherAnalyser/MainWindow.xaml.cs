@@ -20,8 +20,8 @@ public partial class MainWindow : Window
     private static readonly DateTimeFormatInfo EnglishDates = CultureInfo.GetCultureInfo("en-GB").DateTimeFormat;
     private static readonly string[] MonthNames = EnglishDates.MonthNames.Take(12).ToArray();
     private static readonly string[] ShortMonths = EnglishDates.AbbreviatedMonthNames.Take(12).ToArray();
-    private static readonly string[] TemperatureLabels = ["Daily minimum", "Daily mean", "Daily maximum"];
-    private static readonly string[] PrecipitationLabels = ["Rain", "Snowfall", "Total precipitation"];
+    private static readonly string[] TemperatureLabels = Enum.GetNames<TemperatureMeasure>().Select(UiText.Get).ToArray();
+    private static readonly string[] PrecipitationLabels = Enum.GetNames<PrecipitationMeasure>().Select(UiText.Get).ToArray();
     private static readonly string[] PrecipitationUnits = ["mm", "cm", "mm water eq."];
     private static readonly string[] WeatherLabels =
         ["Clear", "Partly cloudy", "Overcast", "Fog", "Rain", "Freezing precipitation", "Snow", "Thunderstorm", "Other"];
@@ -43,6 +43,8 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer quotaTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private UserPreferences preferences;
     private CancellationTokenSource? loading;
+    private long analysisRevision;
+    private OptionalLoadResult? downloadedOptional;
     private readonly LatestRequest calculating = new();
     private readonly CancellationTokenSource lifetime = new();
     private IReadOnlyList<CityHistory> session = [];
@@ -73,7 +75,9 @@ public partial class MainWindow : Window
         ApplyAppearance();
         client = new OpenMeteoClient(http);
         workflows = new WeatherWorkflows(new HistoryLoader(archive ?? client, cache,
-            (year, exception) => logger.RecordFailure("Archive download or cache write", exception, year: year)));
+            (year, exception) => logger.RecordFailure("Archive download or cache write", exception, year: year)),
+            new OptionalWeatherLoader(archive is null ? client : archive as IOptionalWeatherArchive, cache,
+                (city, group, exception) => logger.RecordFailure($"Download {group}", exception, cityId: city.Id)));
         SelectedCities.ItemsSource = selected;
         MonthPicker.ItemsSource = MonthNames;
         MonthPicker.SelectedIndex = DateTime.Today.Month - 1;
@@ -97,6 +101,10 @@ public partial class MainWindow : Window
         LinkHoverGroup(ProbabilityDayChart, ProbabilityAnyChart, ProbabilityAllChart);
         LinkHoverGroup(RainChart, SnowChart, TotalChart);
         ConfigureTables();
+        DashboardTabs.SizeChanged += (_, e) =>
+        {
+            if (e.WidthChanged) ScrollToSelectedTab();
+        };
         quotaTimer.Tick += (_, _) => RefreshQuotaNote();
         RefreshQuotaNote();
         ready = true;
@@ -144,7 +152,6 @@ public partial class MainWindow : Window
 
     private async Task AddCityAsync(City? city)
     {
-        if (loading is not null) return;
         if (city is null) { Status.Text = "Select a city first."; return; }
         if (selected.Any(item => item.Id == city.Id)) { Status.Text = $"{city.Name} is already selected."; return; }
         if (selected.Count >= 4) { Status.Text = "Remove a city before adding another. The comparison limit is four."; return; }
@@ -172,7 +179,7 @@ public partial class MainWindow : Window
 
     private async Task RemoveCityAsync()
     {
-        if (loading is not null || SelectedCities.SelectedItem is not City city) return;
+        if (SelectedCities.SelectedItem is not City city) return;
         selected.Remove(city);
         session = session.Where(item => item.City.Id != city.Id).ToArray();
         UpdateSelection();
@@ -182,8 +189,11 @@ public partial class MainWindow : Window
     private void UpdateSelection()
     {
         RememberAnalysis();
+        analysisRevision++;
         calculating.Cancel();
         history = null;
+        downloadedOptional = null;
+        optionalClimate = [];
         climate = [];
         displayedRange = null;
         if (restoringAnalysis) return;
@@ -248,7 +258,7 @@ public partial class MainWindow : Window
 
     private async Task ApplyWindowAsync()
     {
-        if (!TryReadWindow(out var requestedWindow) || loading is not null) return;
+        if (!TryReadWindow(out var requestedWindow)) return;
         ranking?.Cancel();
         if (history is null && displayedRange is { } savedRange && requestedWindow != displayedWindow)
         {
@@ -256,13 +266,13 @@ public partial class MainWindow : Window
             return;
         }
         window = requestedWindow;
-        if (history is not null && loading is null) await CalculateAsync();
-        else if (loading is null) Status.Text = $"Temperature window set to {window}.";
+        if (history is not null) await CalculateAsync();
+        else Status.Text = $"Temperature window set to {window}.";
     }
 
     private async void AnalyseClicked(object sender, RoutedEventArgs e)
     {
-        try { await AnalyseAsync(allowDownload: true); }
+        try { await AnalyseAsync(allowDownload: loading is null); }
         catch (Exception exception) { EventFailed("AnalyseClicked", exception, Status); }
     }
     private async void AnalyseCachedClicked(object sender, RoutedEventArgs e)
@@ -273,69 +283,148 @@ public partial class MainWindow : Window
 
     private async Task AnalyseAsync(bool allowDownload)
     {
-        if (loading is not null || cacheLimitBusy || analysisFileBusy || preparedPlan is not { } plan ||
+        if (cacheLimitBusy || analysisFileBusy || preparedPlan is not { } plan ||
             !TryReadWindow(out var requestedWindow)) return;
-        if (!TryRequestedPeriod(out var period) || plan.Requested != period)
+        if (!TryRequestedPeriod(out var period) || plan.Base.Requested != period)
         {
             await RefreshPlanAsync();
             return;
         }
+        var baseline = plan.Base;
+        if (!allowDownload && loading is not null)
+        {
+            var selectionRevision = analysisRevision;
+            using var check = calculating.Start(lifetime.Token);
+            Status.Text = UiText.Format("ArchiveChecking", period);
+            UpdateActionBanner();
+            try
+            {
+                baseline = await workflows.PrepareAsync(selected.ToArray(), period, session, check.Token);
+                if (!calculating.CanPublish(check) || selectionRevision != analysisRevision) return;
+            }
+            catch (OperationCanceledException) when (check.IsCancellationRequested) { return; }
+            finally { calculating.Finish(check); }
+        }
+        if ((!allowDownload || plan.HttpRequests == 0) && baseline.CachedRange is null)
+        {
+            Status.Text = UiText.Get("NoCachedComparison");
+            UpdateActionBanner();
+            return;
+        }
+
         RememberAnalysis();
         window = requestedWindow;
+        var revision = ++analysisRevision;
+        var customPeriod = Period.SelectedIndex == 2;
+        var optionalSession = downloadedOptional is { } recent ? recent with { Failures = [] } : null;
         calculating.Cancel();
+        if (!allowDownload || plan.HttpRequests == 0)
+        {
+            Status.Text = UiText.Format("StatusLoadingCached", period);
+            history = new HistoryResult(baseline.Cached, period, baseline.CachedRange, [], false);
+            historyCustomPeriod = customPeriod;
+            session = history.Histories;
+            downloadedOptional = optionalSession;
+            await CalculateAsync();
+            return;
+        }
+
         using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        var cacheLimit = limit;
         loading = request;
+        var baseCompleted = 0;
+        HistoryResult? loaded = null;
+        var extra = optionalSession;
+        var downloadFailed = false;
         try
         {
-            SetLoading(true);
-            Status.Text = $"Loading stored hourly data for {plan.Requested}…";
-            if (allowDownload && plan.HttpRequests > 0)
-            {
-                DownloadProgressBar.Maximum = plan.HttpRequests;
-                DownloadProgressBar.Value = 0;
-                DownloadProgressLabel.Text = $"0 of {plan.HttpRequests:N0} requests complete";
-                DownloadProgressPanel.Visibility = Visibility.Visible;
-            }
+            DownloadNotice.Text = "";
+            DownloadWorkLabel.Text = "";
+            SetDownloadActivity(true);
+            UpdateDownloadProgress(0, plan.HttpRequests);
             UpdateActionBanner();
             var progress = new Progress<DownloadProgress>(update =>
             {
-                if (ReferenceEquals(loading, request))
-                {
-                    Status.Text = $"Downloading {update.CityName} · ERA5 · {update.Year}";
-                    DownloadProgressBar.Value = update.CompletedRequests;
-                    DownloadProgressLabel.Text = $"{update.CompletedRequests:N0} of {update.PlannedRequests:N0} requests complete";
-                    RefreshQuotaNote();
-                }
+                if (!ReferenceEquals(loading, request)) return;
+                baseCompleted = update.CompletedRequests;
+                DownloadWorkLabel.Text = UiText.Format("DownloadCity", update.CityName, update.Year);
+                UpdateDownloadProgress(baseCompleted, plan.HttpRequests);
             });
-
             var started = Stopwatch.GetTimestamp();
-            var loaded = await workflows.LoadAsync(plan, limit, progress, request.Token, allowDownload);
-            if (lifetime.IsCancellationRequested || !ReferenceEquals(loading, request)) return;
-            history = loaded;
-            historyCustomPeriod = Period.SelectedIndex == 2;
-            session = loaded.Histories;
+            loaded = await workflows.LoadAsync(plan.Base, cacheLimit, progress, request.Token, allowDownload: true);
+            if (lifetime.IsCancellationRequested) return;
+            if (!request.IsCancellationRequested && plan.Optional.Requests.Count > 0)
+            {
+                var optionalProgress = new Progress<OptionalDownloadProgress>(update =>
+                {
+                    if (!ReferenceEquals(loading, request)) return;
+                    DownloadWorkLabel.Text = UiText.Format("DownloadGroup", update.Work.City.Name,
+                        UiText.Get(update.Work.Group.ToString()), update.Work.Year);
+                    UpdateDownloadProgress(baseCompleted + update.Completed, plan.HttpRequests);
+                });
+                extra = await workflows.DownloadOptionalAsync(plan.Optional, loaded, cacheLimit, optionalProgress, optionalSession, request.Token);
+            }
             logger.LogInformation("History load for {Requested} finished with coverage {Available}, {ErrorCount} errors and cancellation {Cancelled} in {ElapsedMs} ms",
-                plan.Requested, loaded.Available, loaded.Errors.Count, loaded.Cancelled, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                period, loaded.Available, loaded.Errors.Count, request.IsCancellationRequested, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
         catch (Exception exception) when (IsCacheError(exception))
         {
             logger.RecordFailure("Load weather history", exception);
-            Status.Text = "Could not read the city cache. Try again.";
-            return;
+            downloadFailed = true;
+            DownloadNotice.Text = UiText.Get("DownloadFailed");
+        }
+        catch (Exception exception)
+        {
+            EventFailed("AnalyseClicked", exception, Status);
+            downloadFailed = true;
+            DownloadNotice.Text = UiText.Get("DownloadFailed");
         }
         finally
         {
             loading = null;
-            DownloadProgressPanel.Visibility = Visibility.Collapsed;
-            SetLoading(false);
+            InvalidatePlan();
+            SetDownloadActivity(false);
             UpdateActionBanner();
         }
 
         if (lifetime.IsCancellationRequested) return;
         RefreshQuotaNote();
-        if (history is not null) await CalculateAsync();
+        if (loaded is not null)
+        {
+            var failure = loaded.Errors.Count > 0 || extra?.Failures.Count > 0 || downloadFailed;
+            DownloadNotice.Text = UiText.Get(request.IsCancellationRequested ? "DownloadStopped" :
+                failure ? "DownloadFailed" : "DownloadFinished");
+            if (revision == analysisRevision)
+            {
+                history = loaded with { Cancelled = request.IsCancellationRequested };
+                historyCustomPeriod = customPeriod;
+                session = loaded.Histories;
+                downloadedOptional = extra;
+                await CalculateAsync();
+                if (revision == analysisRevision && plan.Optional.Requests.Count > 0 && !failure &&
+                    !request.IsCancellationRequested && !optionalClimate.Any(item => plan.Optional.Requests.Any(work => work.Group == item.Group)))
+                    DownloadNotice.Text = UiText.Get("DownloadNoOptional");
+            }
+            else if (!ReferenceEquals(extra, optionalSession) && history is { Available: not null } current &&
+                current.Requested == period && current.Histories.Select(item => item.City.Id)
+                    .SequenceEqual(loaded.Histories.Select(item => item.City.Id)) &&
+                TryRequestedPeriod(out var activePeriod) && activePeriod == period)
+            {
+                downloadedOptional = extra;
+                await CalculateAsync();
+            }
+        }
+        UpdateActionBanner();
         await RefreshCacheAsync();
         await RefreshPlanAsync();
+    }
+
+    private void UpdateDownloadProgress(int completed, int total)
+    {
+        DownloadProgressBar.Maximum = total;
+        DownloadProgressBar.Value = completed;
+        DownloadProgressLabel.Text = UiText.Format("DownloadCount", completed, total);
+        RefreshQuotaNote();
     }
 
     private void CancelClicked(object sender, RoutedEventArgs e)
@@ -344,22 +433,33 @@ public partial class MainWindow : Window
         loading?.Cancel();
     }
 
-    private void SetLoading(bool value)
+    private void SetDownloadActivity(bool value)
     {
-        AddButton.IsEnabled = CachedAddButton.IsEnabled = Period.IsEnabled = CustomPeriodPanel.IsEnabled = !value;
         LimitButton.IsEnabled = !value && !cacheLimitBusy;
         UpdateAvailability();
-        RemoveButton.IsEnabled = !value && selected.Count > 0;
         CancelButton.IsEnabled = value;
         CancelButton.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
-        UpdateAnalysisButtons();
+        DownloadProgressPanel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateAvailability()
     {
-        var available = loading is null && !cacheLimitBusy && preparedPlan is not null;
+        var available = !cacheLimitBusy && preparedPlan is not null;
+        var downloading = loading is not null;
+        var needsDownload = preparedPlan?.HttpRequests > 0;
+        var cached = preparedPlan?.Base.CachedRange;
         AnalyseButton.IsEnabled = available;
-        AnalyseCachedButton.IsEnabled = available && preparedPlan?.CachedRange is not null;
+        AnalyseButton.Content = UiText.Get(downloading ? "AnalyseCachedCities" :
+            preparedPlan is { Base.HttpRequests: 0, Optional.Requests.Count: > 0 } ? "DownloadMissing" : "AnalyseCities");
+        AnalyseButton.ToolTip = downloading ? UiText.Get("AnalyseCachedTooltip") : null;
+        AnalyseCachedButton.IsEnabled = available && (downloading || cached is not null);
+        AnalyseCachedButton.Content = UiText.Get(downloading ? "AnalyseCachedCities" : "UseCached");
+        AnalyseCachedButton.Visibility = (downloading ? available && SidebarBorder.Visibility != Visibility.Visible :
+            cached is not null && needsDownload) ? Visibility.Visible : Visibility.Collapsed;
+        AnalyseCachedButton.ToolTip = downloading ? AnalyseButton.ToolTip : cached?.ToString();
+        BannerEstimateText.Text = needsDownload && !downloading ? ArchiveEstimate.Text : "";
+        DownloadEstimateBanner.Visibility = needsDownload && !downloading || AnalyseCachedButton.Visibility == Visibility.Visible
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async Task CalculateAsync()
@@ -368,9 +468,11 @@ public partial class MainWindow : Window
         using var operation = calculating.Start(lifetime.Token);
         var token = operation.Token;
         var localWindow = window;
+        var extra = downloadedOptional;
         var notices = new List<string>();
-        if (current.Cancelled) notices.Add("Download stopped. Completed chunks are available.");
-        notices.AddRange(current.Errors);
+        notices.AddRange(current.Errors.Select(item => UiText.Format(item.Reason.ToString(), item.City.Name)));
+        if (extra is not null)
+            notices.AddRange(extra.Failures.Select(item => UiText.Format("OptionalFailed", item.City.Name, UiText.Get(item.Group.ToString()))));
         try
         {
             if (current.Available is not { } range)
@@ -386,11 +488,12 @@ public partial class MainWindow : Window
                 notices.Insert(0, $"Requested {current.Requested}. Showing the available common baseline.");
             Status.Text = "Calculating city-local statistics…";
             var started = Stopwatch.GetTimestamp();
-            var calculated = await workflows.AnalyseAsync(current, range, localWindow, token);
+            var calculated = await workflows.AnalyseAsync(current, range, localWindow, extra, token);
             if (!calculating.CanPublish(operation)) return;
             logger.LogInformation("Analysis completed for {Range} and {CityCount} cities in {ElapsedMs} ms",
-                range, calculated.Length, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-            climate = calculated;
+                range, calculated.Cities.Length, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            climate = calculated.Cities;
+            optionalClimate = calculated.Optional;
             displayedRange = range;
             displayedRequested = current.Requested;
             displayedCustomPeriod = historyCustomPeriod;
@@ -516,6 +619,8 @@ public partial class MainWindow : Window
         ExpandSidebarButton.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
         SidebarColumn.Width = collapsed ? new GridLength(32) : new GridLength(284);
         SidebarGapColumn.Width = new GridLength(collapsed ? 8 : 12);
+        UpdateAvailability();
+        UpdateActionBanner();
     }
 
     private void CacheViewClicked(object sender, RoutedEventArgs e) => SetCacheViewOpen(CachePanel.Visibility != Visibility.Visible);
@@ -525,6 +630,7 @@ public partial class MainWindow : Window
     {
         CachePanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         DashboardTabs.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        if (!open) ScrollToSelectedTab();
         UpdateContextBar();
     }
 
@@ -532,7 +638,19 @@ public partial class MainWindow : Window
     {
         if (!ready || !ReferenceEquals(e.OriginalSource, DashboardTabs)) return;
         if (!restoringAnalysis) SetCorrelation(Math.Max(0, MonthPicker.SelectedIndex));
+        ScrollToSelectedTab();
         UpdateContextBar();
+    }
+
+    private void ScrollToSelectedTab()
+    {
+        if (DashboardTabs.SelectedItem is not TabItem tab ||
+            !optionalViews.Values.Any(view => ReferenceEquals(tab, view.Tab))) return;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (DashboardTabs.IsVisible && ReferenceEquals(DashboardTabs.SelectedItem, tab))
+                tab.BringIntoView(new Rect(tab.RenderSize));
+        }, DispatcherPriority.Loaded);
     }
 
     private void PrecipSkyModeChanged(object sender, RoutedEventArgs e)
@@ -555,6 +673,7 @@ public partial class MainWindow : Window
         var selectedTab = DashboardTabs.SelectedItem;
         var inCorrelation = ReferenceEquals(selectedTab, StatisticsTab) && CorrelationModeButton.IsChecked == true;
         var inTrends = ReferenceEquals(selectedTab, StatisticsTab) && TrendsModeButton.IsChecked == true;
+        var inOptional = optionalViews.Values.Any(view => ReferenceEquals(selectedTab, view.Tab));
         var correlationNeedsMonth = inCorrelation && CorrelationScopePicker.SelectedIndex > 0;
 
         var showMonth = ReferenceEquals(selectedTab, TemperatureTab) ||
@@ -566,7 +685,7 @@ public partial class MainWindow : Window
                            ReferenceEquals(selectedTab, PrecipitationTab);
         var showLegend = climate.Length > 0 && (ReferenceEquals(selectedTab, TemperatureTab) ||
                          ReferenceEquals(selectedTab, ThresholdTab) ||
-                         ReferenceEquals(selectedTab, PrecipitationTab) ||
+                         ReferenceEquals(selectedTab, PrecipitationTab) || inOptional ||
                          (ReferenceEquals(selectedTab, StatisticsTab) && !inCorrelation));
 
         MonthGroup.Visibility = showMonth ? Visibility.Visible : Visibility.Collapsed;
@@ -578,11 +697,11 @@ public partial class MainWindow : Window
     private void UpdateActionBanner()
     {
         if (ActionBanner is null) return;
-        var hasStatus = !string.IsNullOrWhiteSpace(Status.Text) &&
-                        !Status.Text.Equals("Restored saved analysis from disk.", StringComparison.Ordinal);
+        var hasStatus = !string.IsNullOrWhiteSpace(Status.Text);
         var downloading = DownloadProgressPanel.Visibility == Visibility.Visible;
         var needsDownload = DownloadEstimateBanner.Visibility == Visibility.Visible;
-        ActionBanner.Visibility = hasStatus || downloading || needsDownload ? Visibility.Visible : Visibility.Collapsed;
+        ActionBanner.Visibility = hasStatus || downloading || needsDownload || !string.IsNullOrEmpty(DownloadNotice.Text)
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private sealed record CacheRow(City City, DateTimeOffset? FromUtc, DateTimeOffset? ToUtc, double MiB);

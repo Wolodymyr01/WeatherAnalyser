@@ -77,7 +77,7 @@ public sealed class ChartView : FrameworkElement
         if (ActualWidth < 140 || ActualHeight < 60) return;
         if (model is null || model.Series.All(series => series.Points.All(point => !double.IsFinite(point.Y))))
         {
-            DrawText(dc, "No data for this view", new Point(ActualWidth / 2, ActualHeight / 2), 12, centered: true);
+            DrawText(dc, UiText.Get("NoChartData"), new Point(ActualWidth / 2, ActualHeight / 2), 12, centered: true);
             return;
         }
 

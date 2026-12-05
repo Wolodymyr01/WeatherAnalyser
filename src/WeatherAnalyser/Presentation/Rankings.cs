@@ -63,9 +63,12 @@ public partial class MainWindow
             BulkRunButton.IsEnabled = false;
             BulkCancelButton.Visibility = Visibility.Visible;
             BulkStatus.Text = $"Calculating cached metrics for {cities.Length} cities…";
+            var reported = 0;
             var progress = new Progress<int>(count =>
             {
-                if (ReferenceEquals(ranking, operation)) BulkStatus.Text = $"Calculated {count} of {cities.Length} cached cities.";
+                if (!ReferenceEquals(ranking, operation) || count <= reported) return;
+                reported = count;
+                BulkStatus.Text = $"Calculated {count} of {cities.Length} cached cities.";
             });
             var started = Stopwatch.GetTimestamp();
             var rows = await workflows.RankAsync(cities, range, localWindow, month, progress, operation.Token);

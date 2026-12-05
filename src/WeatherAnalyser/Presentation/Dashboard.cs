@@ -119,6 +119,7 @@ public partial class MainWindow
 
     private void ApplyCityHighlight()
     {
+        foreach (var view in optionalViews.Values) view.Chart.HighlightedSeriesIndex = highlightedCityIndex;
         var index = highlightedCityIndex is int i && i < climate.Length ? highlightedCityIndex : null;
         highlightedCityIndex = index;
         foreach (var chart in new[] { MinChart, MeanChart, MaxChart, RainChart, SnowChart, TotalChart, MonthlyThresholdChart, BoxChart, HistogramChart, TrendChart })
@@ -165,6 +166,7 @@ public partial class MainWindow
             Legend.Children.Add(entry);
         }
         ApplyCityHighlight();
+        RefreshOptionalDashboard();
         UpdateContextBar();
         ShowObservationCoverage(index);
         GridDetails.Text = climate.Length == 0 ? "Load a city to see its reported archive grid location."

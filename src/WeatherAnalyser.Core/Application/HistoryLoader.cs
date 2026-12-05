@@ -1,7 +1,10 @@
 namespace WeatherAnalyser.Core;
 
 public sealed record HistoryResult(IReadOnlyList<CityHistory> Histories, YearRange Requested, YearRange? Available,
-    IReadOnlyList<string> Errors, bool Cancelled);
+    IReadOnlyList<HistoryFailure> Errors, bool Cancelled);
+
+public enum HistoryFailureReason { ArchiveDataMismatch, ArchiveCacheError, ArchiveRequestError }
+public sealed record HistoryFailure(City City, HistoryFailureReason Reason);
 
 public readonly record struct DownloadProgress(int CompletedRequests, int PlannedRequests, string CityName, int Year);
 
@@ -83,10 +86,8 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache, A
 
                 var existing = chunks.GetValueOrDefault(year);
                 var memoryOnly = existing is not null && !ReferenceEquals(existing, disk);
-                var start = year == requested.First - 1
-                    ? CityHistory.UtcJanuary(year + 1) - 2 * Day : CityHistory.UtcJanuary(year);
-                var end = year == requested.Last + 1 ? start + 2 * Day : CityHistory.UtcJanuary(year + 1);
-                var ranges = MissingRanges(existing, start, end).ToArray();
+                var (start, end) = RequestedUtcRange(requested, year);
+                var ranges = MissingRanges(existing?.StartUtc, existing?.EndUtc, start, end).ToArray();
                 if (memoryOnly || ranges.Length > 0) work.Add(new(city, year, memoryOnly, ranges));
             }
             histories.Add(new CityHistory(city, chunks));
@@ -104,7 +105,7 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache, A
     {
         var data = plan.Cached.ToDictionary(history => history.City.Id, history => new Dictionary<int, ArchiveChunk>(history.Chunks));
         var histories = plan.Cached.Select(history => new CityHistory(history.City, data[history.City.Id])).ToArray();
-        var errors = new List<string>();
+        var errors = new List<HistoryFailure>();
         var failedCities = new HashSet<int>();
         var completed = 0;
         // With a small disk limit the other active histories stay available to the comparison in memory.
@@ -150,26 +151,34 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache, A
                 reportFailure?.Invoke(item.Year, exception);
                 var reason = exception switch
                 {
-                    InvalidDataException => "Archive data did not match the cached dataset or the expected hourly format.",
-                    UnauthorizedAccessException or IOException => "The local cache could not be updated.",
-                    _ => "The archive request failed. Try again later."
+                    InvalidDataException => HistoryFailureReason.ArchiveDataMismatch,
+                    UnauthorizedAccessException or IOException => HistoryFailureReason.ArchiveCacheError,
+                    _ => HistoryFailureReason.ArchiveRequestError
                 };
-                errors.Add($"{city.Name}: {reason}");
+                errors.Add(new(city, reason));
             }
         }
         return new HistoryResult(histories, plan.Requested, CommonRange(histories, plan.Requested), errors,
             cancellationToken.IsCancellationRequested);
     }
 
-    private static IEnumerable<(long Start, long End)> MissingRanges(ArchiveChunk? existing, long start, long end)
+    internal static (long Start, long End) RequestedUtcRange(YearRange requested, int year)
     {
-        if (existing is null || existing.StartUtc >= end || existing.EndUtc <= start)
+        var start = year == requested.First - 1
+            ? CityHistory.UtcJanuary(year + 1) - 2 * Day : CityHistory.UtcJanuary(year);
+        var end = year == requested.Last + 1 ? start + 2 * Day : CityHistory.UtcJanuary(year + 1);
+        return (start, end);
+    }
+
+    internal static IEnumerable<(long Start, long End)> MissingRanges(long? existingStart, long? existingEnd, long start, long end)
+    {
+        if (existingStart is not long first || existingEnd is not long last || first >= end || last <= start)
         {
             yield return (start, end);
             yield break;
         }
-        if (existing.StartUtc > start) yield return (start, existing.StartUtc);
-        if (existing.EndUtc < end) yield return (existing.EndUtc, end);
+        if (first > start) yield return (start, first);
+        if (last < end) yield return (last, end);
     }
 
     private static ArchiveChunk Merge(ArchiveChunk? existing, ArchiveChunk downloaded)
