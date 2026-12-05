@@ -39,6 +39,7 @@ internal static partial class Program
         FlexiblePeriods();
         ThresholdCounts();
         ProbabilityCounts();
+        AdvancedStatistics();
         CorrelationChecks();
         ArchiveContract().GetAwaiter().GetResult();
         var root = Path.Combine(Path.GetTempPath(), "WeatherAnalyser-checks-" + Guid.NewGuid().ToString("N"));
@@ -413,6 +414,7 @@ internal static partial class Program
             Snapshot(window, Path.Combine(screenshots, "threshold-dark.png"));
             CheckProbabilityDashboard(window, tab, screenshots);
             CheckStatisticsDashboard(window, tab, screenshots);
+            CheckAdvancedStatisticsDashboard(window, tab, screenshots, range);
             window.SetCacheViewOpen(true);
             var observationTable = Control<DataGrid>(window, "ObservationTable");
             Equal(20, observationTable.Items.Count, "Report all variables for each city");
@@ -651,6 +653,7 @@ internal static partial class Program
             Control<TextBox>(newWindow, "EndTime").Text = "20:00";
             Click(newWindow, "WindowButton");
             Pump(() => Control<TextBlock>(newWindow, "CoverageStatus").Text.Contains("18:00–20:00"));
+            CheckShortSavedAnalysis(newWindow, root);
             Equal(0, archive.Calls.Count, "Reopened app calculates from disk without downloads");
         }
         finally

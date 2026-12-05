@@ -111,9 +111,11 @@ public partial class MainWindow
             .Select(check => (RankingMetric)check.Tag).Append(sort).Distinct();
         BulkTable.Columns.Clear();
         Configure(BulkTable, RankingTempFields, RankingBoundedFields,
-            new[] { (nameof(RankingRow.Rank), "Rank", .65), (nameof(RankingRow.City), "City", 2.4) }
-            .Concat(metrics.Select(metric => (metric.Field, metric.Heading, 1d)))
-            .Append((nameof(RankingRow.Coverage), "Coverage", 1.2)).ToArray());
+            [
+                (nameof(RankingRow.Rank), "Rank", .65), (nameof(RankingRow.City), "City", 2.4),
+                .. metrics.Select(metric => (metric.Field, metric.Heading, 1d)),
+                (nameof(RankingRow.Coverage), "Coverage", 1.2),
+            ]);
         BulkTable.CanUserSortColumns = true;
         foreach (var column in BulkTable.Columns.OfType<DataGridTextColumn>().Skip(2).SkipLast(1))
             ((Binding)column.Binding).StringFormat = "0.00";

@@ -45,7 +45,7 @@ public partial class MainWindow
             MonthPicker.SelectedIndex, (Baseline.SelectedItem as City)?.Id, threshold,
             SelectedTemperature(ThresholdMeasure.SelectedIndex), SelectedTemperature(DistributionMeasure.SelectedIndex),
             SelectedTemperature(TemperatureTableMeasure.SelectedIndex), DashboardTabs.SelectedIndex, firstSegment, lastSegment,
-            CurrentProbabilitySettings(), displayedCustomPeriod);
+            CurrentProbabilitySettings(), displayedCustomPeriod, trendSettings.IsValid(range) ? trendSettings : null);
     }
 
     private static TemperatureMeasure SelectedTemperature(int index) =>
@@ -179,6 +179,7 @@ public partial class MainWindow
             ThresholdValue.Text = threshold.ToString("G", CultureInfo.CurrentCulture);
             ThresholdError.Text = "";
             displayedRange = analysis.Available;
+            RestoreTrendSettings(analysis.Trend);
             displayedRequested = analysis.Requested;
             climate = analysis.Cities;
             CoverageStatus.Text = $"ERA5 · {analysis.Available} · Temperature {window}";

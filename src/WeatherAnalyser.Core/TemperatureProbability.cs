@@ -17,48 +17,63 @@ public static class TemperatureProbability
     public const int MinimumCompleteYears = 3;
     public static int SegmentForDay(int day) => Math.Min(2, (day - 1) / 10);
 
-    public static PeriodProbability[] Calculate(ClimateCity city, YearRange range, ProbabilitySettings settings)
+    public static PeriodProbability[] Calculate(ClimateCity city, YearRange range, ProbabilitySettings settings,
+        CancellationToken token = default)
     {
-        if (!settings.IsValid()) throw new ArgumentException("Choose one to five distinct finite thresholds.", nameof(settings));
         var result = new List<PeriodProbability>(36 * settings.Thresholds.Length);
-        foreach (var month in city.Months)
+        foreach (var segment in TemperatureSegments.Create(city, range, settings, token))
         {
-            var groups = month.Days.Where(day => day.Date.Year >= range.First && day.Date.Year <= range.Last)
-                .ToLookup(day => (day.Date.Year, Segment: SegmentForDay(day.Date.Day)), day => day.Get(settings.Measure));
-            for (var segment = 0; segment < 3; segment++)
+            token.ThrowIfCancellationRequested();
+            var fit = Fit(segment.Years);
+            foreach (var threshold in settings.Thresholds)
             {
-                var yearSamples = Enumerable.Range(range.First, range.Count).Select(year =>
+                var daily = fit.Predict(threshold, settings.Direction, 1).Day;
+                var any = 0d;
+                var all = 0d;
+                foreach (var length in fit.Lengths)
                 {
-                    var values = groups[(year, segment)].ToArray();
-                    var requiredDays = segment < 2 ? 10 : DateTime.DaysInMonth(year, month.Month) - 20;
-                    return (Values: values, Complete: values.Length == requiredDays);
-                }).ToArray();
-                var sample = yearSamples.SelectMany(year => year.Values).ToArray();
-                var complete = yearSamples.Where(year => year.Complete).Select(year => year.Values).ToArray();
-                var mean = sample.Length == 0 ? double.NaN : sample.Average();
-                var deviation = sample.Length < 2 ? double.NaN
-                    : Math.Sqrt(sample.Sum(value => (value - mean) * (value - mean)) / (sample.Length - 1));
-                var correlation = complete.Length >= MinimumCompleteYears ? EstimateCorrelation(complete) : double.NaN;
-                var lengths = complete.GroupBy(year => year.Length)
-                    .Select(group => (Days: group.Key, Weight: (double)group.Count() / complete.Length)).ToArray();
-
-                foreach (var threshold in settings.Thresholds)
-                {
-                    var direction = settings.Direction == ThresholdDirection.AtOrAbove ? 1 : -1;
-                    var z = deviation > 0 ? direction * (mean - threshold) / deviation : double.NaN;
-                    var day = deviation == 0
-                        ? (ClimateMonth.CompareToThreshold(mean, threshold) * direction >= 0 ? 1d : 0d)
-                        : NormalCdf(z);
-                    var any = !double.IsFinite(correlation) ? double.NaN
-                        : deviation == 0 ? day : 1 - lengths.Sum(length => length.Weight * Joint(-z, correlation, length.Days));
-                    var all = !double.IsFinite(correlation) ? double.NaN
-                        : deviation == 0 ? day : lengths.Sum(length => length.Weight * Joint(z, correlation, length.Days));
-                    result.Add(new(month.Month, segment, threshold, sample.Length, complete.Length, mean, deviation, correlation,
-                        100 * day, 100 * Math.Clamp(any, day, 1), 100 * Math.Clamp(all, 0, day)));
+                    var joint = fit.Predict(threshold, settings.Direction, length.Days);
+                    any += length.Weight * joint.Any;
+                    all += length.Weight * joint.All;
                 }
+                result.Add(new(segment.Month, segment.Segment, threshold, fit.ValidDays, fit.CompleteYears, fit.Mean, fit.Deviation,
+                    fit.Correlation, 100 * daily, 100 * Math.Clamp(double.IsFinite(fit.Correlation) ? any : double.NaN, daily, 1),
+                    100 * Math.Clamp(double.IsFinite(fit.Correlation) ? all : double.NaN, 0, daily)));
             }
         }
         return result.ToArray();
+    }
+
+    internal static NormalFit Fit(IEnumerable<TemperatureYearSegment> years)
+    {
+        var training = years.ToArray();
+        var sample = training.SelectMany(year => year.Values).ToArray();
+        var complete = training.Where(year => year.Complete).Select(year => year.Values).ToArray();
+        var mean = sample.Length == 0 ? double.NaN : sample.Average();
+        var deviation = sample.Length < 2 ? double.NaN :
+            Math.Sqrt(sample.Sum(value => (value - mean) * (value - mean)) / (sample.Length - 1));
+        var correlation = complete.Length >= MinimumCompleteYears ? EstimateCorrelation(complete) : double.NaN;
+        var lengths = complete.GroupBy(year => year.Length)
+            .Select(group => (Days: group.Key, Weight: (double)group.Count() / complete.Length)).ToArray();
+        return new(sample.Length, complete.Length, mean, deviation, correlation, lengths);
+    }
+
+    internal sealed record NormalFit(int ValidDays, int CompleteYears, double Mean, double Deviation, double Correlation,
+        (int Days, double Weight)[] Lengths)
+    {
+        internal (double Day, double Any, double All) Predict(double threshold, ThresholdDirection direction, int days)
+        {
+            var sign = direction == ThresholdDirection.AtOrAbove ? 1 : -1;
+            var z = Deviation > 0 ? sign * (Mean - threshold) / Deviation : double.NaN;
+            var day = Deviation == 0
+                ? (ClimateMonth.CompareToThreshold(Mean, threshold) * sign >= 0 ? 1d : 0d)
+                : NormalCdf(z);
+            if (days == 1) return (day, day, day);
+            if (!double.IsFinite(Correlation)) return (day, double.NaN, double.NaN);
+            if (Deviation == 0) return (day, day, day);
+            return (day, Math.Clamp(1 - Joint(-z, Correlation, days), day, 1),
+                Math.Clamp(Joint(z, Correlation, days), 0, day));
+        }
     }
 
     private static double EstimateCorrelation(double[][] periods)
@@ -101,7 +116,7 @@ public static class TemperatureProbability
         return Math.Clamp(total * step / Math.Sqrt(2 * Math.PI), 0, 1);
     }
 
-    private static double NormalCdf(double z)
+    internal static double NormalCdf(double z)
     {
         if (z == 0) return .5;
         // Abramowitz and Stegun 26.2.17, with absolute error below 0.00000008.

@@ -86,6 +86,8 @@ public partial class MainWindow : Window
         InitializeRankings();
         InitializeProbability();
         InitializeStatistics();
+        InitializeTrends();
+        InitializeAdvancedProbability();
         foreach (var chart in new[] { MinChart, MeanChart, MaxChart, RainChart, SnowChart, TotalChart, MonthlyThresholdChart })
         {
             chart.MonthSelected += month => MonthPicker.SelectedIndex = month - 1;
@@ -551,13 +553,14 @@ public partial class MainWindow : Window
         }
         var selectedTab = DashboardTabs.SelectedItem;
         var inCorrelation = ReferenceEquals(selectedTab, StatisticsTab) && CorrelationModeButton.IsChecked == true;
+        var inTrends = ReferenceEquals(selectedTab, StatisticsTab) && TrendsModeButton.IsChecked == true;
         var correlationNeedsMonth = inCorrelation && CorrelationScopePicker.SelectedIndex > 0;
 
         var showMonth = ReferenceEquals(selectedTab, TemperatureTab) ||
                         ReferenceEquals(selectedTab, ThresholdTab) ||
                         ReferenceEquals(selectedTab, PrecipitationTab) ||
                         ReferenceEquals(selectedTab, RankingsTab) ||
-                        (ReferenceEquals(selectedTab, StatisticsTab) && (!inCorrelation || correlationNeedsMonth));
+                        (ReferenceEquals(selectedTab, StatisticsTab) && !inTrends && (!inCorrelation || correlationNeedsMonth));
         var showBaseline = ReferenceEquals(selectedTab, TemperatureTab) ||
                            ReferenceEquals(selectedTab, PrecipitationTab);
         var showLegend = climate.Length > 0 && (ReferenceEquals(selectedTab, TemperatureTab) ||

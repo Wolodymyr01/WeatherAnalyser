@@ -22,10 +22,12 @@ public partial class MainWindow
 
     private void StatisticsModeChanged(object sender, RoutedEventArgs e)
     {
-        if (!ready || CorrelationPanel is null || DistributionsPanel is null) return;
+        if (!ready || CorrelationPanel is null || DistributionsPanel is null || TrendsPanel is null) return;
         var correlation = CorrelationModeButton.IsChecked == true;
         CorrelationPanel.Visibility = correlation ? Visibility.Visible : Visibility.Collapsed;
-        DistributionsPanel.Visibility = correlation ? Visibility.Collapsed : Visibility.Visible;
+        DistributionsPanel.Visibility = DistributionsModeButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        TrendsPanel.Visibility = TrendsModeButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        RefreshTrends();
         UpdateContextBar();
     }
 
@@ -72,6 +74,7 @@ public partial class MainWindow
     {
         SetCorrelation(monthIndex);
         SetDistributions(monthIndex);
+        RefreshTrends();
     }
 
     private void SetCorrelation(int monthIndex)

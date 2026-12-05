@@ -314,7 +314,16 @@
                                 </WrapPanel>
                                 <TextBlock x:Name="ProbabilityError" Style="{StaticResource StatusNote}"/>
                                 <TextBlock x:Name="ProbabilityContext" Style="{StaticResource Note}" Margin="0,0,0,3"/>
-                                <TextBlock Text="Estimated from each 10-day period's mean, standard deviation and within-period correlation."
+                                <WrapPanel Margin="0,5,0,10">
+                                    <RadioButton x:Name="NormalProbabilityMode" Content="Normal estimates" GroupName="ProbabilityMode"
+                                                 Style="{StaticResource SegmentedRadio}" Checked="AdvancedProbabilityModeChanged" IsChecked="True" Margin="0,0,6,4"/>
+                                    <RadioButton x:Name="EmpiricalProbabilityMode" Content="Compare with observations" GroupName="ProbabilityMode"
+                                                 Style="{StaticResource SegmentedRadio}" Checked="AdvancedProbabilityModeChanged" Margin="0,0,6,4"/>
+                                    <RadioButton x:Name="BacktestProbabilityMode" Content="Backtesting" GroupName="ProbabilityMode"
+                                                 Style="{StaticResource SegmentedRadio}" Checked="AdvancedProbabilityModeChanged" Margin="0,0,6,4"/>
+                                </WrapPanel>
+                                <StackPanel x:Name="NormalProbabilityPanel">
+                                <TextBlock Text="Estimated from each calendar segment's mean, standard deviation and within-segment correlation."
                                            Style="{StaticResource Note}" Margin="0,0,0,10"/>
                                 <WrapPanel x:Name="ProbabilityLegend" Margin="0,0,0,8"/>
                                 <TextBlock Text="Single day" FontWeight="SemiBold"/>
@@ -332,6 +341,35 @@
                                 </DockPanel>
                                 <WrapPanel x:Name="ProbabilityTableThresholds" Margin="0,4,0,8"/>
                                 <DataGrid x:Name="ProbabilityTable" MaxHeight="365" AutomationProperties.Name="Threshold probabilities by period"/>
+                                </StackPanel>
+                                <StackPanel x:Name="AdvancedProbabilityPanel" Visibility="Collapsed">
+                                    <WrapPanel Margin="0,0,0,8">
+                                        <Label Content="Applied threshold" Target="{Binding ElementName=AdvancedThreshold}" Style="{StaticResource FormLabel}"/>
+                                        <ComboBox x:Name="AdvancedThreshold" Width="110" SelectionChanged="AdvancedThresholdChanged" Margin="0,0,14,4"/>
+                                        <Label x:Name="ComparisonEventLabel" Content="Event" Target="{Binding ElementName=ComparisonEvent}" Style="{StaticResource FormLabel}"/>
+                                        <ComboBox x:Name="ComparisonEvent" Width="170" SelectionChanged="ComparisonEventChanged" Margin="0,0,14,4"/>
+                                        <Button x:Name="RunBacktest" Content="Run backtest" Click="RunBacktestClicked" Margin="0,0,6,4" Visibility="Collapsed"/>
+                                        <Button x:Name="CancelProbabilityWork" Content="Cancel" Click="CancelProbabilityWorkClicked" Margin="0,0,6,4" Visibility="Collapsed"/>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="AdvancedProbabilityStatus" Style="{StaticResource StatusNote}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                    <StackPanel x:Name="EmpiricalProbabilityPanel">
+                                        <TextBlock Text="Observed frequency (solid) and normal estimate (dashed). Whiskers show 95% bootstrap intervals where available."
+                                                   Style="{StaticResource Note}" TextWrapping="Wrap"/>
+                                        <local:ChartView x:Name="EmpiricalProbabilityChart" Height="230" AutomationProperties.Name="Observed and normal probabilities by calendar segment"/>
+                                        <DataGrid x:Name="EmpiricalProbabilityTable" MaxHeight="405" Margin="0,8,0,0" CanUserSortColumns="False"
+                                                  AutomationProperties.Name="Observed estimates, normal estimates, intervals and sample counts by segment"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="BacktestProbabilityPanel" Visibility="Collapsed">
+                                        <TextBlock Text="Each candidate is compared with normal on the same held-out outcomes. Lower scores are better. Select a row to inspect calibration."
+                                                   Style="{StaticResource Note}" TextWrapping="Wrap"/>
+                                        <DataGrid x:Name="BacktestTable" MaxHeight="310" Margin="0,8,0,0" SelectionMode="Single"
+                                                  CanUserSortColumns="False" SelectionChanged="BacktestSelectionChanged" AutomationProperties.Name="Held-out model scores"/>
+                                        <TextBlock x:Name="BacktestDetails" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,8,0,4"/>
+                                        <local:ChartView x:Name="CalibrationChart" Height="230" AutomationProperties.Name="Held-out calibration against the diagonal"/>
+                                        <DataGrid x:Name="CalibrationTable" MaxHeight="275" Margin="0,8,0,0" CanUserSortColumns="False"
+                                                  AutomationProperties.Name="Calibration frequencies and sample counts by prediction bin"/>
+                                    </StackPanel>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
@@ -382,8 +420,56 @@
                                     <RadioButton x:Name="CorrelationModeButton" Content="Correlation &amp; Lag" GroupName="StatisticsMode"
                                                  Style="{StaticResource SegmentedRadio}" IsChecked="True" Checked="StatisticsModeChanged" Margin="0,0,6,0"/>
                                     <RadioButton x:Name="DistributionsModeButton" Content="Distributions" GroupName="StatisticsMode"
+                                                 Style="{StaticResource SegmentedRadio}" Checked="StatisticsModeChanged" Margin="0,0,6,0"/>
+                                    <RadioButton x:Name="TrendsModeButton" Content="Trends" GroupName="StatisticsMode"
                                                  Style="{StaticResource SegmentedRadio}" Checked="StatisticsModeChanged"/>
                                 </WrapPanel>
+
+                                <StackPanel x:Name="TrendsPanel" Visibility="Collapsed">
+                                    <WrapPanel Margin="0,0,0,8">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
+                                            <Label Content="Daily statistic" Target="{Binding ElementName=TrendMeasure}" Style="{StaticResource FormLabel}"/>
+                                            <ComboBox x:Name="TrendMeasure" Width="145"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
+                                            <Label Content="Period" Target="{Binding ElementName=TrendSeason}" Style="{StaticResource FormLabel}"/>
+                                            <ComboBox x:Name="TrendSeason" Width="178"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
+                                            <Label Content="Reference years" Target="{Binding ElementName=ReferenceFirst}" Style="{StaticResource FormLabel}"/>
+                                            <TextBox x:Name="ReferenceFirst" Width="62" MaxLength="4" Margin="0,0,4,0" AutomationProperties.Name="First reference year"/>
+                                            <TextBox x:Name="ReferenceLast" Width="62" MaxLength="4" AutomationProperties.Name="Last reference year"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+                                            <Label Content="Rolling years" Target="{Binding ElementName=TrendRolling}" Style="{StaticResource FormLabel}"/>
+                                            <TextBox x:Name="TrendRolling" Width="48" MaxLength="2"/>
+                                        </StackPanel>
+                                        <Button x:Name="TrendApply" Content="Apply" Click="TrendApplyClicked" Margin="0,0,6,4"/>
+                                        <Button x:Name="CancelTrend" Content="Cancel" Click="CancelTrendClicked" Margin="0,0,6,4" Visibility="Collapsed"/>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="TrendStatus" Style="{StaticResource StatusNote}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                    <WrapPanel Margin="0,0,0,6">
+                                        <Label Content="Chart" Target="{Binding ElementName=TrendPlot}" Style="{StaticResource FormLabel}"/>
+                                        <ComboBox x:Name="TrendPlot" Width="140" SelectedIndex="0" SelectionChanged="TrendPlotChanged" Margin="0,0,8,4">
+                                            <ComboBoxItem Content="Anomaly"/>
+                                            <ComboBoxItem Content="Temperature"/>
+                                        </ComboBox>
+                                        <Button x:Name="ResetTrendZoom" Content="Reset chart zoom" Click="ResetTrendZoomClicked" IsEnabled="False" Margin="0,0,6,4"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="Period values (solid) and trailing mean (dashed). Winter is labeled by its January year."
+                                               Style="{StaticResource Note}" TextWrapping="Wrap"/>
+                                    <local:ChartView x:Name="TrendChart" Height="265" AutomationProperties.Name="Temperature anomalies and rolling means by year"/>
+                                    <DataGrid x:Name="TrendSummary" MaxHeight="180" Margin="0,8,0,0" CanUserSortColumns="False"
+                                              AutomationProperties.Name="Normals, reference coverage and trend estimates by city"/>
+                                    <TextBlock Text="Normals are in °C. OLS and Sen slopes are in °C per decade. Mann–Kendall τ measures monotonic association. Serial dependence can affect inference."
+                                               Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,6,0,8"/>
+                                    <Label Content="Series details" Target="{Binding ElementName=TrendCity}" Style="{StaticResource FormLabel}"/>
+                                    <ComboBox x:Name="TrendCity" Width="285" HorizontalAlignment="Left" DisplayMemberPath="City.Location"
+                                              ToolTip="{Binding SelectedItem.City.Location, RelativeSource={RelativeSource Self}}"
+                                              SelectionChanged="TrendCityChanged" Margin="0,0,0,6"/>
+                                    <DataGrid x:Name="TrendTable" MaxHeight="320" CanUserSortColumns="False"
+                                              AutomationProperties.Name="Yearly temperatures, anomalies and valid day counts"/>
+                                </StackPanel>
 
                                 <!-- Correlation & Lag Sub-View (Default) -->
                                 <StackPanel x:Name="CorrelationPanel">
