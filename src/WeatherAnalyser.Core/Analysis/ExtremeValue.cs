@@ -4,9 +4,12 @@ public enum ExtremeFitMethod { Gev, Gpd }
 public enum ExtremeFitStatus { Available, TooFewSamples, Unstable, PoorFit, InsufficientBootstrap }
 public sealed record ExtremeReturnLevel(int Years, double? Empirical, double? Estimate, double? Low, double? High);
 public sealed record ExtremeFitPoint(double Modelled, double Observed);
-public sealed record ExtremeThreshold(double Percentile, double Value, int Clusters, double? Shape, double? Scale);
+public sealed record ExtremeThreshold(double Percentile, double Value, int Clusters, double? Shape, double? Scale, double? ReturnLevel = null);
+public enum ThresholdSensitivity { WithinInterval, OutsideInterval, Inconclusive }
+public sealed record ExtremeThresholdAssessment(int Years, ThresholdSensitivity Status);
 public sealed record ExtremeFitResult(ExtremeFitStatus Status, int Years, int Samples, double? Shape, double? Agreement,
-    ExtremeReturnLevel[] Levels, ExtremeFitPoint[] Diagnostics, ExtremeThreshold[] Thresholds);
+    ExtremeReturnLevel[] Levels, ExtremeFitPoint[] Diagnostics, ExtremeThreshold[] Thresholds,
+    ExtremeThresholdAssessment? Sensitivity = null);
 
 public static class ExtremeValue
 {
@@ -25,7 +28,8 @@ public static class ExtremeValue
             throw new ArgumentOutOfRangeException(nameof(metric));
         var annual = summary.Years.Where(year => year.Get(metric).HasValue).ToArray();
         var maxima = annual.Select(year => year.Get(metric)!.Value).Order().ToArray();
-        var thresholds = Array.Empty<ExtremeThreshold>();
+        var trials = new List<(ExtremeThreshold Threshold, Tail? Fit)>();
+        ExtremeThresholdAssessment? assessment = null;
         double? threshold = null;
         var clusters = new Dictionary<int, double[]>();
         var samples = maxima;
@@ -33,18 +37,19 @@ public static class ExtremeValue
         {
             double? Value(WeatherDay day) => metric == ExtremeMetric.TXx ? day.Maximum : day.Precipitation;
             var years = annual.Select(year => year.Year).ToHashSet();
-            var daily = weather.Days.Where(day => years.Contains(day.Date.Year) && Value(day).HasValue).ToArray();
-            var sorted = daily.Select(day => Value(day)!.Value).Where(value => metric == ExtremeMetric.TXx || value >= 1).Order().ToArray();
+            var sorted = weather.Days.Where(day => years.Contains(day.Date.Year)).Select(Value).OfType<double>()
+                .Where(value => double.IsFinite(value) && (metric == ExtremeMetric.TXx || value >= 1)).Order().ToArray();
             if (sorted.Length > 0)
             {
-                var sensitivity = new List<ExtremeThreshold>();
                 foreach (var percentile in new[] { .90, .95, .97 })
                 {
                     var cutoff = Quantile(sorted, percentile);
-                    var peaks = IndependentPeaks(daily, Value, cutoff, token);
+                    var peaks = IndependentPeaks(weather.Days, Value, years, cutoff, token);
                     var excess = peaks.Values.SelectMany(group => group).Order().ToArray();
                     var candidate = excess.Length >= MinimumClusters ? FitGpd(excess, cutoff) : null;
-                    sensitivity.Add(new(percentile, cutoff, excess.Length, candidate?.Shape, candidate?.Scale));
+                    var checkedFit = candidate is { } alternative &&
+                        Agreement(DiagnosticPoints(alternative, excess, cutoff)) >= .90 ? candidate : null;
+                    trials.Add((new(percentile, cutoff, excess.Length, candidate?.Shape, candidate?.Scale), checkedFit));
                     if (percentile == .95)
                     {
                         clusters = peaks;
@@ -52,7 +57,6 @@ public static class ExtremeValue
                         threshold = cutoff;
                     }
                 }
-                thresholds = sensitivity.ToArray();
             }
             else samples = [];
         }
@@ -60,14 +64,14 @@ public static class ExtremeValue
         ExtremeReturnLevel[] levels = Periods.Select(period => new ExtremeReturnLevel(period,
             maxima.Length >= period && maxima.Length >= 3 ? Quantile(maxima, 1d - 1d / period) : null, null, null, null)).ToArray();
         ExtremeFitResult Result(ExtremeFitStatus status, Tail? fit = null, double? agreement = null, ExtremeFitPoint[]? points = null) =>
-            new(status, annual.Length, samples.Length, fit?.Shape, agreement, levels, points ?? [], thresholds);
+            new(status, annual.Length, samples.Length, fit?.Shape, agreement, levels, points ?? [],
+                trials.Select(trial => trial.Threshold).ToArray(), assessment);
 
         if (annual.Length < MinimumYears || method == ExtremeFitMethod.Gpd && samples.Length < MinimumClusters)
             return Result(ExtremeFitStatus.TooFewSamples);
         var fitted = method == ExtremeFitMethod.Gev ? FitGev(samples) : FitGpd(samples, threshold!.Value);
         if (fitted is not { } fit) return Result(ExtremeFitStatus.Unstable);
-        var points = samples.Select((value, index) => new ExtremeFitPoint(fit.At((index + .5) / samples.Length),
-            value + (threshold ?? 0))).ToArray();
+        var points = DiagnosticPoints(fit, samples, threshold ?? 0);
         var agreement = Agreement(points);
         if (!double.IsFinite(agreement) || agreement < .90) return Result(ExtremeFitStatus.PoorFit, fit, agreement, points);
 
@@ -87,6 +91,21 @@ public static class ExtremeValue
                 Low = Quantile(estimates, .025), High = Quantile(estimates, .975)
             };
             published = true;
+        }
+        if (method == ExtremeFitMethod.Gpd && levels.LastOrDefault(level => level.Estimate.HasValue) is { } main)
+        {
+            for (var index = 0; index < trials.Count; index++)
+            {
+                var (details, candidate) = trials[index];
+                var value = candidate is { } tail
+                    ? ReturnLevel(tail, method, main.Years, (double)details.Clusters / annual.Length) : double.NaN;
+                trials[index] = (details with { ReturnLevel = double.IsFinite(value) ? value : null }, candidate);
+            }
+            var neighbors = trials.Where(trial => trial.Threshold.Percentile != .95)
+                .Select(trial => trial.Threshold.ReturnLevel).ToArray();
+            var status = neighbors.Any(level => level < main.Low || level > main.High) ? ThresholdSensitivity.OutsideInterval
+                : neighbors.Any(level => level is null) ? ThresholdSensitivity.Inconclusive : ThresholdSensitivity.WithinInterval;
+            assessment = new(main.Years, status);
         }
         return Result(published ? ExtremeFitStatus.Available : ExtremeFitStatus.InsufficientBootstrap, fit, agreement, points);
 
@@ -125,8 +144,11 @@ public static class ExtremeValue
         }
     }
 
+    private static ExtremeFitPoint[] DiagnosticPoints(Tail fit, double[] samples, double cutoff) =>
+        samples.Select((value, index) => new ExtremeFitPoint(fit.At((index + .5) / samples.Length), value + cutoff)).ToArray();
+
     private static Dictionary<int, double[]> IndependentPeaks(WeatherDay[] days, Func<WeatherDay, double?> select,
-        double threshold, CancellationToken token)
+        IReadOnlySet<int> years, double threshold, CancellationToken token)
     {
         var peaks = new List<(int Year, double Excess)>();
         var below = 0;
@@ -143,7 +165,12 @@ public static class ExtremeValue
                 peak = null;
             }
             previous = day.Date;
-            var value = select(day)!.Value;
+            if (select(day) is not double value || !double.IsFinite(value))
+            {
+                below = 0;
+                peak = null;
+                continue;
+            }
             if (value > threshold)
             {
                 if (peak is null) observedStart = below >= DeclusteringDays;
@@ -156,7 +183,7 @@ public static class ExtremeValue
             }
             else if (++below == DeclusteringDays && peak is double confirmed)
             {
-                if (observedStart) peaks.Add((peakYear, confirmed - threshold));
+                if (observedStart && years.Contains(peakYear)) peaks.Add((peakYear, confirmed - threshold));
                 peak = null;
             }
         }

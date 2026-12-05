@@ -25,6 +25,7 @@ public static class TravelPlanner
 {
     public const int MinimumYears = 3;
     public const int MinimumIntervalYears = 8;
+    public const int MinimumCoveragePercent = 80;
 
     public static TravelResult Calculate(YearRange startYears, ComfortProfile profile, TravelSettings settings,
         IReadOnlyList<(DailyWeather Weather, ComfortCity Comfort)> cities, CancellationToken token = default)
@@ -72,19 +73,31 @@ public static class TravelPlanner
         }
 
         var results = new List<TravelCandidate>();
-        foreach (var group in candidates.GroupBy(item => item.Start.Month == 2 && item.Start.Day == 29))
+        int[] lastYears = [];
+        int[][] draws = [];
+        foreach (var group in candidates.GroupBy(item => item.Start))
         {
-            var comparable = group.Where(item => item.Outcomes.Count >= MinimumYears).ToArray();
+            token.ThrowIfCancellationRequested();
+            var start = group.Key;
+            var possible = start.Month == 2 && start.Day == 29
+                ? Enumerable.Range(startYears.First, startYears.Count).Count(DateTime.IsLeapYear)
+                : startYears.Count;
+            var minimum = Math.Max(MinimumYears, (possible * MinimumCoveragePercent + 99) / 100);
+            var comparable = group.Where(item => item.Outcomes.Count >= minimum).ToArray();
             var years = comparable.Length == 0 ? [] : comparable[0].Outcomes.Keys
                 .Where(year => comparable.All(item => item.Outcomes.ContainsKey(year))).Order().ToArray();
-            var draws = BuildDraws(years);
+            if (years.Length >= minimum && !years.SequenceEqual(lastYears))
+            {
+                lastYears = years;
+                draws = BuildDraws(years);
+            }
             foreach (var item in group)
             {
                 token.ThrowIfCancellationRequested();
                 var eligible = item.Outcomes.Count;
-                if (eligible < MinimumYears || years.Length < MinimumYears)
+                if (eligible < minimum || years.Length < minimum)
                 {
-                    results.Add(new(item.CityId, item.Start, eligible, eligible < MinimumYears ? 0 : years.Length, 0, null, null, null));
+                    results.Add(new(item.CityId, item.Start, eligible, eligible < minimum ? 0 : years.Length, 0, null, null, null));
                     continue;
                 }
                 var outcomes = years.Select(year => item.Outcomes[year]).ToArray();

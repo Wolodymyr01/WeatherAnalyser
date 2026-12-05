@@ -245,6 +245,11 @@
   <data name="ExtremeFitPoorFit" xml:space="preserve"><value>The model did not agree closely enough with the observed quantiles.</value></data>
   <data name="ExtremeFitInsufficientBootstrap" xml:space="preserve"><value>Too few bootstrap fits supported a return level.</value></data>
   <data name="ExtremeFitContext" xml:space="preserve"><value>Estimates assume a stationary historical climate and are shown only within the tested return-period limit.</value></data>
+  <data name="ExtremeGpdIntervalNote" xml:space="preserve"><value>GPD intervals hold the selected threshold and three-day cluster rule fixed.</value></data>
+  <data name="ExtremeSensitivityWithinInterval" xml:space="preserve"><value>At {0:N0} years, both alternative thresholds give estimates within the main interval.</value></data>
+  <data name="ExtremeSensitivityOutsideInterval" xml:space="preserve"><value>Threshold-sensitive at {0:N0} years. At least one alternative estimate falls outside the main interval.</value></data>
+  <data name="ExtremeSensitivityInconclusive" xml:space="preserve"><value>Threshold sensitivity is inconclusive at {0:N0} years because an alternative estimate is unavailable.</value></data>
+  <data name="ExtremeSensitivityHorizon" xml:space="preserve"><value>{0:N0}-year level</value></data>
   <data name="ExtremeFitDiagnostics" xml:space="preserve"><value>Fit diagnostics</value></data>
   <data name="ExtremeFitStatistics" xml:space="preserve"><value>Shape {0} · quantile agreement {1}</value></data>
   <data name="ExtremeFitThresholds" xml:space="preserve"><value>GPD threshold sensitivity</value></data>
@@ -285,7 +290,7 @@
   <data name="TravelRanked" xml:space="preserve"><value>Ranked starts</value></data>
   <data name="TravelLeapOnly" xml:space="preserve"><value>Leap-day starts only</value></data>
   <data name="TravelRegular" xml:space="preserve"><value>Regular starts</value></data>
-  <data name="TravelEmpty" xml:space="preserve"><value>No comparable start years across these dates and cities. Try a narrower start range or check cache coverage.</value></data>
+  <data name="TravelEmpty" xml:space="preserve"><value>No departure date has enough shared years. Check the cache coverage, trip length, or selected cities.</value></data>
   <data name="TravelFrequency" xml:space="preserve"><value>Success (%)</value></data>
   <data name="TravelEligible" xml:space="preserve"><value>Eligible years</value></data>
   <data name="TravelMatched" xml:space="preserve"><value>Shared years</value></data>
@@ -295,7 +300,7 @@
   <data name="ExtremeHeader" xml:space="preserve"><value>Extremes · {0} · Full local days</value></data>
   <data name="TravelHeader" xml:space="preserve"><value>Travel · {0} · {1:N0}-day trips</value></data>
   <data name="TravelStart" xml:space="preserve"><value>Start date</value></data>
-  <data name="TravelCountNote" xml:space="preserve"><value>Rankings use complete trips on common start years. February 29 is a separate comparison. Intervals require eight shared years and both successes and failures.</value></data>
+  <data name="TravelCountNote" xml:space="preserve"><value>Cities share years for each departure date. Rankings across dates can use different years. Each ranked date needs at least three years and 80% coverage. February 29 uses leap years only. Intervals require eight shared years and both successes and failures.</value></data>
   <data name="ExtremeEventType" xml:space="preserve"><value>Event</value></data>
   <data name="TravelPoint" xml:space="preserve"><value>{0} · {1}
 {2:N0} successes over {3:N0} shared years · {4:N0} eligible</value></data>

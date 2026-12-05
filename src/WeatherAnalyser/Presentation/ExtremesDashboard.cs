@@ -230,6 +230,7 @@ public partial class MainWindow
         ExtremeQqChart.Model = null;
         ExtremeReturnTable.ItemsSource = null;
         ExtremeThresholdTable.ItemsSource = null;
+        if (ExtremeThresholdTable.Columns.Count > 5) ExtremeThresholdTable.Columns.RemoveAt(5);
         ExtremeThresholdTitle.Visibility = ExtremeThresholdTable.Visibility = Visibility.Collapsed;
     }
 
@@ -252,6 +253,17 @@ public partial class MainWindow
             if (!extremeFitRequest.CanPublish(request)) return;
             ExtremeFitStatus.Text = UiText.Format("ExtremeFitReport", MetricLabel(metric), fit.Years, fit.Samples) + ". " +
                 UiText.Get("ExtremeFit" + fit.Status);
+            if (method == ExtremeFitMethod.Gpd) ExtremeFitStatus.Text += " " + UiText.Get("ExtremeGpdIntervalNote");
+            if (fit.Sensitivity is { } sensitivity)
+            {
+                ExtremeFitStatus.Text += " " + UiText.Format("ExtremeSensitivity" + sensitivity.Status, sensitivity.Years);
+                ExtremeThresholdTable.Columns.Add(new DataGridTextColumn
+                {
+                    Header = WrappedHeader(UiText.Format("ExtremeSensitivityHorizon", sensitivity.Years)),
+                    Binding = new Binding(nameof(ExtremeThreshold.ReturnLevel)) { StringFormat = "N1", TargetNullValue = UiText.Get("Missing") },
+                    ElementStyle = AlignedCell(), Width = new(1, DataGridLengthUnitType.Star)
+                });
+            }
             ExtremeReturnTable.ItemsSource = fit.Levels;
             ExtremeThresholdTitle.Visibility = ExtremeThresholdTable.Visibility =
                 fit.Thresholds.Length == 0 ? Visibility.Collapsed : Visibility.Visible;

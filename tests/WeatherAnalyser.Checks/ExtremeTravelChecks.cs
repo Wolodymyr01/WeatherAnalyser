@@ -89,6 +89,41 @@ internal static partial class Program
             "Cluster counts remove dependent peaks");
         Equal(ExtremeFitStatus.Available, gpd.Status, "Synthetic exponential excesses support the threshold model");
         True(gpd.Levels.Any(level => level.Estimate.HasValue && level.Low.HasValue && level.High.HasValue), "GPD publishes uncertainty");
+        var horizon = gpd.Levels.Last(level => level.Estimate.HasValue);
+        Equal(horizon.Years, gpd.Sensitivity!.Years, "Sensitivity assesses the longest published horizon");
+        Near(horizon.Estimate!.Value, gpd.Thresholds.Single(item => item.Percentile == .95).ReturnLevel!.Value,
+            "Sensitivity table reproduces the primary estimate at the same horizon");
+        var alternatives = gpd.Thresholds.Where(item => item.Percentile != .95).Select(item => item.ReturnLevel).ToArray();
+        Equal(alternatives.Any(level => level < horizon.Low || level > horizon.High) ? ThresholdSensitivity.OutsideInterval :
+            alternatives.Any(level => level is null) ? ThresholdSensitivity.Inconclusive : ThresholdSensitivity.WithinInterval,
+            gpd.Sensitivity.Status, "Sensitivity is judged in return-level units against the main interval");
+
+        GpdBoundaryChecks();
+    }
+
+    private static void GpdBoundaryChecks()
+    {
+        var before = new DateOnly(2020, 12, 31);
+        var first = new DateOnly(2021, 1, 1);
+        var second = new DateOnly(2021, 1, 5);
+        var last = new DateOnly(2021, 12, 31);
+        var gap = new DateOnly(2022, 1, 2);
+        var days = Dates(before.AddDays(-5), last.AddDays(5)).Select(date =>
+            ObservedDay(date, 0, date == before ? 8 : date == first ? 12 : date == second ? 10 : date == last ? 11 : 0, 0)).ToArray();
+        var weather = new DailyWeather(Warsaw, null, days);
+        var annual = ClimateExtremes.Calculate(weather, new(2021, 2021), 30, 3);
+        ExtremeThreshold Fit(WeatherDay[] observations) =>
+            ExtremeValue.Calculate(weather with { Days = observations }, annual, ExtremeMetric.TXx,
+                ExtremeFitMethod.Gpd).Thresholds.Single(item => item.Percentile == .95);
+        var full = Fit(days);
+        Near(0, full.Value, "Observations outside eligible years do not set the threshold");
+        Equal(3, full.Clusters, "Adjacent years confirm peaks and exactly three quiet days separate clusters");
+        Equal(2, Fit(days.Where(day => day.Date <= last).ToArray()).Clusters, "End cluster requires observed confirmation");
+        Equal(2, Fit(days.Select(day => day.Date == gap ? day with { Maximum = null } : day).ToArray()).Clusters,
+            "A missing external day breaks confirmation");
+        Equal(2, Fit(days.Select(day => day.Date == before ? day with { Maximum = 20 } : day).ToArray()).Clusters,
+            "A cluster whose maximum precedes the eligible year is excluded");
+        Equal(2, Fit(days.Where(day => day.Date >= first).ToArray()).Clusters, "Missing leading context cannot confirm the first cluster");
     }
 
     private static void TravelChecks()
@@ -107,8 +142,9 @@ internal static partial class Program
         var january = result.Candidates[1];
         Equal(13, december.Eligible, "Ending-year buffer makes the final December trip eligible");
         Equal(12, january.Eligible, "Interrupted trip counts as missing");
-        Equal(12, december.Matched, "Overlapping candidates share one historical start-year cohort");
-        Equal(11, december.Successes, "December trip includes heavy rain from the following year");
+        Equal(13, december.Matched, "January coverage cannot remove another departure date's eligible years");
+        Equal(12, january.Matched, "Only the interrupted January trip is excluded");
+        Equal(12, december.Successes, "December trip includes heavy rain from the following year");
         Equal(11, january.Successes, "Exactly the rain threshold counts against the joint rule");
         var clipped = TravelPlanner.Calculate(range, profile, settings,
             [(weather with { Days = weather.Days[..^4] }, comfort with { Days = comfort.Days[..^4] })]);
@@ -124,6 +160,27 @@ internal static partial class Program
             Length = 400, LastStart = settings.FirstStart
         }, [(weather, comfort)]);
         Equal(3, longTrip.Candidates.Single().Matched, "Trip duration can exceed a calendar year");
+        var summerGaps = comfort.Days.Select(day => day.Date.Month == 7 &&
+            day.Date.Year is >= 2008 and <= 2018 && day.Date.Day == day.Date.Year - 2007
+            ? day with { LevelNumber = null } : day).ToArray();
+        var secondCityGaps = comfort.Days.Select(day => day.Date == new DateOnly(2020, 7, 1)
+            ? day with { LevelNumber = null } : day).ToArray();
+        var broad = TravelPlanner.Calculate(range, profile, settings with
+        {
+            Length = 1, MinimumComfortDays = 1, FirstStart = new(2000, 1, 1), LastStart = new(2000, 7, 11)
+        }, [(weather, comfort with { Days = summerGaps }), (weather with { City = London }, new(London.Id, secondCityGaps))]);
+        var winter = broad.Candidates.Where(item => item.Start.Month == 1 && item.Start.Day == 1).ToArray();
+        True(winter.All(item => item.Matched == 13 && item.Percent.HasValue),
+            "Scattered losses across many July dates do not suppress a supported January comparison");
+        var july = broad.Candidates.Where(item => item.Start.Month == 7 && item.Start.Day == 1).ToArray();
+        True(july.All(item => item.Eligible == 12 && item.Matched == 11 && item.Percent.HasValue),
+            "Cities share the same date-specific years when both pass the minimum coverage");
+        var tooSparse = TravelPlanner.Calculate(range, profile, settings with { Length = 1, MinimumComfortDays = 1,
+            FirstStart = new(2000, 7, 1), LastStart = new(2000, 7, 1) },
+            [(weather, comfort with { Days = summerGaps }), (weather with { City = London }, new(London.Id,
+                comfort.Days.Select(day => day.Date is { Month: 7, Day: 1, Year: <= 2012 } ? day with { LevelNumber = null } : day).ToArray()))]);
+        True(tooSparse.Candidates[0].Percent.HasValue && tooSparse.Candidates[1].Percent is null,
+            "An individually under-covered city does not suppress the same date for another city");
     }
 
     private static IEnumerable<DateOnly> Dates(DateOnly first, DateOnly last) =>
@@ -162,6 +219,9 @@ internal static partial class Program
             Click(window, "ExtremeFitRunButton");
             Pump(() => Control<TextBlock>(window, "ExtremeFitStatus").Text.Contains(UiText.Get("ExtremeFitTooFewSamples")));
             Equal(4, Control<DataGrid>(window, "ExtremeReturnTable").Items.Count, "Short data still show empirical rows");
+            Control<ComboBox>(window, "ExtremeFitMethodPicker").SelectedIndex = 1;
+            Click(window, "ExtremeFitRunButton");
+            Pump(() => Control<TextBlock>(window, "ExtremeFitStatus").Text.Contains(UiText.Get("ExtremeGpdIntervalNote")));
             Control<Expander>(window, "ExtremeFitPanel").BringIntoView();
             Click(window, "ThemeButton");
             Snapshot(window, Path.Combine(screenshots, "extremes-dark.png"));
