@@ -23,8 +23,12 @@
                     <TextBlock DockPanel.Dock="Left" Text="WeatherAnalyser" Foreground="White" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <Border Background="#1D3E5A" BorderBrush="#396080" BorderThickness="1" CornerRadius="12"
                             Padding="10,3" Margin="14,0,12,0" VerticalAlignment="Center" HorizontalAlignment="Left">
-                        <TextBlock x:Name="CoverageStatus" Text="Add a city to analyse its historical weather."
-                                   Foreground="#D5E7F7" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                        <Grid>
+                            <TextBlock x:Name="CoverageStatus" Text="Add a city to analyse its historical weather."
+                                       Foreground="#D5E7F7" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="ComfortCoverageStatus" Visibility="Collapsed"
+                                       Foreground="#D5E7F7" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                        </Grid>
                     </Border>
                 </DockPanel>
             </DockPanel>
@@ -630,6 +634,8 @@
                             <StackPanel Margin="0,0,0,10">
                                 <DockPanel Margin="0,0,0,4">
                                     <local:ColorScaleLegend DockPanel.Dock="Right" Kind="Celsius" Width="220" VerticalAlignment="Center"/>
+                                    <Button DockPanel.Dock="Right" Content="{local:UiText ComfortRanking}" Click="OpenComfortRanking"
+                                            Margin="8,0"/>
                                     <TextBlock Text="Rank cached cities" Style="{StaticResource SectionTitle}" Margin="0"/>
                                 </DockPanel>
                                 <TextBlock Text="Compare all cached cities for the chosen calendar month, period and local time window. Click any column header to sort."
@@ -652,6 +658,94 @@
                             </StackPanel>
                             <DataGrid Grid.Row="1" x:Name="BulkTable" AutomationProperties.Name="Cached-city metrics and rankings"/>
                         </Grid>
+                    </TabItem>
+                    <TabItem x:Name="ComfortTab" Header="{local:UiText ComfortTab}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="15">
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Button Content="{local:UiText ComfortNew}" Click="NewComfortProfile" Margin="0,0,6,4"/>
+                                    <Button x:Name="ComfortEditButton" Content="{local:UiText ComfortEdit}" Click="EditComfortProfile" Margin="0,0,6,4"/>
+                                    <Button x:Name="ComfortCopyButton" Content="{local:UiText ComfortCopy}" Click="CopyComfortProfile" Margin="0,0,6,4"/>
+                                    <Button Content="{local:UiText ComfortOpen}" Click="OpenComfortProfile" Margin="0,0,6,4"/>
+                                    <Button x:Name="ComfortSaveButton" Content="{local:UiText ComfortSave}" Click="SaveComfortProfile" Margin="0,0,6,4"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="ComfortProfileName" Style="{StaticResource SectionTitle}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="ComfortRequirements" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,0,0,7"/>
+                                <WrapPanel Margin="0,0,0,7">
+                                    <RadioButton x:Name="ComfortComparisonMode" Content="{local:UiText ComfortComparison}" IsChecked="True"
+                                                 Checked="ComfortModeChanged" Margin="0,0,14,0"/>
+                                    <RadioButton x:Name="ComfortRankingMode" Content="{local:UiText ComfortRanking}" Checked="ComfortModeChanged"/>
+                                </WrapPanel>
+                                <StackPanel x:Name="ComfortComparisonPanel">
+                                    <WrapPanel Margin="0,0,0,5">
+                                        <Button x:Name="ComfortRunButton" Content="{local:UiText ComfortApply}" Click="RunComfortClicked" Margin="0,0,7,4"/>
+                                        <Button x:Name="ComfortCancelButton" Content="{local:UiText ComfortCancel}" Click="CancelComfortClicked"
+                                                Visibility="Collapsed" Margin="0,0,7,4"/>
+                                        <Button x:Name="ComfortSaveResultsButton" Content="{local:UiText ComfortSaveResults}" Click="SaveComfortResults" Margin="0,0,7,4"/>
+                                        <Button Content="{local:UiText ComfortOpenResults}" Click="OpenComfortResults" Margin="0,0,7,4"/>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="ComfortStatus" Style="{StaticResource StatusNote}" AutomationProperties.LiveSetting="Polite"/>
+                                    <StackPanel x:Name="ComfortResultsPanel" Visibility="Collapsed">
+                                        <WrapPanel Margin="0,4,0,4">
+                                            <Label Content="{local:UiText ComfortRankLevel}" Target="{Binding ElementName=ComfortLevelPicker}" Style="{StaticResource FormLabel}"/>
+                                            <ComboBox x:Name="ComfortLevelPicker" MinWidth="135" DisplayMemberPath="Name" SelectionChanged="ComfortDisplayChanged" Margin="0,0,8,4"/>
+                                            <ComboBox x:Name="ComfortCalendarPicker" SelectedIndex="0" MinWidth="105" SelectionChanged="ComfortDisplayChanged"
+                                                      AutomationProperties.Name="{local:UiText ComfortPerMonth}" Margin="0,0,8,4">
+                                                <ComboBoxItem Content="{local:UiText ComfortMonth}"/>
+                                                <ComboBoxItem Content="{local:UiText ComfortSeason}"/>
+                                            </ComboBox>
+                                            <CheckBox x:Name="ComfortCumulative" Content="{local:UiText ComfortAtLeast}" Checked="ComfortDisplayChanged"
+                                                      Unchecked="ComfortDisplayChanged" Margin="0,0,8,4" VerticalAlignment="Center"/>
+                                        </WrapPanel>
+                                        <WrapPanel x:Name="ComfortLegend" Margin="0,3,0,3"/>
+                                        <local:ChartView x:Name="ComfortChart" Height="235" Margin="0,0,0,7" AutomationProperties.Name="{local:UiText ComfortChart}"/>
+                                        <TextBlock Text="{local:UiText ComfortIntervalNote}" Style="{StaticResource Note}" Margin="0,0,0,6"/>
+                                        <DataGrid x:Name="ComfortCalendarTable" IsReadOnly="True" CanUserSortColumns="False"
+                                                  AutomationProperties.Name="{local:UiText ComfortChart}"/>
+                                        <Expander Header="{local:UiText ComfortDaily}" Margin="0,8,0,0">
+                                            <StackPanel>
+                                                <ComboBox x:Name="ComfortDailyCity" DisplayMemberPath="Location" SelectionChanged="ComfortDailyChanged"
+                                                          AutomationProperties.Name="{local:UiText City}" HorizontalAlignment="Left" MinWidth="170"/>
+                                                <DataGrid x:Name="ComfortDailyTable" IsReadOnly="True" MaxHeight="330" Margin="0,5,0,0"
+                                                          AutomationProperties.Name="{local:UiText ComfortDaily}"/>
+                                            </StackPanel>
+                                        </Expander>
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel x:Name="ComfortRankingPanel" Visibility="Collapsed">
+                                    <TextBlock Text="{local:UiText ComfortRankExplain}" Style="{StaticResource Note}" TextWrapping="Wrap"/>
+                                    <Expander Header="{local:UiText ComfortRankSettings}" IsExpanded="True" Margin="0,6,0,6">
+                                        <DataGrid x:Name="ComfortCriteriaTable" IsReadOnly="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                                  MaxHeight="290" AutomationProperties.Name="{local:UiText ComfortRankSettings}"/>
+                                    </Expander>
+                                    <WrapPanel Margin="0,0,0,4">
+                                        <Label Content="{local:UiText ComfortRankReference}" Target="{Binding ElementName=ComfortRankReference}" Style="{StaticResource FormLabel}"/>
+                                        <ComboBox x:Name="ComfortRankReference" DisplayMemberPath="Location" Width="220" Margin="0,0,8,4"/>
+                                        <Button x:Name="ComfortRankRun" Content="{local:UiText ComfortRunRank}" Click="RunComfortRanking" Margin="0,0,7,4"/>
+                                        <Button x:Name="ComfortRankCancel" Content="{local:UiText ComfortCancel}" Click="CancelComfortRanking"
+                                                Visibility="Collapsed" Margin="0,0,7,4"/>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="ComfortRankNotice" Style="{StaticResource StatusNote}" AutomationProperties.LiveSetting="Polite"/>
+                                    <TextBlock x:Name="ComfortRankStale" Text="{local:UiText ComfortRankSettingsChanged}"
+                                               Style="{StaticResource Note}" FontWeight="SemiBold" Visibility="Collapsed"
+                                               AutomationProperties.LiveSetting="Polite" Margin="0,4,0,4"/>
+                                    <StackPanel x:Name="ComfortRankResultsPanel">
+                                      <CheckBox x:Name="ComfortParetoOnly" Content="{local:UiText ComfortRankParetoOnly}" Checked="ComfortRankFilterChanged"
+                                              Unchecked="ComfortRankFilterChanged" Margin="0,3,0,5"/>
+                                    <DataGrid x:Name="ComfortRankTable" IsReadOnly="True" MaxHeight="350" SelectionChanged="ComfortRankCityChanged"
+                                              Sorting="SortComfortRanking"
+                                              AutomationProperties.Name="{local:UiText ComfortRanking}"/>
+                                    <Expander Header="{local:UiText ComfortRankCityDetail}" Margin="0,8,0,0">
+                                        <StackPanel>
+                                            <DataGrid x:Name="ComfortScoreTable" IsReadOnly="True" AutomationProperties.Name="{local:UiText ComfortRankCityDetail}"/>
+                                            <DataGrid x:Name="ComfortDistanceTable" IsReadOnly="True" MaxHeight="300" Margin="0,5,0,0"
+                                                      AutomationProperties.Name="{local:UiText ComfortRankDifference}"/>
+                                        </StackPanel>
+                                    </Expander>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
                     </TabItem>
                 </TabControl>
 

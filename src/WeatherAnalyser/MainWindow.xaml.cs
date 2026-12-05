@@ -50,6 +50,7 @@ public partial class MainWindow : Window
     private IReadOnlyList<CityHistory> session = [];
     private ClimateCity[] climate = [];
     private HistoryResult? history;
+    private HistoryResult? displayedHistory;
     private bool historyCustomPeriod;
     private LocalWindow window = new(new TimeOnly(17, 0), new TimeOnly(19, 0));
     private int limit = 100;
@@ -92,6 +93,7 @@ public partial class MainWindow : Window
         InitializeStatistics();
         InitializeTrends();
         InitializeAdvancedProbability();
+        InitializeComfort();
         foreach (var chart in new[] { MinChart, MeanChart, MaxChart, RainChart, SnowChart, TotalChart, MonthlyThresholdChart })
         {
             chart.MonthSelected += month => MonthPicker.SelectedIndex = month - 1;
@@ -120,6 +122,9 @@ public partial class MainWindow : Window
             lifetime.Cancel();
             calculating.Cancel();
             checkingPlan.Cancel();
+            comfortRequest.Cancel();
+            comfortSummaryRequest.Cancel();
+            comfortRankRequest.Cancel();
             http.Dispose();
         };
     }
@@ -192,7 +197,9 @@ public partial class MainWindow : Window
         analysisRevision++;
         calculating.Cancel();
         history = null;
+        displayedHistory = null;
         downloadedOptional = null;
+        ResetComfortComparison();
         optionalClimate = [];
         climate = [];
         displayedRange = null;
@@ -493,6 +500,7 @@ public partial class MainWindow : Window
             logger.LogInformation("Analysis completed for {Range} and {CityCount} cities in {ElapsedMs} ms",
                 range, calculated.Cities.Length, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             climate = calculated.Cities;
+            displayedHistory = current;
             optionalClimate = calculated.Optional;
             displayedRange = range;
             displayedRequested = current.Requested;
@@ -573,6 +581,7 @@ public partial class MainWindow : Window
             if (lifetime.IsCancellationRequested) return;
             CacheTable.ItemsSource = rows;
             cachedCities = rows.Select(row => row.City).ToArray();
+            RefreshComfortReference();
             CacheViewButton.Content = rows.Length > 0 ? $"Data & cache ({rows.Length})" : "Data & cache";
             ShowCityResults();
             CacheStatus.Text = $"{rows.Length} of {limit} city slots used · {rows.Sum(row => row.MiB):F1} MiB";
@@ -638,6 +647,7 @@ public partial class MainWindow : Window
     {
         if (!ready || !ReferenceEquals(e.OriginalSource, DashboardTabs)) return;
         if (!restoringAnalysis) SetCorrelation(Math.Max(0, MonthPicker.SelectedIndex));
+        UpdateComfortCoverageStatus();
         ScrollToSelectedTab();
         UpdateContextBar();
     }
@@ -645,7 +655,7 @@ public partial class MainWindow : Window
     private void ScrollToSelectedTab()
     {
         if (DashboardTabs.SelectedItem is not TabItem tab ||
-            !optionalViews.Values.Any(view => ReferenceEquals(tab, view.Tab))) return;
+            !ReferenceEquals(ComfortTab, tab) && !optionalViews.Values.Any(view => ReferenceEquals(tab, view.Tab))) return;
         Dispatcher.InvokeAsync(() =>
         {
             if (DashboardTabs.IsVisible && ReferenceEquals(DashboardTabs.SelectedItem, tab))

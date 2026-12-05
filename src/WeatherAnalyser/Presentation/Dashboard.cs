@@ -119,6 +119,7 @@ public partial class MainWindow
 
     private void ApplyCityHighlight()
     {
+        ComfortChart.HighlightedSeriesIndex = highlightedCityIndex;
         foreach (var view in optionalViews.Values) view.Chart.HighlightedSeriesIndex = highlightedCityIndex;
         var index = highlightedCityIndex is int i && i < climate.Length ? highlightedCityIndex : null;
         highlightedCityIndex = index;
@@ -167,6 +168,8 @@ public partial class MainWindow
         }
         ApplyCityHighlight();
         RefreshOptionalDashboard();
+        RenderComfortCalendar();
+        if (comfortResult is not null) SetComfortResultStatus();
         UpdateContextBar();
         ShowObservationCoverage(index);
         GridDetails.Text = climate.Length == 0 ? "Load a city to see its reported archive grid location."
