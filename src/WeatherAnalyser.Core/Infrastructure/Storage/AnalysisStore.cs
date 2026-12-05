@@ -7,7 +7,7 @@ namespace WeatherAnalyser.Core;
 public sealed record SavedAnalysis(YearRange Requested, YearRange Available, LocalWindow Window,
     ClimateCity[] Cities, int Month, int? BaselineId, double Threshold, TemperatureMeasure ThresholdMeasure,
     TemperatureMeasure DistributionMeasure, TemperatureMeasure TableMeasure, int Tab, int FirstSegment, int LastSegment,
-    ProbabilitySettings? Probability = null, bool CustomPeriod = false);
+    ProbabilitySettings? Probability = null, bool CustomPeriod = false, TrendSettings? Trend = null);
 
 public static class AnalysisStore
 {
@@ -41,7 +41,8 @@ public static class AnalysisStore
             analysis.Requested.Last < analysis.Requested.First || analysis.Available.Last < analysis.Available.First ||
             analysis.Available.First < analysis.Requested.First ||
             analysis.Available.Last > analysis.Requested.Last || !double.IsFinite(analysis.Threshold) ||
-            analysis.Probability is { } probability && !probability.IsValid())
+            analysis.Probability is { } probability && !probability.IsValid() ||
+            analysis.Trend is { } trend && !trend.IsValid(analysis.Available))
             throw new InvalidDataException("This file is not a supported WeatherAnalyser analysis.");
 
         return analysis;

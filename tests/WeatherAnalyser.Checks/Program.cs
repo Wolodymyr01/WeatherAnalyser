@@ -39,6 +39,7 @@ internal static partial class Program
         FlexiblePeriods();
         ThresholdCounts();
         ProbabilityCounts();
+        AdvancedStatistics();
         CorrelationChecks();
         ArchiveContract().GetAwaiter().GetResult();
         var root = Path.Combine(Path.GetTempPath(), "WeatherAnalyser-checks-" + Guid.NewGuid().ToString("N"));
@@ -230,7 +231,8 @@ internal static partial class Program
 
         var colder = TemperatureProbability.Calculate(city, new(2023, 2025), settings with { Direction = ThresholdDirection.AtOrBelow })
             .Single(item => item.Month == 2 && item.Segment == 2 && item.Threshold == 11);
-        True(Math.Abs(atMean.DayPercent + colder.DayPercent - 100d) < .0001, "Warm and cold single-day probabilities sum to 100%");
+        var combined = atMean.DayPercent + colder.DayPercent;
+        True(combined > 100 && combined < 100.001, "Inclusive thresholds share only the probability mass in the rounding band");
     }
 
     private static void CorrelationChecks()
@@ -413,6 +415,7 @@ internal static partial class Program
             Snapshot(window, Path.Combine(screenshots, "threshold-dark.png"));
             CheckProbabilityDashboard(window, tab, screenshots);
             CheckStatisticsDashboard(window, tab, screenshots);
+            CheckAdvancedStatisticsDashboard(window, tab, screenshots, range);
             window.SetCacheViewOpen(true);
             var observationTable = Control<DataGrid>(window, "ObservationTable");
             Equal(20, observationTable.Items.Count, "Report all variables for each city");
@@ -510,16 +513,36 @@ internal static partial class Program
         Equal(Visibility.Collapsed, Control<FrameworkElement>(window, "ContextBar").Visibility,
             "Full-year correlation hides irrelevant global Month/Baseline bar");
         var lagChart = Control<ChartView>(window, "CorrelationLagChart");
+        var summary = Control<TextBlock>(window, "CorrelationSummary");
+        Pump(() => lagChart.Model is not null, () => summary.Text);
         Equal(3, lagChart.Model!.Series.Count, "Lag chart shows three comparison cities against reference");
         Equal(15, lagChart.Model.Series[0].Points.Count, "Lag chart covers -7 to +7 days");
         Equal(4, Control<DataGrid>(window, "CorrelationMatrix").Items.Count, "Pairwise matrix includes all four cities");
         True(Control<ChartView>(window, "CorrelationScatterChart").Model!.Series.Count >= 1, "Scatter plot renders aligned anomalies");
+        var method = Control<ComboBox>(window, "CorrelationMethodPicker");
+        method.SelectedIndex = 1;
+        method.SelectedIndex = 0;
+        Pump(() => lagChart.Model?.Unit == "r", () => summary.Text);
+        True(summary.Text.Contains("Pearson"), "A canceled Spearman request cannot overwrite Pearson");
+        method.SelectedIndex = 1;
+        Pump(() => lagChart.Model?.Unit == "ρ", () => summary.Text);
+        True(summary.Text.Contains("Spearman"), "Method switch publishes a complete Spearman view");
+        Snapshot(window, Path.Combine(screenshots, "statistics-spearman-dark.png"));
+        method.SelectedIndex = 0;
+        Equal("r", lagChart.Model?.Unit, "Switching back reuses the Pearson calculation");
         Snapshot(window, Path.Combine(screenshots, "statistics-correlation-dark.png"));
+        Click(window, "ThemeButton");
+        Snapshot(window, Path.Combine(screenshots, "statistics-correlation-light.png"));
 
         Control<RadioButton>(window, "DistributionsModeButton").IsChecked = true;
         Equal(Visibility.Visible, Control<FrameworkElement>(window, "MonthGroup").Visibility,
             "Distributions mode shows contextual Month selector");
         Equal(4, Control<DataGrid>(window, "DistributionTable").Items.Count, "Distribution diagnostics table lists all four cities");
+        var histogram = Control<ChartView>(window, "HistogramChart").Model!;
+        True(histogram.Series.All(city => city.Points.Count == 32 && Math.Abs(city.Points.Sum(bin => bin.Y) - 100) < 1e-8),
+            "Each city uses 32 shared histogram bins with total mass of 100 percent");
+        Snapshot(window, Path.Combine(screenshots, "statistics-distributions-light.png"));
+        Click(window, "ThemeButton");
         Snapshot(window, Path.Combine(screenshots, "statistics-distributions-dark.png"));
         Control<RadioButton>(window, "CorrelationModeButton").IsChecked = true;
     }
@@ -651,6 +674,7 @@ internal static partial class Program
             Control<TextBox>(newWindow, "EndTime").Text = "20:00";
             Click(newWindow, "WindowButton");
             Pump(() => Control<TextBlock>(newWindow, "CoverageStatus").Text.Contains("18:00–20:00"));
+            CheckShortSavedAnalysis(newWindow, root);
             Equal(0, archive.Calls.Count, "Reopened app calculates from disk without downloads");
         }
         finally

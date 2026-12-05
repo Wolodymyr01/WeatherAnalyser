@@ -128,6 +128,7 @@ public partial class MainWindow
             ProbabilityTableNote.Text = "";
             ProbabilityTable.ItemsSource = null;
             ProbabilityDayChart.Model = ProbabilityAnyChart.Model = ProbabilityAllChart.Model = null;
+            RefreshAdvancedProbability();
             return;
         }
         probabilityCityId = city.Id;
@@ -195,6 +196,7 @@ public partial class MainWindow
             row => double.IsFinite(row.Correlation) ? $"Mean {Format(row.Mean)} °C · SD {Format(row.StandardDeviation)} °C · r = {Format(row.Correlation, "0.00")}" : "Not enough complete years");
         ProbabilityAllChart.Model = BuildChart(row => row.AllPercent,
             row => double.IsFinite(row.Correlation) ? $"Mean {Format(row.Mean)} °C · SD {Format(row.StandardDeviation)} °C · r = {Format(row.Correlation, "0.00")}" : "Not enough complete years");
+        RefreshAdvancedProbability();
     }
 
     private void UpdateProbabilityTable()

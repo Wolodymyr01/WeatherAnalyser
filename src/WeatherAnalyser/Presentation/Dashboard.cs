@@ -121,7 +121,7 @@ public partial class MainWindow
     {
         var index = highlightedCityIndex is int i && i < climate.Length ? highlightedCityIndex : null;
         highlightedCityIndex = index;
-        foreach (var chart in new[] { MinChart, MeanChart, MaxChart, RainChart, SnowChart, TotalChart, MonthlyThresholdChart, BoxChart, HistogramChart })
+        foreach (var chart in new[] { MinChart, MeanChart, MaxChart, RainChart, SnowChart, TotalChart, MonthlyThresholdChart, BoxChart, HistogramChart, TrendChart })
             chart.HighlightedSeriesIndex = index;
     }
 

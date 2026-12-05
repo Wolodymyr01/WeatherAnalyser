@@ -13,6 +13,12 @@ public partial class MainWindow
     private bool updatingCorrelationControls;
     private int? distributionFocusCityIndex;
     private Dictionary<(int RefId, int TargetId), CityPairCorrelation> correlationCache = [];
+    private readonly LatestRequest correlationRequest = new();
+    private readonly Dictionary<CorrelationOptions, Dictionary<(int, int), CityPairCorrelation>> correlationResults = [];
+    private ClimateCity[]? correlationSnapshot;
+    private CorrelationOptions? pendingCorrelation;
+
+    private readonly record struct CorrelationOptions(TemperatureMeasure Measure, CorrelationScope Scope, int Month, CorrelationMethod Method);
 
     private void InitializeStatistics()
     {
@@ -22,10 +28,13 @@ public partial class MainWindow
 
     private void StatisticsModeChanged(object sender, RoutedEventArgs e)
     {
-        if (!ready || CorrelationPanel is null || DistributionsPanel is null) return;
+        if (!ready || CorrelationPanel is null || DistributionsPanel is null || TrendsPanel is null) return;
         var correlation = CorrelationModeButton.IsChecked == true;
         CorrelationPanel.Visibility = correlation ? Visibility.Visible : Visibility.Collapsed;
-        DistributionsPanel.Visibility = correlation ? Visibility.Collapsed : Visibility.Visible;
+        DistributionsPanel.Visibility = DistributionsModeButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        TrendsPanel.Visibility = TrendsModeButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SetCorrelation(Math.Max(0, MonthPicker.SelectedIndex));
+        RefreshTrends();
         UpdateContextBar();
     }
 
@@ -72,10 +81,22 @@ public partial class MainWindow
     {
         SetCorrelation(monthIndex);
         SetDistributions(monthIndex);
+        RefreshTrends();
     }
 
-    private void SetCorrelation(int monthIndex)
+    private async void SetCorrelation(int monthIndex)
     {
+        if (!ReferenceEquals(correlationSnapshot, climate))
+        {
+            correlationSnapshot = climate;
+            correlationResults.Clear();
+            CancelCorrelation();
+        }
+        if (!ReferenceEquals(DashboardTabs.SelectedItem, StatisticsTab) || CorrelationModeButton.IsChecked != true)
+        {
+            CancelCorrelation();
+            return;
+        }
         var cities = climate.Select(item => item.City).ToArray();
         var reference = cities.FirstOrDefault(city => city.Id == correlationRefId)
             ?? cities.FirstOrDefault(city => city.Id == (Baseline.SelectedItem as City)?.Id)
@@ -103,42 +124,81 @@ public partial class MainWindow
             updatingCorrelationControls = false;
         }
 
-        correlationCache.Clear();
         if (climate.Length < 2 || reference is null || displayedRange is not { } range)
         {
-            CorrelationSummary.Text = "Analyse at least two cities to explore temperature anomaly correlations and synoptic lag delays.";
-            KpiStrongestValue.Text = KpiLagValue.Text = KpiSameDayValue.Text = "—";
-            KpiStrongestNote.Text = KpiLagNote.Text = KpiSameDayNote.Text = "";
-            CorrelationLagChart.Model = CorrelationScatterChart.Model = null;
-            CorrelationMatrix.Columns.Clear();
-            CorrelationMatrix.ItemsSource = null;
-            ScatterStatsNote.Text = "";
+            CancelCorrelation();
+            ClearCorrelation("Analyse at least two cities to explore temperature anomaly correlations and synoptic lag delays.");
             return;
         }
 
         var scope = (CorrelationScope)Math.Max(0, CorrelationScopePicker.SelectedIndex);
         var measure = SelectedTemperature(CorrelationMeasure.SelectedIndex);
         var method = CorrelationMethodPicker.SelectedIndex == 1 ? CorrelationMethod.Spearman : CorrelationMethod.Pearson;
-        var monthNumber = monthIndex + 1;
-
-        for (var i = 0; i < climate.Length; i++)
+        var options = new CorrelationOptions(measure, scope, scope == CorrelationScope.FullYear ? 1 : monthIndex + 1, method);
+        if (correlationResults.TryGetValue(options, out var cached))
         {
-            for (var j = 0; j < climate.Length; j++)
-            {
-                if (i == j) continue;
-                var pair = TemperatureCorrelation.CalculatePair(climate[i], climate[j], measure, scope, monthNumber, method);
-                correlationCache[(climate[i].City.Id, climate[j].City.Id)] = pair;
-            }
+            CancelCorrelation();
+            correlationCache = cached;
+            RenderCorrelation(reference, range, options);
+            return;
         }
+        if (pendingCorrelation == options) return;
 
-        var scopeText = scope switch
+        pendingCorrelation = options;
+        using var request = correlationRequest.Start(lifetime.Token);
+        ClearCorrelation($"Calculating {CorrelationLabel(method)} correlations and intervals…");
+        try
+        {
+            var result = await workflows.CorrelationsAsync(climate, measure, scope, options.Month, method, request.Token);
+            if (!correlationRequest.CanPublish(request)) return;
+            if (correlationResults.Count == 8) correlationResults.Remove(correlationResults.Keys.First());
+            correlationResults.Add(options, result);
+            correlationCache = result;
+            var activeReference = correlationCities.First(city => city.Id == correlationRefId);
+            RenderCorrelation(activeReference, range, options);
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception exception)
+        {
+            if (correlationRequest.CanPublish(request)) EventFailed("Calculate correlations", exception, CorrelationSummary);
+        }
+        finally
+        {
+            if (correlationRequest.CanPublish(request)) pendingCorrelation = null;
+            correlationRequest.Finish(request);
+        }
+    }
+
+    private void CancelCorrelation()
+    {
+        correlationRequest.Cancel();
+        pendingCorrelation = null;
+    }
+
+    private void ClearCorrelation(string status)
+    {
+        correlationCache = [];
+        CorrelationSummary.Text = status;
+        KpiStrongestValue.Text = KpiLagValue.Text = KpiSameDayValue.Text = "—";
+        KpiStrongestNote.Text = KpiLagNote.Text = KpiSameDayNote.Text = "";
+        CorrelationLagChart.Model = CorrelationScatterChart.Model = null;
+        CorrelationMatrix.Columns.Clear();
+        CorrelationMatrix.ItemsSource = null;
+        ScatterStatsNote.Text = "";
+    }
+
+    private static string CorrelationLabel(CorrelationMethod method) => method == CorrelationMethod.Spearman ? "Spearman ρ" : "Pearson r";
+
+    private void RenderCorrelation(City reference, YearRange range, CorrelationOptions options)
+    {
+        var scopeText = options.Scope switch
         {
             CorrelationScope.FullYear => "Full year (deseasonalized daily anomalies)",
-            CorrelationScope.Season => TemperatureCorrelation.SeasonLabel(monthNumber),
-            _ => MonthNames[monthIndex]
+            CorrelationScope.Season => TemperatureCorrelation.SeasonLabel(options.Month),
+            _ => MonthNames[options.Month - 1]
         };
-        var methodLabel = method == CorrelationMethod.Spearman ? "Spearman ρ" : "Pearson r";
-        CorrelationSummary.Text = $"{scopeText} · {range} · {TemperatureLabels[(int)measure]} · {methodLabel} · ±{TemperatureCorrelation.DefaultMaxLag} days";
+        var methodLabel = CorrelationLabel(options.Method);
+        CorrelationSummary.Text = $"{scopeText} · {range} · {TemperatureLabels[(int)options.Measure]} · {methodLabel} · ±{TemperatureCorrelation.DefaultMaxLag} days";
 
         // Build lag curves relative to reference city.
         var refPairs = climate.Select((city, cityIndex) => (city, cityIndex))
@@ -158,7 +218,7 @@ public partial class MainWindow
         var lagTicks = Enumerable.Range(-TemperatureCorrelation.DefaultMaxLag, TemperatureCorrelation.DefaultMaxLag * 2 + 1)
             .Select(lag => ((double)lag, lag == 0 ? "0" : $"{lag:+#;-#}")).ToArray();
         CorrelationLagChart.Model = new(-TemperatureCorrelation.DefaultMaxLag - .5, TemperatureCorrelation.DefaultMaxLag + .5,
-            -1, 1, lagSeries, "r", XTitle: $"Lag in days (+ means {reference.Name} leads)", YIntervals: 4,
+            -1, 1, lagSeries, options.Method == CorrelationMethod.Spearman ? "ρ" : "r", XTitle: $"Lag in days (+ means {reference.Name} leads)", YIntervals: 4,
             VerticalGuide: 0, Ticks: lagTicks, HorizontalGuide: 0);
 
         // Populate KPI cards.
@@ -211,7 +271,7 @@ public partial class MainWindow
         }
 
         RenderCorrelationMatrix();
-        RenderCorrelationScatter(monthIndex);
+        RenderCorrelationScatter(options.Month - 1);
     }
 
     private void RenderCorrelationMatrix()
@@ -263,7 +323,7 @@ public partial class MainWindow
                     : usePeak ? $"{stat.Correlation:+0.00;-0.00;0.00} ({FormatLag(stat.LagDays)})"
                     : $"{stat.Correlation:+0.00;-0.00;0.00}";
                 var detail = $"{rowCity.City.Location} → {colCity.City.Location}\n" +
-                    $"Lag {FormatLag(stat.LagDays)}: r = {Format(stat.Correlation, "+0.00;-0.00;0.00")} ({stat.Pairs:N0} matched days)" +
+                    $"Lag {FormatLag(stat.LagDays)}: {(CorrelationMethodPicker.SelectedIndex == 1 ? "ρ" : "r")} = {Format(stat.Correlation, "+0.00;-0.00;0.00")} ({stat.Pairs:N0} matched days)" +
                     (double.IsFinite(stat.Low95) ? $"\n95% CI: {stat.Low95:+0.00;-0.00;0.00} to {stat.High95:+0.00;-0.00;0.00}" : "");
                 return new MatrixCell(double.IsFinite(stat.Correlation) ? stat.Correlation : null, text, detail);
             }).ToArray())).ToArray();
@@ -271,7 +331,8 @@ public partial class MainWindow
 
     private void RenderCorrelationScatter(int monthIndex)
     {
-        if (climate.Length < 2 || correlationRefId is not int refId || scatterTargetId is not int targetId)
+        if (climate.Length < 2 || correlationRefId is not int refId || scatterTargetId is not int targetId ||
+            !correlationCache.TryGetValue((refId, targetId), out var activePair))
         {
             CorrelationScatterChart.Model = null;
             ScatterStatsNote.Text = "";
@@ -329,12 +390,12 @@ public partial class MainWindow
         CorrelationScatterChart.Model = new(xAxis.Min, xAxis.Max, yAxis.Min, yAxis.Max, seriesList, "°C",
             XTitle: $"{reference.City.Name} anomaly (°C)", YIntervals: yAxis.Intervals, VerticalGuide: 0, HorizontalGuide: 0);
 
-        var stat = correlationCache.TryGetValue((refId, targetId), out var pair)
-            ? pair.Lags.FirstOrDefault(l => l.LagDays == lag)
-            : default;
+        var stat = activePair.Lags.Single(l => l.LagDays == lag);
         var r2 = double.IsFinite(stat.Correlation) ? stat.Correlation * stat.Correlation : double.NaN;
+        var statistic = CorrelationMethodPicker.SelectedIndex == 1 ? $"ρ = {Format(stat.Correlation, "+0.00;-0.00;0.00")}" :
+            $"r = {Format(stat.Correlation, "+0.00;-0.00;0.00")} · R² = {Format(r2, "0.00")}";
         ScatterStatsNote.Text = $"{reference.City.Name} vs {target.City.Name} ({FormatLag(lag)}) · " +
-            $"r = {Format(stat.Correlation, "+0.00;-0.00;0.00")} · R² = {Format(r2, "0.00")} · {points.Length:N0} days";
+            $"{statistic} · {points.Length:N0} days";
     }
 
     private static string FormatLag(int lag) => lag == 0 ? "0d" : $"{lag:+#;-#}d";
@@ -408,7 +469,7 @@ public partial class MainWindow
 
         var visibleSeries = distributionFocusCityIndex is int focus && focus < series.Length
             ? [series[focus]] : series;
-        const int bins = 16;
+        const int bins = 32;
         var step = (x.Max - x.Min) / bins;
         var histogram = new List<ChartSeries>();
         foreach (var item in visibleSeries.Where(item => item.values.Length > 0))

@@ -14,11 +14,32 @@ internal sealed class WeatherWorkflows(HistoryLoader loader)
     internal Task<ClimateCity[]> AnalyseAsync(HistoryResult history, YearRange range, LocalWindow window, CancellationToken token) =>
         Task.Run(() => history.Histories.Select(city => ClimateAnalysis.Calculate(city, range, window, token)).ToArray(), token);
 
+    internal Task<CityTrend[]> TrendsAsync(ClimateCity[] cities, YearRange range, TrendSettings settings, CancellationToken token) =>
+        Task.Run(() => ClimateTrends.Calculate(cities, range, settings, token), token);
+
+    internal Task<Dictionary<(int, int), CityPairCorrelation>> CorrelationsAsync(ClimateCity[] cities, TemperatureMeasure measure,
+        CorrelationScope scope, int month, CorrelationMethod method, CancellationToken token) => Task.Run(() =>
+    {
+        var result = new Dictionary<(int, int), CityPairCorrelation>();
+        foreach (var first in cities)
+            foreach (var second in cities)
+                if (first.City.Id != second.City.Id)
+                    result.Add((first.City.Id, second.City.Id),
+                        TemperatureCorrelation.CalculatePair(first, second, measure, scope, month, method, token: token));
+        return result;
+    }, token);
+
+    internal Task<EmpiricalPeriod[]> EmpiricalAsync(ClimateCity city, YearRange range, ProbabilitySettings settings, CancellationToken token) =>
+        Task.Run(() => EmpiricalProbability.Calculate(city, range, settings, token), token);
+
+    internal Task<BacktestResult> BacktestAsync(ClimateCity city, YearRange range, ProbabilitySettings settings, CancellationToken token) =>
+        Task.Run(() => ProbabilityBacktest.Calculate(city, range, settings, token), token);
+
     internal Task<RankingRow[]> RankAsync(IReadOnlyList<City> cities, YearRange range, LocalWindow window, int month,
         IProgress<int> progress, CancellationToken token) => Task.Run(() =>
     {
         var results = new List<RankingRow>(cities.Count);
-        foreach (var city in cities)
+        Parallel.ForEach(cities, city =>
         {
             token.ThrowIfCancellationRequested();
             var plan = loader.Prepare([city], range, [], token);
@@ -26,7 +47,7 @@ internal sealed class WeatherWorkflows(HistoryLoader loader)
                 ? RankingRow.From(ClimateAnalysis.Calculate(plan.Cached.Single(), range, window, token), month)
                 : RankingRow.Missing(city));
             progress.Report(results.Count);
-        }
+        });
         return results.ToArray();
     }, token);
 }

@@ -11,13 +11,13 @@ public sealed record ChartPoint(double X, double Y, string Tooltip, double Low =
     double High = double.NaN, double BoxLow = double.NaN, double BoxHigh = double.NaN);
 
 public sealed record ChartSeries(Brush Color, int Style, ChartKind Kind, IReadOnlyList<ChartPoint> Points,
-    bool Reference = false);
+    bool Reference = false, int? HighlightGroup = null);
 
 public sealed record ChartModel(double XMin, double XMax, double YMin, double YMax,
     IReadOnlyList<ChartSeries> Series, string? Unit = null, string[]? Labels = null,
     int Highlight = 0, bool SelectMonth = false, string? XTitle = null, int YIntervals = 4,
     double? VerticalGuide = null, (double X, string Label)[]? Ticks = null, int PointsPerMonth = 1,
-    double? HorizontalGuide = null);
+    double? HorizontalGuide = null, bool Zoomable = false);
 
 public sealed class ChartView : FrameworkElement
 {
@@ -139,7 +139,7 @@ public sealed class ChartView : FrameworkElement
         for (var seriesIndex = 0; seriesIndex < m.Series.Count; seriesIndex++)
         {
             var series = m.Series[seriesIndex];
-            var dimmed = highlightedSeriesIndex is int focusIndex && !series.Reference && seriesIndex != focusIndex;
+            var dimmed = highlightedSeriesIndex is int focusIndex && !series.Reference && (series.HighlightGroup ?? seriesIndex) != focusIndex;
             var seriesColor = dimmed ? WithOpacity(series.Color, .20) : series.Color;
             var pen = CreatePen(seriesColor, series.Style, series.Reference ? 1.15 : dimmed ? 1.5 : 2);
             var rangePen = new Pen(WithOpacity(seriesColor, dimmed ? .15 : .40), 1.2);
@@ -235,6 +235,7 @@ public sealed class ChartView : FrameworkElement
         }
         Cursor = plot.Contains(position) ? model switch
         {
+            { Zoomable: true } => Cursors.Cross,
             { SelectMonth: true, PointsPerMonth: > 1 } => Cursors.Cross,
             { SelectMonth: true } => Cursors.Hand,
             _ => Cursors.Arrow
@@ -286,16 +287,16 @@ public sealed class ChartView : FrameworkElement
     {
         base.OnMouseLeftButtonDown(e);
         var position = e.GetPosition(this);
-        if (model is not { SelectMonth: true } axis || plot.IsEmpty || position.X < plot.Left || position.X > plot.Right ||
+        if (model is not { } axis || (!axis.SelectMonth && !axis.Zoomable) || plot.IsEmpty || position.X < plot.Left || position.X > plot.Right ||
             position.Y < plot.Top || position.Y > plot.Bottom + 23) return;
-        if (axis.PointsPerMonth > 1 && plot.Contains(position) && CaptureMouse())
+        if ((axis.Zoomable || axis.PointsPerMonth > 1) && plot.Contains(position) && CaptureMouse())
         {
             dragOrigin = dragPosition = position.X;
             hover.IsOpen = false;
             e.Handled = true;
             return;
         }
-        SelectMonth(XValue(position.X, axis), axis.PointsPerMonth);
+        if (axis.SelectMonth) SelectMonth(XValue(position.X, axis), axis.PointsPerMonth);
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
@@ -306,10 +307,10 @@ public sealed class ChartView : FrameworkElement
         dragOrigin = null;
         ReleaseMouseCapture();
         InvalidateVisual();
-        if (Math.Abs(end - origin) < SystemParameters.MinimumHorizontalDragDistance)
-            SelectMonth(XValue(origin, axis), axis.PointsPerMonth);
-        else
+        if (Math.Abs(end - origin) >= SystemParameters.MinimumHorizontalDragDistance)
             RangeSelected?.Invoke(XValue(Math.Min(origin, end), axis), XValue(Math.Max(origin, end), axis));
+        else if (axis.SelectMonth)
+            SelectMonth(XValue(origin, axis), axis.PointsPerMonth);
         e.Handled = true;
     }
 

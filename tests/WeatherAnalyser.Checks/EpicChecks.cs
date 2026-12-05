@@ -149,6 +149,10 @@ internal static partial class Program
         var result = AnalysisStore.Read(path);
         Equal(requested, result.Requested, "v1 saved analysis keeps original requested years");
         True(result.Cities.Single().Months[0].Coverage is null, "Do not invent observation counts for v1 saved analysis");
+        True(result.Trend is null, "Legacy files use default trend settings");
+        var trends = new TrendSettings(TemperatureMeasure.Maximum, ClimateSeason.Winter, range, 7);
+        AnalysisStore.Save(path, result with { Trend = trends });
+        Equal(trends, AnalysisStore.Read(path).Trend, "Trend settings survive saving and loading offline");
     }
 
     private static void RequestLifetime()
