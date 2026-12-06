@@ -10,6 +10,8 @@ namespace WeatherAnalyser;
 public partial class MainWindow
 {
     private const string AnalysisFilter = "WeatherAnalyser analysis (*.weatheranalysis)|*.weatheranalysis";
+    private const string ExportFilter =
+        "Excel workbook (*.xlsx)|*.xlsx|CSV table (*.csv)|*.csv|Analysis manifest (*.manifest.json)|*.manifest.json|Chart vector (*.svg)|*.svg|High-DPI image (*.png)|*.png";
     private readonly string lastAnalysisPath;
     private SavedAnalysis? latestAnalysis;
     private YearRange? displayedRange;
@@ -41,8 +43,7 @@ public partial class MainWindow
     private void RememberAnalysis()
     {
         if (displayedRange is not { } range || climate.Length == 0) return;
-        var activeGroup = optionalViews.Where(pair => ReferenceEquals(DashboardTabs.SelectedItem, pair.Value.Tab))
-            .Select(pair => (WeatherGroup?)pair.Key).FirstOrDefault();
+        var activeGroup = ActiveOptionalGroup;
         var comfort = ComfortForAnalysis(range);
         latestAnalysis = new SavedAnalysis(displayedRequested, range, displayedWindow, climate,
             MonthPicker.SelectedIndex, (Baseline.SelectedItem as City)?.Id, threshold,
@@ -60,7 +61,80 @@ public partial class MainWindow
     private void UpdateAnalysisButtons()
     {
         SaveAnalysisButton.IsEnabled = climate.Length > 0 && !analysisFileBusy;
+        ExportAnalysisButton.IsEnabled = (climate.Length > 0 || bulkRankingCities.Length > 0) && !analysisFileBusy;
         LoadAnalysisButton.IsEnabled = !analysisFileBusy;
+    }
+
+    private async void ExportAnalysisClicked(object sender, RoutedEventArgs e)
+    {
+        try { await ExportAnalysisAsync(); }
+        catch (Exception exception) { EventFailed("ExportAnalysisClicked", exception, Status); }
+    }
+
+    private async Task ExportAnalysisAsync()
+    {
+        RememberAnalysis();
+        var onRankings = ReferenceEquals(DashboardTabs.SelectedItem, RankingsTab) && bulkRankingCities.Length > 0;
+        if (!onRankings && (climate.Length == 0 || latestAnalysis is null)) return;
+
+        var dialog = new SaveFileDialog
+        {
+            Filter = ExportFilter,
+            DefaultExt = ".xlsx",
+            FileName = onRankings ? "Weather rankings" : "Weather analysis"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        var target = dialog.FileName;
+        var ext = Path.GetExtension(target).ToLowerInvariant();
+        analysisFileBusy = true;
+        try
+        {
+            UpdateAnalysisButtons();
+            if (ext == ".png")
+            {
+                FrameworkElement visual = onRankings ? BulkMap : MeanChart;
+                VisualExport.SaveElementAsPng(visual, target);
+            }
+            else if (ext == ".svg")
+            {
+                var subtitle = displayedRange is { } rng ? $"{rng} · {displayedWindow}" : "";
+                VisualExport.SaveChartAsSvg(MeanChart, target, "Daily Mean Temperature", subtitle,
+                    climate.Select(c => c.City.Name).ToArray());
+            }
+            else
+            {
+                var analysis = latestAnalysis;
+                var manifest = analysis is not null ? AnalysisManifest.From(analysis) : null;
+                await Task.Run(() =>
+                {
+                    if (target.EndsWith(".manifest.json", StringComparison.OrdinalIgnoreCase) || ext == ".json")
+                    {
+                        if (manifest is null) throw new InvalidOperationException("Analyse at least one city before exporting a manifest.");
+                        manifest.SaveJson(target);
+                    }
+                    else
+                    {
+                        var table = onRankings
+                            ? TabularExport.BuildRankingTable(bulkRankingCities, rankingMonth)
+                            : TabularExport.BuildMonthlySummaryTable(analysis!.Cities, analysis.Available, analysis.Window);
+                        if (ext == ".xlsx") TabularExport.WriteXlsx(target, [table], manifest);
+                        else TabularExport.WriteCsv(target, table, manifest);
+                    }
+                });
+            }
+            if (!lifetime.IsCancellationRequested) Status.Text = $"Exported {Path.GetFileName(target)}.";
+        }
+        catch (Exception exception) when (IsCacheError(exception) || exception is InvalidDataException or InvalidOperationException)
+        {
+            logger.RecordFailure("Export analysis", exception);
+            if (!lifetime.IsCancellationRequested) Status.Text = "Could not export the selected file.";
+        }
+        finally
+        {
+            analysisFileBusy = false;
+            UpdateAnalysisButtons();
+        }
     }
 
     private void PersistLastAnalysis()
@@ -159,14 +233,14 @@ public partial class MainWindow
         try
         {
             calculating.Cancel();
-            ranking?.Cancel();
+            RankingParametersChanged();
             history = null;
             displayedHistory = null;
             downloadedOptional = null;
             session = [];
             selected.Clear();
             foreach (var city in analysis.Cities) selected.Add(city.City);
-            SelectedLabel.Text = $"Selected cities · {selected.Count} of 4";
+            SelectedLabel.Text = UiText.Format("SelectedCitiesCount", selected.Count, 4);
             RemoveButton.IsEnabled = true;
             Baseline.ItemsSource = selected.ToArray();
             Baseline.SelectedItem = selected.FirstOrDefault(city => city.Id == analysis.BaselineId) ?? selected.First();
@@ -205,7 +279,7 @@ public partial class MainWindow
             foreach (var group in optionalClimate)
                 foreach (var metric in analysis.OptionalMetrics ?? [])
                     if (group.Series.Any(item => item.Metric == metric)) optionalSelection[group.Group] = metric;
-            CoverageStatus.Text = $"ERA5 · {analysis.Available} · Temperature {window}";
+            CoverageStatus.Text = $"ERA5 · {FormatYearRange(analysis.Available)} · {UiText.Get("TabTemperature")} {FormatWindow(window)}";
             if (analysis.Available != analysis.Requested) CoverageStatus.Text += $" · Requested {analysis.Requested}";
             Status.Text = "";
         }
@@ -214,8 +288,8 @@ public partial class MainWindow
             restoringAnalysis = false;
         }
         RefreshDashboard();
-        if (analysis.OptionalTab is { } tab && optionalViews.TryGetValue(tab, out var view))
-            DashboardTabs.SelectedItem = view.Tab;
+        if (analysis.OptionalTab is { } tab && optionalViews.ContainsKey(tab))
+            SelectOptionalGroup(tab);
         RememberAnalysis();
     }
 

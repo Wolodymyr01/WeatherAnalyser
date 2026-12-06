@@ -162,6 +162,7 @@ public partial class MainWindow
         var ticks = rows.Where((_, i) => i % step == 0).Select(row => ((double)row.Year, row.Year.ToString(CultureInfo.CurrentCulture))).ToArray();
         ExtremeChart.Model = all.Length == 0 ? null : new(extremePeriod.First - .5, extremePeriod.Last + .5,
             low, high, series, unit, Ticks: ticks);
+        if (ExtremeLegendBar is not null) ExtremeLegendBar.Visibility = unit == "°C" ? Visibility.Visible : Visibility.Collapsed;
         SetLegend(ExtremeLegend, extremeResults.Select(item => item.Daily.City));
         SetColumns(ExtremeTable, ("ExtremeYear", nameof(ExtremeRow.Year), null));
         for (var index = 0; index < extremeResults.Length; index++)

@@ -9,14 +9,16 @@ public sealed record SavedAnalysis(YearRange Requested, YearRange Available, Loc
     TemperatureMeasure DistributionMeasure, TemperatureMeasure TableMeasure, int Tab, int FirstSegment, int LastSegment,
     ProbabilitySettings? Probability = null, bool CustomPeriod = false, TrendSettings? Trend = null,
     OptionalAnalysis[]? Optional = null, WeatherGroup? OptionalTab = null, WeatherMetric[]? OptionalMetrics = null,
-    ComfortResult? Comfort = null, bool ComfortSharesBaseSnapshot = false);
+    ComfortResult? Comfort = null, bool ComfortSharesBaseSnapshot = false, AnalysisManifest? Manifest = null);
 
 public static class AnalysisStore
 {
-    private const int Version = 2;
+    private const int Version = 3;
+    public const long MaxDecompressedBytes = 64L * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
-        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+        MaxDepth = 64
     };
 
     public static void Save(string path, SavedAnalysis analysis) => WeatherCache.WriteAtomically(path, file =>
@@ -25,6 +27,8 @@ public static class AnalysisStore
         var comfort = analysis.Comfort;
         if (comfort is null || !analysis.ComfortSharesBaseSnapshot || !CanEmbedComfort(comfort, analysis.Available, analysis.Cities))
             analysis = analysis with { Comfort = null, ComfortSharesBaseSnapshot = false };
+        if (analysis.Manifest is null || !analysis.Manifest.IsValid())
+            analysis = analysis with { Manifest = AnalysisManifest.From(analysis) };
         JsonSerializer.Serialize(compressor, new SavedFile(Version, analysis), Options);
     });
 
@@ -33,12 +37,21 @@ public static class AnalysisStore
         comfort.Cities.Zip(cities).All(pair => pair.First.CityId == pair.Second.City.Id &&
             pair.First.Dataset is { } source && source == pair.Second.Dataset);
 
-    public static SavedAnalysis Read(string path)
+    public static SavedAnalysis Read(string path, long maxDecompressedBytes = MaxDecompressedBytes)
     {
         using var file = File.OpenRead(path);
         using var decompressor = new GZipStream(file, CompressionMode.Decompress);
-        var saved = JsonSerializer.Deserialize<SavedFile>(decompressor, Options);
-        if (saved is not { Version: 1 or Version, Analysis: { } analysis } ||
+        using var bounded = new BoundedReadStream(decompressor, maxDecompressedBytes);
+        SavedFile? saved;
+        try
+        {
+            saved = JsonSerializer.Deserialize<SavedFile>(bounded, Options);
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException("This file is not a valid WeatherAnalyser analysis.", exception);
+        }
+        if (saved is not { Version: 1 or 2 or Version, Analysis: { } analysis } ||
             analysis.Cities is not { Length: >= 1 and <= 4 } ||
             analysis.Cities.Any(city => city?.City is null || city.Months is not { Length: 12 } ||
                 city.Months.Where((month, index) => month is null || month.Month != index + 1 ||
@@ -53,8 +66,10 @@ public static class AnalysisStore
             analysis.Available.Last > analysis.Requested.Last || !double.IsFinite(analysis.Threshold) ||
             analysis.Probability is { } probability && !probability.IsValid() ||
             analysis.Trend is { } trend && !trend.IsValid(analysis.Available) ||
-            !ValidOptional(analysis) || analysis.Comfort is { } comfort &&
-            !ComfortStore.ValidResult(comfort, analysis.Cities.Select(city => city.City.Id).ToHashSet()))
+            !ValidOptional(analysis) ||
+            analysis.Comfort is { } comfort &&
+            !ComfortStore.ValidResult(comfort, analysis.Cities.Select(city => city.City.Id).ToHashSet()) ||
+            analysis.Manifest is { } manifest && !manifest.IsValid())
             throw new InvalidDataException("This file is not a supported WeatherAnalyser analysis.");
 
         return analysis;

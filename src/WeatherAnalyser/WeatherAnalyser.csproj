@@ -5,8 +5,10 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>WeatherAnalyser</AssemblyName>
     <Version>1.5.0</Version>
+    <ApplicationIcon>Assets\WeatherAnalyser.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Assets\WeatherAnalyser.ico" />
     <ProjectReference Include="../WeatherAnalyser.Core/WeatherAnalyser.Core.csproj" />
     <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />

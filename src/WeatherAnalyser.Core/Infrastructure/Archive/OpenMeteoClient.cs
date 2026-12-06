@@ -46,41 +46,74 @@ public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive, IOptiona
         var uri = $"https://geocoding-api.open-meteo.com/v1/search?name={Uri.EscapeDataString(query)}&count=30&language=en";
         if (!string.IsNullOrEmpty(countryCode)) uri += $"&countryCode={Uri.EscapeDataString(countryCode)}";
         using var document = await GetAsync(uri, cancellationToken);
-        if (!document.RootElement.TryGetProperty("results", out var results)) return [];
+        return ParseSearch(document.RootElement, query);
+    }
+
+    public static City[] ParseSearch(JsonElement root, string query)
+    {
+        if (!root.TryGetProperty("results", out var results)) return [];
+        var trimmed = query.Trim();
+        var comparer = CultureInfo.InvariantCulture.CompareInfo;
+        const CompareOptions ignore = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
 
         return results.EnumerateArray()
-            .Where(item => item.TryGetProperty("timezone", out _) && item.TryGetProperty("country_code", out _))
-            .Select(item => new City(item.GetProperty("id").GetInt32(), String(item, "name")!, String(item, "admin1"),
-                String(item, "country") ?? String(item, "country_code")!, String(item, "country_code")!,
-                item.GetProperty("latitude").GetDouble(), item.GetProperty("longitude").GetDouble(), String(item, "timezone")!))
-            .Where(city => !string.IsNullOrWhiteSpace(city.TimeZone))
-            .OrderByDescending(city => city.TimeZone.StartsWith("Europe/", StringComparison.Ordinal) || city.CountryCode == "CY")
+            .Select((item, index) => (item, index))
+            .Where(entry => entry.item.TryGetProperty("timezone", out _) && entry.item.TryGetProperty("country_code", out _))
+            .Select(entry =>
+            {
+                var item = entry.item;
+                var city = new City(item.GetProperty("id").GetInt32(), String(item, "name")!, String(item, "admin1"),
+                    String(item, "country") ?? String(item, "country_code")!, String(item, "country_code")!,
+                    item.GetProperty("latitude").GetDouble(), item.GetProperty("longitude").GetDouble(), String(item, "timezone")!);
+                var population = item.TryGetProperty("population", out var pop) && pop.ValueKind == JsonValueKind.Number
+                    ? pop.GetInt64() : 0L;
+                var feature = String(item, "feature_code") ?? "";
+                var capitalRank = feature.Equals("PPLC", StringComparison.OrdinalIgnoreCase) ? 2
+                    : feature.Equals("PPLA", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+                var exactName = trimmed.Length > 0 && comparer.Compare(city.Name, trimmed, ignore) == 0 ? 1 : 0;
+                return (City: city, ExactName: exactName, CapitalRank: capitalRank, Population: population, Index: entry.index);
+            })
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.City.TimeZone))
+            .OrderByDescending(entry => entry.ExactName)
+            .ThenByDescending(entry => entry.CapitalRank)
+            .ThenByDescending(entry => entry.Population)
+            .ThenBy(entry => entry.Index)
+            .Select(entry => entry.City)
             .ToArray();
     }
 
-    public async Task<ArchiveChunk> DownloadAsync(City city, long start, long end, CancellationToken cancellationToken)
+    public async Task<ArchiveChunk> DownloadAsync(City city, long start, long end, CancellationToken cancellationToken) =>
+        await DownloadAsync(city, start, end, ArchiveProviderId.OpenMeteoEra5, cancellationToken);
+
+    public async Task<ArchiveChunk> DownloadAsync(City city, long start, long end, ArchiveProviderId provider,
+        CancellationToken cancellationToken)
     {
-        var uri = ArchiveUrl(city, start, end, Fields);
+        if (provider == ArchiveProviderId.OpenMeteoEra5Land &&
+            DateTimeOffset.FromUnixTimeSeconds(start).Year < 1950)
+            throw new ArgumentOutOfRangeException(nameof(start), "ERA5-Land archive starts in 1950.");
+        var uri = ArchiveUrl(city, start, end, Fields, provider);
         var weight = EstimateArchiveCalls(start, end);
         using var document = await GetAsync(uri, cancellationToken, weight);
-        return ParseArchive(document.RootElement, start, end);
+        return ParseArchive(document.RootElement, start, end, provider);
     }
 
     public async Task<OptionalChunk> DownloadAsync(City city, WeatherGroup group, long start, long end,
         CancellationToken cancellationToken)
     {
         var fields = OptionalWeather.Fields(group);
-        var uri = ArchiveUrl(city, start, end, fields.Select(field => field.ProviderField)) + "&wind_speed_unit=kmh";
+        var uri = ArchiveUrl(city, start, end, fields.Select(field => field.ProviderField), ArchiveProviderId.OpenMeteoEra5) + "&wind_speed_unit=kmh";
         using var document = await GetAsync(uri, cancellationToken, EstimateArchiveCalls(start, end, fields.Count));
         return ParseOptionalArchive(document.RootElement, group, start, end);
     }
 
-    private static string ArchiveUrl(City city, long start, long end, IEnumerable<string> fields)
+    private static string ArchiveUrl(City city, long start, long end, IEnumerable<string> fields,
+        ArchiveProviderId provider = ArchiveProviderId.OpenMeteoEra5)
     {
         var firstDate = DateTimeOffset.FromUnixTimeSeconds(start);
         var lastDate = DateTimeOffset.FromUnixTimeSeconds(end - 1);
+        var model = provider == ArchiveProviderId.OpenMeteoEra5Land ? "era5_land" : "era5";
         return FormattableString.Invariant(
-            $"https://archive-api.open-meteo.com/v1/archive?latitude={city.Latitude}&longitude={city.Longitude}&start_date={firstDate:yyyy-MM-dd}&end_date={lastDate:yyyy-MM-dd}&models=era5&timezone=GMT&timeformat=unixtime&temperature_unit=celsius&precipitation_unit=mm&cell_selection=land")
+            $"https://archive-api.open-meteo.com/v1/archive?latitude={city.Latitude}&longitude={city.Longitude}&start_date={firstDate:yyyy-MM-dd}&end_date={lastDate:yyyy-MM-dd}&models={model}&timezone=GMT&timeformat=unixtime&temperature_unit=celsius&precipitation_unit=mm&cell_selection=land")
             + "&hourly=" + string.Join(',', fields);
     }
 
@@ -124,7 +157,8 @@ public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive, IOptiona
         }
     }
 
-    public static ArchiveChunk ParseArchive(JsonElement root, long start, long end)
+    public static ArchiveChunk ParseArchive(JsonElement root, long start, long end,
+        ArchiveProviderId provider = ArchiveProviderId.OpenMeteoEra5)
     {
         try
         {
@@ -144,17 +178,22 @@ public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive, IOptiona
             }
 
             var hours = new Hour[count];
+            var anyFiniteTemp = false;
             for (var index = 0; index < count; index++)
             {
                 time.MoveNext();
                 if (time.Current.GetInt64() != start + index * 3600L)
                     throw new InvalidDataException("Open-Meteo returned an unexpected hourly timestamp.");
                 for (var field = 0; field < columns.Length; field++) columns[field].MoveNext();
-                hours[index] = new Hour(Number(columns[0].Current), Number(columns[1].Current, true),
+                var temp = Number(columns[0].Current);
+                if (float.IsFinite(temp)) anyFiniteTemp = true;
+                hours[index] = new Hour(temp, Number(columns[1].Current, true),
                     Number(columns[2].Current, true), Number(columns[3].Current, true),
                     columns[4].Current.ValueKind == JsonValueKind.Null ? (short)-1 : columns[4].Current.GetInt16());
             }
-            var identity = DatasetIdentity.OpenMeteoEra5(root.GetProperty("latitude").GetDouble(),
+            if (provider == ArchiveProviderId.OpenMeteoEra5Land && !anyFiniteTemp)
+                throw new InvalidDataException("ERA5-Land returned no land observations for these coordinates.");
+            var identity = DatasetIdentity.ForProvider(provider, root.GetProperty("latitude").GetDouble(),
                 root.GetProperty("longitude").GetDouble(), root.GetProperty("elevation").GetDouble());
             if (!identity.IsSupported) throw new InvalidDataException("Open-Meteo returned invalid grid metadata.");
             return new ArchiveChunk(start, hours, identity.Latitude, identity.Longitude, identity.Elevation, identity);
@@ -254,4 +293,15 @@ public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive, IOptiona
             if (delay > TimeSpan.Zero) await Task.Delay(delay, cancellationToken);
         }
     }
+}
+
+public sealed class OpenMeteoArchiveAdapter(OpenMeteoClient client, ArchiveProviderId provider) : IWeatherArchive
+{
+    public ArchiveProviderId Provider => provider;
+
+    public static int FirstSupportedYear(ArchiveProviderId provider) =>
+        provider == ArchiveProviderId.OpenMeteoEra5Land ? 1950 : HistoryLoader.FirstSupportedYear;
+
+    public Task<ArchiveChunk> DownloadAsync(City city, long start, long end, CancellationToken cancellationToken) =>
+        client.DownloadAsync(city, start, end, provider, cancellationToken);
 }

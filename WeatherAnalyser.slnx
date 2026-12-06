@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="src/WeatherAnalyser.Core/WeatherAnalyser.Core.csproj" />
   <Project Path="src/WeatherAnalyser/WeatherAnalyser.csproj" />
+  <Project Path="src/WeatherAnalyser.Cli/WeatherAnalyser.Cli.csproj" />
   <Project Path="tests/WeatherAnalyser.Checks/WeatherAnalyser.Checks.csproj" />
 </Solution>

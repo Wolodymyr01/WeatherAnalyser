@@ -184,13 +184,9 @@ internal static partial class Program
         Control<ComboBox>(window, "TrendPlot").SelectedIndex = 1;
         Equal(8, chart.Model!.Series.Count, "Absolute temperature can be selected independently of the normal");
         var trendDetails = Control<DataGrid>(window, "TrendTable");
-        Equal(4, trendDetails.Columns.Count, "Trend details leave coverage counts out of the chronological table");
-        Equal(nameof(TrendPoint.RollingTemperature), ((System.Windows.Data.Binding)((DataGridTextColumn)trendDetails.Columns[^1]).Binding).Path.Path,
-            "The rolling detail follows the absolute chart selection");
+        Equal(5, trendDetails.Columns.Count, "Trend table shows Year plus one column per city");
         Equal(5, trendSummary.Columns.Count, "Common reference and fit coverage is shown once outside the summary grid");
         Control<ComboBox>(window, "TrendPlot").SelectedIndex = 0;
-        Equal(nameof(TrendPoint.RollingAnomaly), ((System.Windows.Data.Binding)((DataGridTextColumn)trendDetails.Columns[^1]).Binding).Path.Path,
-            "The rolling detail follows the anomaly chart selection");
         Control<TextBox>(window, "ReferenceFirst").Text = "1900";
         Click(window, "TrendApply");
         True(trendStatus.Text.Contains("within"), "Invalid reference years receive inline feedback");
@@ -203,9 +199,10 @@ internal static partial class Program
         Pump(() => trendStatus.Text.Contains("Winter") && trendSummary.Items.Count == 4, () => trendStatus.Text);
         var trendTable = Control<DataGrid>(window, "TrendTable");
         Equal(range.First, NumericCells.Field(trendTable.Items[0], "Year"), "Trend details remain chronological");
-        True(NumericCells.Field(trendTable.Items[0], "Temperature") is null, "Winter outside the available history is visibly missing");
+        var firstRowCells = (MainWindow.MatrixCell[])NumericCells.Field(trendTable.Items[0], "Cells")!;
+        True(firstRowCells[0].Value is null, "Winter outside the available history is visibly missing");
         True(trendTable.Columns[1].CellStyle is not null && trendTable.Columns[2].CellStyle is not null,
-            "Absolute and signed trend columns use shared color mappings");
+            "Trend matrix columns use shared color mappings");
         Control<ComboBox>(window, "TrendCity").SelectedIndex = 3;
         var width = window.Width;
         window.Width = window.MinWidth;
@@ -216,7 +213,8 @@ internal static partial class Program
         Snapshot(window, Path.Combine(screenshots, "trends-details-light.png"));
         window.Width = width;
 
-        tabs.SelectedItem = Control<TabItem>(window, "ProbabilityTab");
+        tabs.SelectedItem = Control<TabItem>(window, "RiskTab");
+        Control<RadioButton>(window, "RiskProbabilitiesMode").IsChecked = true;
         Control<RadioButton>(window, "EmpiricalProbabilityMode").IsChecked = true;
         var thresholds = Control<ComboBox>(window, "AdvancedThreshold");
         thresholds.SelectedIndex = 2;
@@ -278,7 +276,8 @@ internal static partial class Program
         True(NumericCells.Field(trend.Items[0], "Normal") is null, "A single-year saved analysis has no reference normal");
         Control<ComboBox>(window, "TrendPlot").SelectedIndex = 1;
         Equal(2, Control<ChartView>(window, "TrendChart").Model!.Series.Count, "Single-city series is available without a normal");
-        Control<TabControl>(window, "DashboardTabs").SelectedItem = Control<TabItem>(window, "ProbabilityTab");
+        Control<TabControl>(window, "DashboardTabs").SelectedItem = Control<TabItem>(window, "RiskTab");
+        Control<RadioButton>(window, "RiskProbabilitiesMode").IsChecked = true;
         Control<RadioButton>(window, "BacktestProbabilityMode").IsChecked = true;
         True(!Control<Button>(window, "RunBacktest").IsEnabled, "Backtest explains and rejects an insufficient year range");
         Control<RadioButton>(window, "EmpiricalProbabilityMode").IsChecked = true;

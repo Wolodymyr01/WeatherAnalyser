@@ -33,6 +33,11 @@ internal static partial class Program
             CheckLive().GetAwaiter().GetResult();
             return;
         }
+        if (args is ["--benchmark"])
+        {
+            RunRankingBenchmark();
+            return;
+        }
         LocalTimes();
         CoverageContracts();
         PeriodsAndStatistics();
@@ -41,6 +46,9 @@ internal static partial class Program
         ProbabilityCounts();
         AdvancedStatistics();
         CorrelationChecks();
+        SearchRelevanceChecks();
+        CityLocalizerChecks();
+        LocalizationChecks();
         ArchiveContract().GetAwaiter().GetResult();
         OptionalArchiveContract().GetAwaiter().GetResult();
         OptionalCalculations();
@@ -55,6 +63,8 @@ internal static partial class Program
             SavedFormats(Path.Combine(root, "save-formats"));
             OptionalCacheAndResume(Path.Combine(root, "optional")).GetAwaiter().GetResult();
             ComfortFiles(Path.Combine(root, "comfort-files"));
+            GeographicCoreChecks(Path.Combine(root, "geo"));
+            ResearchInteropChecks(Path.Combine(root, "interop"));
             RequestLifetime();
             LogFiles(Path.Combine(root, "diagnostics"));
             if (args is ["--ui", var screenshots]) Desktop(Path.Combine(root, "ui"), screenshots);
@@ -289,6 +299,75 @@ internal static partial class Program
         True(scatter.Length > 1000, "Full-year scatter aligns over 1,000 days across 3 years");
     }
 
+    private static void SearchRelevanceChecks()
+    {
+        var json = JsonSerializer.Serialize(new
+        {
+            results = new object[]
+            {
+                new { id = 1, name = "Madrid", admin1 = "Cundinamarca", country = "Colombia", country_code = "CO", latitude = 4.73, longitude = -74.26, timezone = "America/Bogota", population = 127000, feature_code = "PPL" },
+                new { id = 2, name = "Madrid", admin1 = "Cordoba", country = "Argentina", country_code = "AR", latitude = -31.4, longitude = -64.1, timezone = "America/Argentina/Cordoba", population = 1200, feature_code = "PPL" },
+                new { id = 3, name = "Madrid", admin1 = "Community of Madrid", country = "Spain", country_code = "ES", latitude = 40.42, longitude = -3.70, timezone = "Europe/Madrid", population = 3255944, feature_code = "PPLC" },
+                new { id = 4, name = "Madridanos", admin1 = "Castille and Leon", country = "Spain", country_code = "ES", latitude = 41.48, longitude = -5.60, timezone = "Europe/Madrid", population = 500, feature_code = "PPL" }
+            }
+        });
+        using var doc = JsonDocument.Parse(json);
+        var ranked = OpenMeteoClient.ParseSearch(doc.RootElement, "Madrid");
+        Equal(4, ranked.Length, "All valid search results are retained");
+        Equal("ES", ranked[0].CountryCode, "National capital Madrid, Spain ranks first ahead of minor towns");
+        Equal(3, ranked[0].Id, "Exact capital match is #1");
+        Equal(1, ranked[1].Id, "Larger population town ranks ahead of smaller village");
+        Equal(4, ranked[^1].Id, "Non-exact prefix match ranks below exact name matches");
+    }
+
+    private static void CityLocalizerChecks()
+    {
+        True(CityLocalizer.SupportedCityCount >= 180, $"Top-200 city table covers at least 180 major cities (got {CityLocalizer.SupportedCityCount})");
+        var warsaw = new City(1, "Warsaw", "Masovia", "Poland", "PL", 52.23, 21.01, "Europe/Warsaw");
+        var madrid = new City(2, "Madrid", "Madrid", "Spain", "ES", 40.42, -3.70, "Europe/Madrid");
+        var minsk = new City(3, "Minsk", "Minsk", "Belarus", "BY", 53.90, 27.56, "Europe/Minsk");
+        var munich = new City(4, "Munich", "Bavaria", "Germany", "DE", 48.14, 11.58, "Europe/Berlin");
+
+        Equal("Варшава", CityLocalizer.LocalizeName(warsaw, "uk"), "Warsaw localized in Ukrainian");
+        Equal("Warszawa", CityLocalizer.LocalizeName(warsaw, "pl"), "Warsaw localized in Polish");
+        Equal("Varsovie", CityLocalizer.LocalizeName(warsaw, "fr"), "Warsaw localized in French");
+        Equal("Мадрид", CityLocalizer.LocalizeName(madrid, "uk"), "Madrid localized in Ukrainian");
+        Equal("Мадрыд", CityLocalizer.LocalizeName(madrid, "be"), "Madrid localized in Belarusian");
+        Equal("Мінск", CityLocalizer.LocalizeName(minsk, "be"), "Minsk localized in Belarusian");
+        Equal("Monachium", CityLocalizer.LocalizeName(munich, "pl"), "Munich localized in Polish");
+        Equal("Німеччина", CityLocalizer.LocalizeCountry("DE", "Germany", "uk"), "Germany localized in Ukrainian");
+
+        True(CityLocalizer.MatchesQuery(warsaw, "Варшава", null, ""), "Ukrainian query matches Warsaw locally");
+        True(CityLocalizer.MatchesQuery(munich, "Monach", null, ""), "Polish prefix matches Munich locally");
+        Equal("Warsaw", CityLocalizer.ResolveSearchQuery("Варшава").Query, "Ukrainian Warsaw resolves to canonical English for API");
+        Equal("Minsk", CityLocalizer.ResolveSearchQuery("Мінск").Query, "Belarusian Minsk resolves to canonical English for API");
+        Equal("Munich", CityLocalizer.ResolveSearchQuery("Monachium").Query, "Polish Munich resolves to canonical English for API");
+        Equal("Madrid", CityLocalizer.ResolveSearchQuery("Мадрид").Query, "Ukrainian Madrid resolves to canonical English for API");
+    }
+
+    private static void LocalizationChecks()
+    {
+        Equal(7, Localizer.SupportedLanguages.Length, "Seven languages supported (EN, ES, FR, DE, PL, UK, BE)");
+        Localizer.Instance.SetLanguage("en");
+        var enGlossary = UiText.Get("HelpGlossEra5Body");
+        foreach (var lang in Localizer.SupportedLanguages)
+        {
+            Localizer.Instance.SetLanguage(lang.Code);
+            True(!string.IsNullOrWhiteSpace(UiText.Get("TabTemperature")), $"Temperature tab localized for {lang.Code}");
+            True(!string.IsNullOrWhiteSpace(UiText.Get("TabHelp")), $"Help tab localized for {lang.Code}");
+            True(!string.IsNullOrWhiteSpace(UiText.Get("HelpHeading")), $"Help heading localized for {lang.Code}");
+            True(!string.IsNullOrWhiteSpace(UiText.Get("CorrScopeFullYearDesc")), $"Correlation scope localized for {lang.Code}");
+            True(!string.IsNullOrWhiteSpace(UiText.Get("HelpGlossEra5Title")), $"Help glossary localized for {lang.Code}");
+            if (lang.Code != "en")
+            {
+                True(UiText.Get("TabHelp") != "Help", $"Non-English language {lang.Code} loads its satellite assembly");
+                True(UiText.Get("CorrScopeFullYearDesc") != "Full year (deseasonalized daily anomalies)", $"Correlation copy translated for {lang.Code}");
+                True(UiText.Get("HelpGlossEra5Body") != enGlossary, $"Help glossary translated for {lang.Code}");
+            }
+        }
+        Localizer.Instance.SetLanguage("en");
+    }
+
     private static async Task CacheAndResume(string root)
     {
         var year = new YearRange(2025, 2025);
@@ -396,7 +475,8 @@ internal static partial class Program
             Click(window, "WindowButton");
             Pump(() => Control<ChartView>(window, "MeanChart").Model!.Series[0].Points[6].Y != oldMean);
             Snapshot(window, Path.Combine(screenshots, "temperature.png"));
-            tab.SelectedItem = Control<TabItem>(window, "ThresholdTab");
+            tab.SelectedItem = Control<TabItem>(window, "RiskTab");
+            Control<RadioButton>(window, "RiskThresholdsMode").IsChecked = true;
             Control<TextBox>(window, "ThresholdValue").Text = "17.5";
             Click(window, "ThresholdButton");
             True(Control<TextBlock>(window, "ThresholdTitle").Text.Contains("July"), "Threshold follows the selected month");
@@ -423,9 +503,10 @@ internal static partial class Program
             CheckProbabilityDashboard(window, tab, screenshots);
             CheckStatisticsDashboard(window, tab, screenshots);
             CheckAdvancedStatisticsDashboard(window, tab, screenshots, range);
+            CheckHelpAndLanguages(window, tab, screenshots);
             window.SetCacheViewOpen(true);
             var observationTable = Control<DataGrid>(window, "ObservationTable");
-            Equal(20, observationTable.Items.Count, "Report all variables for each city");
+            Equal(5, observationTable.Items.Count, "Observation coverage matrix lists all 5 variables across cities");
             window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
             observationTable.BringIntoView();
             Snapshot(window, Path.Combine(screenshots, "cache-dark.png"));
@@ -445,6 +526,8 @@ internal static partial class Program
             var low = NumericCells.Value(NumericCells.Field(rankingTable.Items[0], "MeanTemp"));
             True(high > low, "Ranking direction reorders calculated metrics");
             Snapshot(window, Path.Combine(screenshots, "rankings-dark.png"));
+            Control<ComboBox>(window, "BulkDirection").SelectedIndex = 0;
+            CheckRankingsMapUi(window, screenshots);
             tab.SelectedIndex = 0;
             var originalWidth = window.Width;
             window.Width = window.MinWidth;
@@ -484,7 +567,8 @@ internal static partial class Program
 
     private static void CheckProbabilityDashboard(MainWindow window, TabControl tabs, string screenshots)
     {
-        tabs.SelectedItem = Control<TabItem>(window, "ProbabilityTab");
+        tabs.SelectedItem = Control<TabItem>(window, "RiskTab");
+        Control<RadioButton>(window, "RiskProbabilitiesMode").IsChecked = true;
         Control<ComboBox>(window, "ProbabilityCity").SelectedIndex = 1;
         var values = new[] { "-100", "0", "10", "20", "100" };
         for (var index = 0; index < values.Length; index++)
@@ -555,6 +639,33 @@ internal static partial class Program
         Click(window, "ThemeButton");
         Snapshot(window, Path.Combine(screenshots, "statistics-distributions-dark.png"));
         Control<RadioButton>(window, "CorrelationModeButton").IsChecked = true;
+    }
+
+    private static void CheckHelpAndLanguages(MainWindow window, TabControl tabs, string screenshots)
+    {
+        tabs.SelectedItem = Control<TabItem>(window, "HelpTab");
+        True(Control<ListBox>(window, "HelpSectionList").Items.Count == 6, "Help tab provides 6 structured sections");
+        True(Control<StackPanel>(window, "HelpContentPanel").Children.Count > 0, "Help content cards render");
+        Snapshot(window, Path.Combine(screenshots, "help-dark.png"));
+
+        var langPicker = Control<ComboBox>(window, "LanguagePicker");
+        langPicker.SelectedIndex = 5; // Ukrainian
+        Equal("Довідка", Control<TabItem>(window, "HelpTab").Header, "Live language switch updates tab headers to Ukrainian");
+        Control<ListBox>(window, "HelpSectionList").SelectedIndex = 5; // Glossary & Guides
+        Snapshot(window, Path.Combine(screenshots, "help-uk-dark.png"));
+
+        tabs.SelectedItem = Control<TabItem>(window, "StatisticsTab");
+        Control<RadioButton>(window, "CorrelationModeButton").IsChecked = true;
+        Pump(() => Control<ChartView>(window, "CorrelationLagChart").Model is not null, () => Control<TextBlock>(window, "CorrelationSummary").Text);
+        Snapshot(window, Path.Combine(screenshots, "statistics-correlation-uk-dark.png"));
+
+        tabs.SelectedItem = Control<TabItem>(window, "HelpTab");
+        Control<ListBox>(window, "HelpSectionList").SelectedIndex = 0;
+        langPicker.SelectedIndex = 4; // Polish
+        Equal("Pomoc", Control<TabItem>(window, "HelpTab").Header, "Live language switch updates tab headers immediately");
+        Snapshot(window, Path.Combine(screenshots, "help-pl-dark.png"));
+        langPicker.SelectedIndex = 0; // Restore English
+        Equal("Help", Control<TabItem>(window, "HelpTab").Header, "Switching back to English restores labels");
     }
 
     private static void CheckSegmentDifferences(MainWindow window)

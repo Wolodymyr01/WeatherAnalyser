@@ -22,13 +22,12 @@ public partial class MainWindow
     {
         ComparisonEvent.ItemsSource = ProbabilityEvents;
         ComparisonEvent.SelectedIndex = 0;
-        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Period), "Period", .9);
+        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Period), "Period", .95);
         foreach (var (field, label) in new[] { (nameof(EmpiricalRow.Observed), "Historical (%)"), (nameof(EmpiricalRow.Normal), "Normal (%)") })
-            NumericCells.AttachBoundedPath(AddAnalysisColumn(EmpiricalProbabilityTable, field, label, .9, "0.0"), field, 0, 100);
+            NumericCells.AttachBoundedPath(AddAnalysisColumn(EmpiricalProbabilityTable, field, label, .95, "0.0", nameof(EmpiricalRow.IntervalDetails)), field, 0, 100);
         AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Interval), "95% interval (%)", 1.45, tooltip: nameof(EmpiricalRow.IntervalDetails));
-        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Events), "Events", .7, "0");
-        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.ObservedSamples), "Valid / expected", 1.1);
-        empiricalYearsColumn = AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Years), "Years", .65, "0");
+        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Events), "Events", .75, "0", nameof(EmpiricalRow.IntervalDetails));
+        empiricalYearsColumn = null;
 
         AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Event), "Event", 1.15);
         AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Model), "Model", 1.15);
@@ -227,7 +226,8 @@ public partial class MainWindow
                 double.IsFinite(basis) ? basis : null, expected, period.BlockYears);
         }).ToArray();
         var unit = kind == ProbabilityEvent.Day ? "days" : "year-segments";
-        empiricalYearsColumn!.Visibility = kind == ProbabilityEvent.Day ? Visibility.Visible : Visibility.Collapsed;
+        if (empiricalYearsColumn is not null)
+            empiricalYearsColumn.Visibility = kind == ProbabilityEvent.Day ? Visibility.Visible : Visibility.Collapsed;
         AdvancedProbabilityStatus.Text = rows.All(row => !row.Observed.HasValue)
             ? $"Insufficient observed data. Each segment needs {EmpiricalProbability.MinimumYears} eligible years."
             : $"Sample counts are valid / expected {unit}. Intervals require {EmpiricalProbability.MinimumIntervalYears} eligible years with varying outcomes.";

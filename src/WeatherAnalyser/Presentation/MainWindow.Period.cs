@@ -59,7 +59,7 @@ public partial class MainWindow
     {
         if (!ready || restoringAnalysis) return Task.CompletedTask;
         analysisRevision++;
-        ranking?.Cancel();
+        RankingParametersChanged();
         ComfortPeriodChanged();
         InvalidateExtremeTravel();
         CustomPeriodPanel.Visibility = Period.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
@@ -70,7 +70,7 @@ public partial class MainWindow
     {
         if (!ready || restoringAnalysis || Period.SelectedIndex != 2) return;
         analysisRevision++;
-        ranking?.Cancel();
+        RankingParametersChanged();
         ComfortPeriodChanged();
         InvalidateExtremeTravel();
         InvalidatePlan();

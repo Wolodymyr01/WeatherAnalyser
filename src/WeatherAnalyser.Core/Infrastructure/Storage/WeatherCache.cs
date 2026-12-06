@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace WeatherAnalyser.Core;
@@ -7,14 +9,20 @@ namespace WeatherAnalyser.Core;
 public sealed record CachedCity(City City, DateTime LastUsedUtc, DateTimeOffset? FromUtc,
     DateTimeOffset? ToUtc, long Bytes);
 
-public sealed partial class WeatherCache(string root, Action<int, int, Exception>? reportCorruption = null)
+public sealed partial class WeatherCache(string root, Action<int, int, Exception>? reportCorruption = null,
+    ArchiveProviderId provider = ArchiveProviderId.OpenMeteoEra5)
 {
     private const int Format = 2;
-    private readonly string cacheRoot = Path.Combine(root, "era5-v2");
-    private readonly string legacyRoot = Path.Combine(root, "era5-v1");
+    private readonly string cacheRoot = Path.Combine(root,
+        provider == ArchiveProviderId.OpenMeteoEra5Land ? "era5-land-v1" : "era5-v2");
+    private readonly string legacyRoot = provider == ArchiveProviderId.OpenMeteoEra5
+        ? Path.Combine(root, "era5-v1") : string.Empty;
+    private readonly string expectedModel = provider == ArchiveProviderId.OpenMeteoEra5Land ? "ERA5-Land" : "ERA5";
     private readonly string settingsPath = Path.Combine(root, "settings.json");
     private readonly object writes = new();
     private readonly System.Collections.Concurrent.ConcurrentDictionary<(int, int, bool), byte> reported = new();
+
+    public ArchiveProviderId Provider => provider;
 
     public int ReadLimit()
     {
@@ -109,6 +117,99 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
         catch (Exception exception) when (exception is IOException or JsonException) { return null; }
     }
 
+    public string Root => root;
+
+    public bool TryInspectCompleteRange(City city, YearRange range, out DatasetIdentity? dataset, out string? fingerprint)
+    {
+        dataset = null;
+        fingerprint = null;
+        if (range.First < HistoryLoader.FirstSupportedYear || range.Last > HistoryLoader.LastCacheableYear || range.Last < range.First)
+            return false;
+
+        var builder = new StringBuilder(512);
+        DatasetIdentity? common = null;
+        for (var year = range.First - 1; year <= range.Last + 1; year++)
+        {
+            if (!TryReadChunkHeader(city.Id, year, out var start, out var count, out var identity,
+                out var legacy, out var length, out var ticks))
+                return false;
+
+            var end = start + count * 3600L;
+            if (year == range.First - 1)
+            {
+                var janFirst = CityHistory.UtcJanuary(range.First);
+                if (start > janFirst - 2 * 86400 || end != janFirst) return false;
+            }
+            else if (year == range.Last + 1)
+            {
+                var janAfter = CityHistory.UtcJanuary(range.Last + 1);
+                if (start != janAfter || end < janAfter + 2 * 86400) return false;
+            }
+            else
+            {
+                if (start != CityHistory.UtcJanuary(year) || end != CityHistory.UtcJanuary(year + 1)) return false;
+            }
+
+            if (!identity.IsSupported) return false;
+            if (common is null) common = identity;
+            else if (common != identity) return false;
+
+            builder.Append(year).Append(':').Append(legacy ? '1' : '2').Append(':')
+                .Append(start).Append(':').Append(count).Append(':')
+                .Append(length).Append(':').Append(ticks).Append(';');
+        }
+
+        if (common is null) return false;
+        dataset = common;
+        fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+        return true;
+    }
+
+    private bool TryReadChunkHeader(int id, int year, out long start, out int count, out DatasetIdentity dataset,
+        out bool legacy, out long fileLength, out long lastWriteUtcTicks)
+    {
+        if (TryReadChunkHeaderFrom(id, year, legacy: false, out start, out count, out dataset, out fileLength, out lastWriteUtcTicks))
+        {
+            legacy = false;
+            return true;
+        }
+        if (!File.Exists(RetiredPath(id)) && ReadCity(CityDirectory(legacyRoot, id), id) is not null &&
+            TryReadChunkHeaderFrom(id, year, legacy: true, out start, out count, out dataset, out fileLength, out lastWriteUtcTicks))
+        {
+            legacy = true;
+            return true;
+        }
+        legacy = false;
+        return false;
+    }
+
+    private bool TryReadChunkHeaderFrom(int id, int year, bool legacy, out long start, out int count,
+        out DatasetIdentity dataset, out long fileLength, out long lastWriteUtcTicks)
+    {
+        start = 0;
+        count = 0;
+        dataset = default!;
+        fileLength = 0;
+        lastWriteUtcTicks = 0;
+        var path = ChunkPath(legacy ? legacyRoot : cacheRoot, id, year);
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists) return false;
+            fileLength = info.Length;
+            lastWriteUtcTicks = info.LastWriteTimeUtc.Ticks;
+            using var reader = OpenReader(path);
+            (start, count, dataset) = ReadHeader(reader, year, legacy);
+            return true;
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException) { return false; }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or FormatException)
+        {
+            ReportCorruption(id, year, legacy, exception);
+            return false;
+        }
+    }
+
     public ArchiveChunk? Read(City city, int year) =>
         ReadChunk(city.Id, year, legacy: false) ??
         ReadLegacy(city.Id, year);
@@ -132,7 +233,7 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
                 hours[index] = new Hour(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(),
                     reader.ReadSingle(), reader.ReadInt16());
             if (reader.BaseStream.ReadByte() != -1) throw new InvalidDataException("Unexpected cache payload length.");
-            ValidateTrailer(file, count, legacy);
+            ValidateTrailer(file, count, legacy, dataset.Model);
             return new ArchiveChunk(start, hours, dataset.Latitude, dataset.Longitude, dataset.Elevation, dataset);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException) { return null; }
@@ -165,6 +266,8 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
     public void Store(City city, int year, ArchiveChunk chunk, int limit)
     {
         var identity = chunk.Dataset;
+        if (identity.ProviderId != provider)
+            throw new InvalidDataException($"Cannot store {identity.Model} chunk in {expectedModel} cache.");
         ValidateHeader(year, chunk.StartUtc, chunk.Hours.Length, identity);
         if ((chunk.Latitude, chunk.Longitude, chunk.Elevation) != (identity.Latitude, identity.Longitude, identity.Elevation))
             throw new InvalidDataException("The chunk coordinates do not match its dataset identity.");
@@ -236,7 +339,7 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
     private static FileStream OpenFile(string path) =>
         new(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
 
-    private static void ValidateTrailer(Stream file, int count, bool legacy)
+    private static void ValidateTrailer(Stream file, int count, bool legacy, string modelName)
     {
         if (file.Length < 18) throw new InvalidDataException("Incomplete compressed cache file.");
         file.Seek(-4, SeekOrigin.End);
@@ -244,13 +347,13 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
         file.ReadExactly(size);
         var headerBytes = 40;
         if (!legacy)
-            headerBytes += sizeof(double) + sizeof(int) + 3 + "Open-Meteo"u8.Length + "ERA5"u8.Length +
+            headerBytes += sizeof(double) + sizeof(int) + 3 + "Open-Meteo"u8.Length + Encoding.UTF8.GetByteCount(modelName) +
                 System.Text.Encoding.UTF8.GetByteCount(DatasetIdentity.Era5Variables);
         if (System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(size) != headerBytes + count * 18)
             throw new InvalidDataException("Incomplete or unexpected compressed cache payload.");
     }
 
-    private static (long Start, int Count, DatasetIdentity Dataset) ReadHeader(BinaryReader reader, int year, bool legacy)
+    private (long Start, int Count, DatasetIdentity Dataset) ReadHeader(BinaryReader reader, int year, bool legacy)
     {
         if (reader.ReadInt32() != (legacy ? 1 : Format)) throw new InvalidDataException("Unknown weather cache format.");
         var start = reader.ReadInt64();
@@ -259,7 +362,7 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
         var longitude = reader.ReadDouble();
         var elevation = reader.ReadDouble();
         var dataset = legacy ? DatasetIdentity.OpenMeteoEra5(latitude, longitude, elevation) :
-            new DatasetIdentity(ReadField(reader, "Open-Meteo"), ReadField(reader, "ERA5"), latitude, longitude, elevation,
+            new DatasetIdentity(ReadField(reader, "Open-Meteo"), ReadField(reader, expectedModel), latitude, longitude, elevation,
                 reader.ReadDouble(), ReadField(reader, DatasetIdentity.Era5Variables), reader.ReadInt32());
         ValidateHeader(year, start, count, dataset);
         return (start, count, dataset);

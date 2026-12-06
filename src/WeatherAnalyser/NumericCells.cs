@@ -29,6 +29,15 @@ internal static class NumericCells
 
     internal static (double Celsius, Color Color)[] TemperatureGradientStops => TemperatureStops;
 
+    internal static Color MapTemperatureColor(double celsius) => TemperatureColor(celsius);
+
+    internal static Color MapRelativeColor(double value, double min, double max)
+    {
+        if (!double.IsFinite(value) || !(max > min)) return Cool;
+        var relative = Math.Clamp((value - min) / (max - min), 0, 1);
+        return Blend(Cool, Warm, relative);
+    }
+
     public static void Attach(DataGridColumn column, string field) =>
         SetHeatBackground(column, new HeatConverter(field), new Binding("."), nameof(ItemsControl.ItemsSource));
 

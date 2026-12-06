@@ -36,6 +36,7 @@ public partial class MainWindow
         cityStyle.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
         cityStyle.Setters.Add(new Setter(ToolTipProperty, new Binding(nameof(TravelRankRow.City))));
         city.ElementStyle = cityStyle;
+        NumericCells.AttachBoundedPath(TravelRankTable.Columns[3], nameof(TravelRankRow.Percent), 0, 100);
         ((DataGridTextColumn)TravelRankTable.Columns[4]).ElementStyle = AlignedCell();
         UpdateTravelComfortAvailability();
         SetTravelProfile(null);
@@ -224,6 +225,40 @@ public partial class MainWindow
         TravelChart.Model = hasData ? new(.5, dates.Length + .5, 0, 100, series, "%",
             Ticks: dates.Select((date, index) => (date, index)).Where(item => item.index % tickStep == 0)
                 .Select(item => ((double)item.index + 1, Format(item.date))).ToArray()) : null;
+        // Chronological Date x City matrix (sampled every 10 days or all dates if <= 36)
+        TravelMatrixTable.Columns.Clear();
+        TravelMatrixTable.Columns.Add(new DataGridTextColumn
+        {
+            Header = UiText.Get("TravelStart"), Binding = new Binding(nameof(MonthlyMatrixRow.Month)),
+            Width = new(1.2, DataGridLengthUnitType.Star), MinWidth = 95
+        });
+        for (var ci = 0; ci < travelCities.Length; ci++)
+        {
+            var path = $"Cells[{ci}]";
+            var style = new Style(typeof(TextBlock));
+            style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
+            style.Setters.Add(new Setter(TextBlock.PaddingProperty, new Thickness(0, 0, 8, 0)));
+            style.Setters.Add(new Setter(ToolTipProperty, new Binding($"{path}.Detail")));
+            var col = new DataGridTextColumn
+            {
+                Header = travelCities[ci].Name, Binding = new Binding($"{path}.Text"),
+                ElementStyle = style, Width = new(1, DataGridLengthUnitType.Star), MinWidth = 80
+            };
+            NumericCells.AttachBoundedPath(col, $"{path}.Value", 0, 100);
+            TravelMatrixTable.Columns.Add(col);
+        }
+        var byCityDate = results.ToDictionary(r => (r.CityId, r.Start));
+        var matrixStep = dates.Length > 45 ? 10 : 1;
+        TravelMatrixTable.ItemsSource = dates.Where((_, idx) => idx % matrixStep == 0).Select(date => new MonthlyMatrixRow(
+            Format(date),
+            travelCities.Select(c =>
+            {
+                if (!byCityDate.TryGetValue((c.Id, date), out var r) || !r.Percent.HasValue)
+                    return new MatrixCell(null, UiText.Get("Missing"), $"{c.Location} · {Format(date)}");
+                var interval = r.Low is double lo ? $" · 95% CI {lo:0.0}–{r.High:0.0}%" : "";
+                return new MatrixCell(r.Percent, $"{r.Percent:0.0}%",
+                    $"{c.Location} · {Format(date)}\n{r.Percent:0.0}% ({r.Successes:N0}/{r.Matched:N0} matched, {r.Eligible:N0} eligible){interval}");
+            }).ToArray())).ToArray();
         SetLegend(TravelLegend, travelCities);
         if (TravelResultsPanel.IsEnabled)
         {

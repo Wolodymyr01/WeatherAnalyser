@@ -1,0 +1,2128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SwitchToDark" xml:space="preserve">
+    <value>Mode sombre</value>
+  </data>
+  <data name="SwitchToLight" xml:space="preserve">
+    <value>Mode clair</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Langue</value>
+  </data>
+  <data name="LanguageTooltip" xml:space="preserve">
+    <value>Choisir la langue de l'interface</value>
+  </data>
+  <data name="Load" xml:space="preserve">
+    <value>Charger…</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Enregistrer…</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Exporter…</value>
+  </data>
+  <data name="ExportTooltip" xml:space="preserve">
+    <value>Exporter tableaux (CSV/XLSX), manifeste (JSON) ou graphiques/carte (SVG/PNG)</value>
+  </data>
+  <data name="DataAndCache" xml:space="preserve">
+    <value>Données &amp; cache</value>
+  </data>
+  <data name="AddCityPrompt" xml:space="preserve">
+    <value>Ajoutez une ville pour analyser son climat historique.</value>
+  </data>
+  <data name="ShowSidebar" xml:space="preserve">
+    <value>Afficher le panneau latéral</value>
+  </data>
+  <data name="HideSidebar" xml:space="preserve">
+    <value>Masquer le panneau latéral</value>
+  </data>
+  <data name="Cities" xml:space="preserve">
+    <value>Villes</value>
+  </data>
+  <data name="SidebarCitiesCount" xml:space="preserve">
+    <value>Villes ({0})</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
+  <data name="CityName" xml:space="preserve">
+    <value>Ville</value>
+  </data>
+  <data name="CountryCode" xml:space="preserve">
+    <value>Pays</value>
+  </data>
+  <data name="CountryCodeHint" xml:space="preserve">
+    <value>Code pays optionnel à 2 lettres, ex. FR ou ES</value>
+  </data>
+  <data name="SearchOpenMeteo" xml:space="preserve">
+    <value>Rechercher Open-Meteo · 1 appel</value>
+  </data>
+  <data name="SearchOpenMeteoTip" xml:space="preserve">
+    <value>Une requête de géocodage. Résultats classés par pertinence et population.</value>
+  </data>
+  <data name="SearchOfflineHint" xml:space="preserve">
+    <value>Les villes récentes et en cache sont accessibles hors ligne.</value>
+  </data>
+  <data name="SearchEmptyHint" xml:space="preserve">
+    <value>Recherchez une nouvelle ville ou filtrez par nom.</value>
+  </data>
+  <data name="CachedOnly" xml:space="preserve">
+    <value>Cache seul</value>
+  </data>
+  <data name="ExpandCollapseAll" xml:space="preserve">
+    <value>Déplier / replier</value>
+  </data>
+  <data name="AddSelectedCity" xml:space="preserve">
+    <value>Ajouter la ville sélectionnée</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="SourceCached" xml:space="preserve">
+    <value>Cache</value>
+  </data>
+  <data name="SourceRecent" xml:space="preserve">
+    <value>Récent</value>
+  </data>
+  <data name="SourceOnline" xml:space="preserve">
+    <value>En ligne</value>
+  </data>
+  <data name="AnalysisControls" xml:space="preserve">
+    <value>Paramètres d'analyse</value>
+  </data>
+  <data name="HistoricalPeriod" xml:space="preserve">
+    <value>Période historique</value>
+  </data>
+  <data name="Latest30Years" xml:space="preserve">
+    <value>30 dernières années complètes</value>
+  </data>
+  <data name="Latest20Years" xml:space="preserve">
+    <value>20 dernières années complètes</value>
+  </data>
+  <data name="CustomYears" xml:space="preserve">
+    <value>Années personnalisées</value>
+  </data>
+  <data name="FirstYear" xml:space="preserve">
+    <value>Année début</value>
+  </data>
+  <data name="LastYear" xml:space="preserve">
+    <value>Année fin</value>
+  </data>
+  <data name="ApplyYears" xml:space="preserve">
+    <value>Appliquer les années</value>
+  </data>
+  <data name="TempWindowTitle" xml:space="preserve">
+    <value>Plage horaire · heure locale</value>
+  </data>
+  <data name="AllLocalHours" xml:space="preserve">
+    <value>Toutes les heures locales</value>
+  </data>
+  <data name="StartTime" xml:space="preserve">
+    <value>Début (HH:mm)</value>
+  </data>
+  <data name="EndTime" xml:space="preserve">
+    <value>Fin (HH:mm)</value>
+  </data>
+  <data name="WindowRuleNote" xml:space="preserve">
+    <value>Début inclus, fin exclue. Une fin antérieure traverse minuit.</value>
+  </data>
+  <data name="ApplyTempWindow" xml:space="preserve">
+    <value>Appliquer la plage horaire</value>
+  </data>
+  <data name="AnalyseCities" xml:space="preserve">
+    <value>Analyser les villes</value>
+  </data>
+  <data name="StopDownload" xml:space="preserve">
+    <value>Arrêter le téléchargement</value>
+  </data>
+  <data name="OptionalGroups" xml:space="preserve">
+    <value>Téléchargements météo optionnels</value>
+  </data>
+  <data name="HumidityAndWind" xml:space="preserve">
+    <value>Humidité &amp; vent</value>
+  </data>
+  <data name="SolarAndCloud" xml:space="preserve">
+    <value>Soleil &amp; nuages</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>Mois</value>
+  </data>
+  <data name="Baseline" xml:space="preserve">
+    <value>Référence</value>
+  </data>
+  <data name="City" xml:space="preserve">
+    <value>Ville</value>
+  </data>
+  <data name="Metric" xml:space="preserve">
+    <value>Métrique</value>
+  </data>
+  <data name="TabTemperature" xml:space="preserve">
+    <value>Température</value>
+  </data>
+  <data name="TabPrecipitation" xml:space="preserve">
+    <value>Précipitations &amp; Ciel</value>
+  </data>
+  <data name="TabRiskExtremes" xml:space="preserve">
+    <value>Risques &amp; Extrêmes</value>
+  </data>
+  <data name="TabStatistics" xml:space="preserve">
+    <value>Statistiques</value>
+  </data>
+  <data name="TabExploreRank" xml:space="preserve">
+    <value>Explorer &amp; Classement</value>
+  </data>
+  <data name="TabTravelComfort" xml:space="preserve">
+    <value>Voyages &amp; Confort</value>
+  </data>
+  <data name="TabHelp" xml:space="preserve">
+    <value>Aide</value>
+  </data>
+  <data name="MonthlyTempHeading" xml:space="preserve">
+    <value>Température mensuelle à 2 m</value>
+  </data>
+  <data name="ShowAllMonths" xml:space="preserve">
+    <value>Afficher tous les mois</value>
+  </data>
+  <data name="AvgDailyMin" xml:space="preserve">
+    <value>Minimum quotidien moyen</value>
+  </data>
+  <data name="AvgDailyMean" xml:space="preserve">
+    <value>Moyenne quotidienne</value>
+  </data>
+  <data name="AvgDailyMax" xml:space="preserve">
+    <value>Maximum quotidien moyen</value>
+  </data>
+  <data name="TempMetric" xml:space="preserve">
+    <value>Métrique de température</value>
+  </data>
+  <data name="MeanDiffHeading" xml:space="preserve">
+    <value>Écart de température moyenne vs référence</value>
+  </data>
+  <data name="JanJun" xml:space="preserve">
+    <value>Janvier–Juin</value>
+  </data>
+  <data name="JulDec" xml:space="preserve">
+    <value>Juillet–Décembre</value>
+  </data>
+  <data name="SubPrecipitation" xml:space="preserve">
+    <value>Précipitations</value>
+  </data>
+  <data name="SubWeatherTypes" xml:space="preserve">
+    <value>Types de temps</value>
+  </data>
+  <data name="FullDayPrecip" xml:space="preserve">
+    <value>Précipitations sur 24 h</value>
+  </data>
+  <data name="RainUnit" xml:space="preserve">
+    <value>Pluie · mm</value>
+  </data>
+  <data name="SnowUnit" xml:space="preserve">
+    <value>Neige · cm</value>
+  </data>
+  <data name="TotalPrecipUnit" xml:space="preserve">
+    <value>Précipitations totales · mm éq. eau</value>
+  </data>
+  <data name="RainLabel" xml:space="preserve">
+    <value>Pluie</value>
+  </data>
+  <data name="SnowLabel" xml:space="preserve">
+    <value>Neige</value>
+  </data>
+  <data name="TotalLabel" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="TotalPrecipLabel" xml:space="preserve">
+    <value>Précipitations totales</value>
+  </data>
+  <data name="PositiveRainSnow" xml:space="preserve">
+    <value>Cumuls positifs de pluie et neige</value>
+  </data>
+  <data name="SubThresholds" xml:space="preserve">
+    <value>Seuils</value>
+  </data>
+  <data name="SubProbabilities" xml:space="preserve">
+    <value>Probabilités</value>
+  </data>
+  <data name="ExtremesTab" xml:space="preserve">
+    <value>Extrêmes</value>
+  </data>
+  <data name="ThresholdLabel" xml:space="preserve">
+    <value>Seuil (°C)</value>
+  </data>
+  <data name="DailyStatistic" xml:space="preserve">
+    <value>Statistique journalière</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Appliquer</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="DaysAboveByMonth" xml:space="preserve">
+    <value>Jours au-dessus du seuil par mois</value>
+  </data>
+  <data name="DaysBelowThreshold" xml:space="preserve">
+    <value>Jours sous le seuil</value>
+  </data>
+  <data name="DaysAboveThreshold" xml:space="preserve">
+    <value>Jours au-dessus du seuil</value>
+  </data>
+  <data name="MeanDaysAboveByMonth" xml:space="preserve">
+    <value>Jours moyens au-dessus du seuil par mois</value>
+  </data>
+  <data name="ThresholdProbHeading" xml:space="preserve">
+    <value>Probabilités de seuil</value>
+  </data>
+  <data name="Condition" xml:space="preserve">
+    <value>Condition</value>
+  </data>
+  <data name="AtOrAbove" xml:space="preserve">
+    <value>Supérieur ou égal (≥)</value>
+  </data>
+  <data name="AtOrBelow" xml:space="preserve">
+    <value>Inférieur ou égal (≤)</value>
+  </data>
+  <data name="ThresholdsC" xml:space="preserve">
+    <value>Seuils (°C)</value>
+  </data>
+  <data name="ProbNormalMode" xml:space="preserve">
+    <value>Modèle normal</value>
+  </data>
+  <data name="ProbEmpiricalMode" xml:space="preserve">
+    <value>Comparer aux observations</value>
+  </data>
+  <data name="ProbBacktestMode" xml:space="preserve">
+    <value>Rétrotest</value>
+  </data>
+  <data name="SingleDay" xml:space="preserve">
+    <value>Un jour donné</value>
+  </data>
+  <data name="AtLeastOneDay" xml:space="preserve">
+    <value>Au moins un jour</value>
+  </data>
+  <data name="EveryDay" xml:space="preserve">
+    <value>Chaque jour</value>
+  </data>
+  <data name="ProbByPeriod" xml:space="preserve">
+    <value>Probabilités par période</value>
+  </data>
+  <data name="AppliedThreshold" xml:space="preserve">
+    <value>Seuil appliqué</value>
+  </data>
+  <data name="EventLabel" xml:space="preserve">
+    <value>Événement</value>
+  </data>
+  <data name="RunBacktest" xml:space="preserve">
+    <value>Lancer le rétrotest</value>
+  </data>
+  <data name="SubCorrelation" xml:space="preserve">
+    <value>Corrélation &amp; Décalage</value>
+  </data>
+  <data name="SubDistributions" xml:space="preserve">
+    <value>Distributions</value>
+  </data>
+  <data name="SubTrends" xml:space="preserve">
+    <value>Tendances</value>
+  </data>
+  <data name="PeriodLabel" xml:space="preserve">
+    <value>Période</value>
+  </data>
+  <data name="ReferenceYears" xml:space="preserve">
+    <value>Années de référence</value>
+  </data>
+  <data name="RollingYears" xml:space="preserve">
+    <value>Moyenne mobile (ans)</value>
+  </data>
+  <data name="PlotLabel" xml:space="preserve">
+    <value>Graphique</value>
+  </data>
+  <data name="TrendPlotAnomaly" xml:space="preserve">
+    <value>Anomalie (°C)</value>
+  </data>
+  <data name="TrendPlotTemp" xml:space="preserve">
+    <value>Température (°C)</value>
+  </data>
+  <data name="ShowAllYears" xml:space="preserve">
+    <value>Toutes les années</value>
+  </data>
+  <data name="TrendSummaryHeading" xml:space="preserve">
+    <value>Pentes de tendance par décennie</value>
+  </data>
+  <data name="TrendAnnualMatrix" xml:space="preserve">
+    <value>Valeurs annuelles par ville</value>
+  </data>
+  <data name="ScopeLabel" xml:space="preserve">
+    <value>Portée</value>
+  </data>
+  <data name="ScopeFullYear" xml:space="preserve">
+    <value>Année complète (anomalies)</value>
+  </data>
+  <data name="ScopeSeason" xml:space="preserve">
+    <value>Saison (3 mois)</value>
+  </data>
+  <data name="ScopeMonth" xml:space="preserve">
+    <value>Mois sélectionné</value>
+  </data>
+  <data name="ReferenceLabel" xml:space="preserve">
+    <value>Référence</value>
+  </data>
+  <data name="StatisticLabel" xml:space="preserve">
+    <value>Statistique</value>
+  </data>
+  <data name="MethodLabel" xml:space="preserve">
+    <value>Méthode</value>
+  </data>
+  <data name="StrongestLink" xml:space="preserve">
+    <value>Lien le plus fort</value>
+  </data>
+  <data name="PeakLagDelay" xml:space="preserve">
+    <value>Décalage maximal</value>
+  </data>
+  <data name="SameDayAverage" xml:space="preserve">
+    <value>Moyenne même jour</value>
+  </data>
+  <data name="CrossCorrHeading" xml:space="preserve">
+    <value>Corrélation croisée par décalage (jours vs référence)</value>
+  </data>
+  <data name="PeakLag" xml:space="preserve">
+    <value>Décalage pic</value>
+  </data>
+  <data name="SameDay" xml:space="preserve">
+    <value>Même jour</value>
+  </data>
+  <data name="PairwiseMatrix" xml:space="preserve">
+    <value>Matrice par paires</value>
+  </data>
+  <data name="AnomalyScatter" xml:space="preserve">
+    <value>Nuage d'anomalies</value>
+  </data>
+  <data name="FocusLabel" xml:space="preserve">
+    <value>Focus</value>
+  </data>
+  <data name="NormalQqPlot" xml:space="preserve">
+    <value>Graphique Q–Q normal</value>
+  </data>
+  <data name="DistDiagnostics" xml:space="preserve">
+    <value>Diagnostics de distribution</value>
+  </data>
+  <data name="SubMetricsMap" xml:space="preserve">
+    <value>Métriques &amp; Carte</value>
+  </data>
+  <data name="ComfortRanking" xml:space="preserve">
+    <value>Classement confort</value>
+  </data>
+  <data name="RankMapHeading" xml:space="preserve">
+    <value>Classer et cartographier le cache</value>
+  </data>
+  <data name="RankBy" xml:space="preserve">
+    <value>Classer par</value>
+  </data>
+  <data name="HighestFirst" xml:space="preserve">
+    <value>Plus élevé d'abord</value>
+  </data>
+  <data name="LowestFirst" xml:space="preserve">
+    <value>Plus bas d'abord</value>
+  </data>
+  <data name="ViewLabel" xml:space="preserve">
+    <value>Vue</value>
+  </data>
+  <data name="ViewSplit" xml:space="preserve">
+    <value>Partagée</value>
+  </data>
+  <data name="ViewTable" xml:space="preserve">
+    <value>Tableau</value>
+  </data>
+  <data name="ViewMap" xml:space="preserve">
+    <value>Carte</value>
+  </data>
+  <data name="RankCachedCities" xml:space="preserve">
+    <value>Classer le cache</value>
+  </data>
+  <data name="FilterLabel" xml:space="preserve">
+    <value>Filtre</value>
+  </data>
+  <data name="CountryLabel" xml:space="preserve">
+    <value>Pays</value>
+  </data>
+  <data name="CompleteOnly" xml:space="preserve">
+    <value>Complets seuls</value>
+  </data>
+  <data name="MinLabel" xml:space="preserve">
+    <value>Min</value>
+  </data>
+  <data name="MaxLabel" xml:space="preserve">
+    <value>Max</value>
+  </data>
+  <data name="ClearFilters" xml:space="preserve">
+    <value>Effacer les filtres</value>
+  </data>
+  <data name="TableColumns" xml:space="preserve">
+    <value>Colonnes</value>
+  </data>
+  <data name="MapFit" xml:space="preserve">
+    <value>Ajuster</value>
+  </data>
+  <data name="MapWorld" xml:space="preserve">
+    <value>Monde</value>
+  </data>
+  <data name="CachedCityMap" xml:space="preserve">
+    <value>Carte des villes (hors ligne)</value>
+  </data>
+  <data name="Center" xml:space="preserve">
+    <value>Centrer</value>
+  </data>
+  <data name="Compare" xml:space="preserve">
+    <value>Comparer</value>
+  </data>
+  <data name="SubComfortProfile" xml:space="preserve">
+    <value>Profil de confort</value>
+  </data>
+  <data name="TravelPlannerTab" xml:space="preserve">
+    <value>Planificateur de voyage</value>
+  </data>
+  <data name="TravelConstraints" xml:space="preserve">
+    <value>Contraintes optionnelles (pluie / chaleur)</value>
+  </data>
+  <data name="BackToAnalysis" xml:space="preserve">
+    <value>← Retour à l'analyse</value>
+  </data>
+  <data name="DataCacheHeading" xml:space="preserve">
+    <value>Données, cache et quota d'archive</value>
+  </data>
+  <data name="LocalCityCache" xml:space="preserve">
+    <value>Cache local des villes</value>
+  </data>
+  <data name="CityLimit" xml:space="preserve">
+    <value>Limite de villes (1–100)</value>
+  </data>
+  <data name="ApplyLimit" xml:space="preserve">
+    <value>Appliquer</value>
+  </data>
+  <data name="AddSelectedCached" xml:space="preserve">
+    <value>Ajouter depuis le cache</value>
+  </data>
+  <data name="TimeZone" xml:space="preserve">
+    <value>Fuseau horaire</value>
+  </data>
+  <data name="FirstStoredUtc" xml:space="preserve">
+    <value>Premier stocké (UTC)</value>
+  </data>
+  <data name="LastStoredUtc" xml:space="preserve">
+    <value>Dernier stocké (UTC)</value>
+  </data>
+  <data name="SizeMiB" xml:space="preserve">
+    <value>Taille (Mio)</value>
+  </data>
+  <data name="SourceAndCoverage" xml:space="preserve">
+    <value>Source et couverture</value>
+  </data>
+  <data name="ObservationCoverage" xml:space="preserve">
+    <value>Couverture des observations</value>
+  </data>
+  <data name="Variable" xml:space="preserve">
+    <value>Variable</value>
+  </data>
+  <data name="Minimum" xml:space="preserve">
+    <value>Minimum quotidien</value>
+  </data>
+  <data name="Mean" xml:space="preserve">
+    <value>Moyenne quotidienne</value>
+  </data>
+  <data name="Maximum" xml:space="preserve">
+    <value>Maximum quotidien</value>
+  </data>
+  <data name="Rain" xml:space="preserve">
+    <value>Pluie</value>
+  </data>
+  <data name="Snowfall" xml:space="preserve">
+    <value>Neige</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Précipitations totales</value>
+  </data>
+  <data name="HelpHeading" xml:space="preserve">
+    <value>Aide &amp; Guides</value>
+  </data>
+  <data name="HelpSearchLabel" xml:space="preserve">
+    <value>Rechercher</value>
+  </data>
+  <data name="HelpNoMatches" xml:space="preserve">
+    <value>Aucun sujet d'aide trouvé.</value>
+  </data>
+  <data name="HelpTopicQuickStart" xml:space="preserve">
+    <value>Démarrage rapide</value>
+  </data>
+  <data name="HelpTopicClimate" xml:space="preserve">
+    <value>Climat de base</value>
+  </data>
+  <data name="HelpTopicRisk" xml:space="preserve">
+    <value>Risques &amp; Extrêmes</value>
+  </data>
+  <data name="HelpTopicStats" xml:space="preserve">
+    <value>Statistiques</value>
+  </data>
+  <data name="HelpTopicExplore" xml:space="preserve">
+    <value>Explorer &amp; Voyages</value>
+  </data>
+  <data name="HelpTopicGlossary" xml:space="preserve">
+    <value>Glossaire &amp; Guides</value>
+  </data>
+  <data name="HelpActionFocusSearch" xml:space="preserve">
+    <value>Aller à la recherche →</value>
+  </data>
+  <data name="HelpActionOpenSettings" xml:space="preserve">
+    <value>Ouvrir Paramètres →</value>
+  </data>
+  <data name="HelpActionOpenTemp" xml:space="preserve">
+    <value>Ouvrir Température →</value>
+  </data>
+  <data name="HelpActionOpenPrecip" xml:space="preserve">
+    <value>Ouvrir Précipitations →</value>
+  </data>
+  <data name="HelpActionOpenThresholds" xml:space="preserve">
+    <value>Ouvrir Seuils →</value>
+  </data>
+  <data name="HelpActionOpenProb" xml:space="preserve">
+    <value>Ouvrir Probabilités →</value>
+  </data>
+  <data name="HelpActionOpenExtremes" xml:space="preserve">
+    <value>Ouvrir Extrêmes →</value>
+  </data>
+  <data name="HelpActionOpenCorr" xml:space="preserve">
+    <value>Ouvrir Corrélation →</value>
+  </data>
+  <data name="HelpActionOpenDist" xml:space="preserve">
+    <value>Ouvrir Distributions →</value>
+  </data>
+  <data name="HelpActionOpenTrends" xml:space="preserve">
+    <value>Ouvrir Tendances →</value>
+  </data>
+  <data name="HelpActionOpenExplore" xml:space="preserve">
+    <value>Ouvrir Explorer →</value>
+  </data>
+  <data name="HelpActionOpenTravel" xml:space="preserve">
+    <value>Ouvrir Planificateur →</value>
+  </data>
+  <data name="HelpActionOpenCache" xml:space="preserve">
+    <value>Ouvrir Données &amp; Cache →</value>
+  </data>
+  <data name="HelpQsStep1Title" xml:space="preserve">
+    <value>1. Recherchez et ajoutez jusqu'à 4 villes</value>
+  </data>
+  <data name="HelpQsStep1Body" xml:space="preserve">
+    <value>Parcourez le cache dans le panneau gauche ou recherchez sur Open-Meteo (les capitales et grandes villes apparaissent en premier).</value>
+  </data>
+  <data name="HelpQsStep2Title" xml:space="preserve">
+    <value>2. Choisissez la période et la plage horaire</value>
+  </data>
+  <data name="HelpQsStep2Body" xml:space="preserve">
+    <value>Ouvrez Paramètres à gauche pour choisir 20, 30 ou des années personnalisées et votre plage horaire locale.</value>
+  </data>
+  <data name="HelpQsStep3Title" xml:space="preserve">
+    <value>3. Analysez, comparez et sauvegardez hors ligne</value>
+  </data>
+  <data name="HelpQsStep3Body" xml:space="preserve">
+    <value>Cliquez sur Analyser les villes. Les données ERA5 sont mises en cache pour travailler entièrement hors ligne.</value>
+  </data>
+  <data name="Humidity" xml:space="preserve">
+    <value>Humidité relative (2 m)</value>
+  </data>
+  <data name="DewPoint" xml:space="preserve">
+    <value>Point de rosée (2 m)</value>
+  </data>
+  <data name="WindSpeed" xml:space="preserve">
+    <value>Vitesse du vent (10 m)</value>
+  </data>
+  <data name="WindGust" xml:space="preserve">
+    <value>Rafale maximale (10 m)</value>
+  </data>
+  <data name="ApparentTemperature" xml:space="preserve">
+    <value>Température ressentie</value>
+  </data>
+  <data name="CloudCover" xml:space="preserve">
+    <value>Nébulosité totale</value>
+  </data>
+  <data name="SolarEnergy" xml:space="preserve">
+    <value>Énergie solaire</value>
+  </data>
+  <data name="Sunshine" xml:space="preserve">
+    <value>Ensoleillement effectif</value>
+  </data>
+  <data name="Missing" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="NoChartData" xml:space="preserve">
+    <value>Aucune donnée pour cette vue</value>
+  </data>
+  <data name="UseCached" xml:space="preserve">
+    <value>Utiliser les années en cache</value>
+  </data>
+  <data name="AnalyseCachedCities" xml:space="preserve">
+    <value>Analyser les villes en cache</value>
+  </data>
+  <data name="AnalyseCachedTooltip" xml:space="preserve">
+    <value>Analyser les années complètes déjà enregistrées pour les villes sélectionnées pendant que le téléchargement se poursuit.</value>
+  </data>
+  <data name="NoCachedComparison" xml:space="preserve">
+    <value>Les villes sélectionnées n'ont pas encore d'années complètes en commun dans le cache. Sélectionnez des villes en cache ou réessayez au fur et à mesure du téléchargement.</value>
+  </data>
+  <data name="DownloadMissing" xml:space="preserve">
+    <value>Télécharger les données manquantes</value>
+  </data>
+  <data name="DownloadProgress" xml:space="preserve">
+    <value>Progression du téléchargement d'archive</value>
+  </data>
+  <data name="ArchiveDataMismatch" xml:space="preserve">
+    <value>{0} : les données d'archive ne correspondent pas au jeu de données en cache ni au format horaire attendu.</value>
+  </data>
+  <data name="ArchiveCacheError" xml:space="preserve">
+    <value>{0} : impossible de mettre à jour le cache local.</value>
+  </data>
+  <data name="ArchiveRequestError" xml:space="preserve">
+    <value>{0} : échec de la requête d'archive. Réessayez plus tard.</value>
+  </data>
+  <data name="OptionalValue" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="OptionalCell" xml:space="preserve">
+    <value>{0} · {1}
+{2} {3} · {4:N0} jours alignés
+{5:N0} jours éligibles · {6:N0} valides / {7:N0} présents / {8:N0} attendus</value>
+  </data>
+  <data name="OptionalNote" xml:space="preserve">
+    <value>{0} · {1}. Les valeurs mensuelles font la moyenne des journées locales complètes aux dates communes parmi les villes ayant des jours éligibles.</value>
+  </data>
+  <data name="OptionalAverage" xml:space="preserve">
+    <value>Moyenne quotidienne</value>
+  </data>
+  <data name="OptionalPeak" xml:space="preserve">
+    <value>Maximum quotidien</value>
+  </data>
+  <data name="OptionalTotal" xml:space="preserve">
+    <value>Total quotidien</value>
+  </data>
+  <data name="ArchivePickCities" xml:space="preserve">
+    <value>Sélectionnez des villes pour prévisualiser le coût de la requête d'archive.</value>
+  </data>
+  <data name="ArchiveChecking" xml:space="preserve">
+    <value>Vérification de la couverture locale pour {0}…</value>
+  </data>
+  <data name="ArchiveEstimateReady" xml:space="preserve">
+    <value>Estimation d'archive pour {0} · 0 requête HTTP · prêt hors ligne.</value>
+  </data>
+  <data name="ArchiveEstimateEmpty" xml:space="preserve">
+    <value>Estimation d'archive pour {0} · 0 requête HTTP · aucune année commune compatible.</value>
+  </data>
+  <data name="ArchiveEstimateDownload" xml:space="preserve">
+    <value>Estimation d'archive pour {0} · {1:N0} requêtes HTTP ({2:N0} optionnelles) · ≈ {3:N1} appels de quota ({4:P1} de la limite quotidienne), avant tentatives.</value>
+  </data>
+  <data name="ArchiveEstimateError" xml:space="preserve">
+    <value>Impossible de vérifier le cache des villes. Réessayez.</value>
+  </data>
+  <data name="DownloadCount" xml:space="preserve">
+    <value>{0:N0} sur {1:N0} requêtes terminées</value>
+  </data>
+  <data name="DownloadCity" xml:space="preserve">
+    <value>Téléchargement de {0} · ERA5 · {1}</value>
+  </data>
+  <data name="DownloadGroup" xml:space="preserve">
+    <value>Téléchargement de {0} · {1} · {2}</value>
+  </data>
+  <data name="DownloadFinished" xml:space="preserve">
+    <value>Téléchargement terminé. Les données disponibles sont en cache.</value>
+  </data>
+  <data name="DownloadStopped" xml:space="preserve">
+    <value>Téléchargement arrêté. Les segments terminés sont disponibles.</value>
+  </data>
+  <data name="DownloadFailed" xml:space="preserve">
+    <value>Certaines données demandées n'ont pas pu être téléchargées. Les segments terminés sont disponibles.</value>
+  </data>
+  <data name="OptionalFailed" xml:space="preserve">
+    <value>{0} · {1} n'a pas pu être téléchargé.</value>
+  </data>
+  <data name="DownloadNoOptional" xml:space="preserve">
+    <value>Les groupes optionnels sélectionnés n'ont fourni aucune observation exploitable pour cette comparaison.</value>
+  </data>
+  <data name="StatusLoadingCached" xml:space="preserve">
+    <value>Chargement des données horaires enregistrées pour {0}…</value>
+  </data>
+  <data name="ComfortTab" xml:space="preserve">
+    <value>Confort</value>
+  </data>
+  <data name="ComfortEdit" xml:space="preserve">
+    <value>Modifier le profil…</value>
+  </data>
+  <data name="ComfortNew" xml:space="preserve">
+    <value>Nouveau profil…</value>
+  </data>
+  <data name="ComfortCopy" xml:space="preserve">
+    <value>Dupliquer…</value>
+  </data>
+  <data name="ComfortSave" xml:space="preserve">
+    <value>Enregistrer le profil…</value>
+  </data>
+  <data name="ComfortOpen" xml:space="preserve">
+    <value>Ouvrir un profil…</value>
+  </data>
+  <data name="ComfortApply" xml:space="preserve">
+    <value>Analyser les villes en cache</value>
+  </data>
+  <data name="ComfortCancel" xml:space="preserve">
+    <value>Annuler le calcul</value>
+  </data>
+  <data name="ComfortEmpty" xml:space="preserve">
+    <value>Créez ou ouvrez un profil, puis analysez les villes sélectionnées depuis le cache.</value>
+  </data>
+  <data name="ComfortCalculating" xml:space="preserve">
+    <value>Lecture des observations en cache · {0:N0}/{1:N0} villes</value>
+  </data>
+  <data name="ComfortReady" xml:space="preserve">
+    <value>{0} · {1} · {2}. Les parts utilisent des dates éligibles alignées. La couverture et les effectifs figurent dans le tableau.</value>
+  </data>
+  <data name="ComfortNoData" xml:space="preserve">
+    <value>Les villes sélectionnées n'ont aucune plage éligible. Vérifiez les années, les heures locales et les groupes de variables requis.</value>
+  </data>
+  <data name="ComfortMissingGroups" xml:space="preserve">
+    <value>Données optionnelles requises : {0}. Sélectionnez ces groupes dans Téléchargements météo optionnels si la couverture manque.</value>
+  </data>
+  <data name="ComfortProfileError" xml:space="preserve">
+    <value>Vérifiez le nom du profil, les heures locales, les noms des niveaux et les bornes des règles avant d'appliquer.</value>
+  </data>
+  <data name="ComfortProfileIO" xml:space="preserve">
+    <value>Impossible d'ouvrir ou d'enregistrer le profil de confort.</value>
+  </data>
+  <data name="ComfortRunError" xml:space="preserve">
+    <value>Impossible de calculer le confort à partir du cache.</value>
+  </data>
+  <data name="ComfortName" xml:space="preserve">
+    <value>Nom du profil</value>
+  </data>
+  <data name="ComfortHours" xml:space="preserve">
+    <value>Heures locales</value>
+  </data>
+  <data name="ComfortAllHours" xml:space="preserve">
+    <value>Toutes les heures locales</value>
+  </data>
+  <data name="ComfortStart" xml:space="preserve">
+    <value>Début (HH:mm)</value>
+  </data>
+  <data name="ComfortEnd" xml:space="preserve">
+    <value>Fin (HH:mm)</value>
+  </data>
+  <data name="ComfortMode" xml:space="preserve">
+    <value>La plage est valide lorsque</value>
+  </data>
+  <data name="ComfortAnyHour" xml:space="preserve">
+    <value>Au moins une heure correspond</value>
+  </data>
+  <data name="ComfortEveryHour" xml:space="preserve">
+    <value>Chaque heure correspond</value>
+  </data>
+  <data name="ComfortFraction" xml:space="preserve">
+    <value>Une part minimale d'heures correspond</value>
+  </data>
+  <data name="ComfortPercent" xml:space="preserve">
+    <value>Pourcentage minimal d'heures correspondantes (%)</value>
+  </data>
+  <data name="ComfortLevels" xml:space="preserve">
+    <value>Niveaux de préférence, du plus élevé au plus bas</value>
+  </data>
+  <data name="ComfortLevelName" xml:space="preserve">
+    <value>Nom du niveau</value>
+  </data>
+  <data name="ComfortLevelUp" xml:space="preserve">
+    <value>Monter</value>
+  </data>
+  <data name="ComfortLevelDown" xml:space="preserve">
+    <value>Descendre</value>
+  </data>
+  <data name="ComfortAddLevel" xml:space="preserve">
+    <value>Ajouter un niveau</value>
+  </data>
+  <data name="ComfortRemove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="ComfortRemoveRule" xml:space="preserve">
+    <value>Supprimer la règle</value>
+  </data>
+  <data name="ComfortRuleJoin" xml:space="preserve">
+    <value>Toutes les règles d'un même groupe numéroté doivent correspondre. La correspondance d'un groupe quelconque valide l'heure.</value>
+  </data>
+  <data name="ComfortGroup" xml:space="preserve">
+    <value>Groupe OU</value>
+  </data>
+  <data name="ComfortVariable" xml:space="preserve">
+    <value>Variable</value>
+  </data>
+  <data name="ComfortMinimum" xml:space="preserve">
+    <value>Minimum</value>
+  </data>
+  <data name="ComfortMaximum" xml:space="preserve">
+    <value>Maximum</value>
+  </data>
+  <data name="ComfortAddRule" xml:space="preserve">
+    <value>Ajouter une règle</value>
+  </data>
+  <data name="ComfortExample" xml:space="preserve">
+    <value>Utiliser l'exemple de température</value>
+  </data>
+  <data name="ComfortExampleName" xml:space="preserve">
+    <value>Exemple de température</value>
+  </data>
+  <data name="ComfortIdeal" xml:space="preserve">
+    <value>Idéal</value>
+  </data>
+  <data name="ComfortGood" xml:space="preserve">
+    <value>Bon</value>
+  </data>
+  <data name="ComfortModerate" xml:space="preserve">
+    <value>Modéré</value>
+  </data>
+  <data name="ComfortTolerable" xml:space="preserve">
+    <value>Tolérable</value>
+  </data>
+  <data name="ComfortLevelDefault" xml:space="preserve">
+    <value>Niveau {0}</value>
+  </data>
+  <data name="ComfortApplyProfile" xml:space="preserve">
+    <value>Appliquer le profil</value>
+  </data>
+  <data name="ComfortClose" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="ComfortBounds" xml:space="preserve">
+    <value>Laissez une borne vide pour un intervalle ouvert. Les bornes sont incluses.</value>
+  </data>
+  <data name="ComfortTemperature" xml:space="preserve">
+    <value>Température</value>
+  </data>
+  <data name="ComfortRain" xml:space="preserve">
+    <value>Pluie sur l'heure précédente</value>
+  </data>
+  <data name="ComfortHumidity" xml:space="preserve">
+    <value>Humidité relative</value>
+  </data>
+  <data name="ComfortDewPoint" xml:space="preserve">
+    <value>Point de rosée</value>
+  </data>
+  <data name="ComfortWindSpeed" xml:space="preserve">
+    <value>Vitesse du vent</value>
+  </data>
+  <data name="ComfortWindGust" xml:space="preserve">
+    <value>Rafale de vent</value>
+  </data>
+  <data name="ComfortApparentTemperature" xml:space="preserve">
+    <value>Température ressentie</value>
+  </data>
+  <data name="ComfortCloudCover" xml:space="preserve">
+    <value>Nébulosité</value>
+  </data>
+  <data name="ComfortSolarIrradiance" xml:space="preserve">
+    <value>Irradiance moyenne sur l'heure précédente</value>
+  </data>
+  <data name="ComfortSunshine" xml:space="preserve">
+    <value>Ensoleillement effectif sur l'heure précédente</value>
+  </data>
+  <data name="ComfortMonth" xml:space="preserve">
+    <value>Mensuel</value>
+  </data>
+  <data name="ComfortSeason" xml:space="preserve">
+    <value>Saisonnier</value>
+  </data>
+  <data name="ComfortWinter" xml:space="preserve">
+    <value>Hiver</value>
+  </data>
+  <data name="ComfortSpring" xml:space="preserve">
+    <value>Printemps</value>
+  </data>
+  <data name="ComfortSummer" xml:space="preserve">
+    <value>Été</value>
+  </data>
+  <data name="ComfortAutumn" xml:space="preserve">
+    <value>Automne</value>
+  </data>
+  <data name="ComfortAtLeast" xml:space="preserve">
+    <value>Ce niveau ou mieux</value>
+  </data>
+  <data name="ComfortNoMatch" xml:space="preserve">
+    <value>Sous tous les niveaux</value>
+  </data>
+  <data name="ComfortUnavailable" xml:space="preserve">
+    <value>Indisponible</value>
+  </data>
+  <data name="ComfortDate" xml:space="preserve">
+    <value>Date locale</value>
+  </data>
+  <data name="ComfortDaily" xml:space="preserve">
+    <value>Détail journalier</value>
+  </data>
+  <data name="ComfortCoverage" xml:space="preserve">
+    <value>Heures valides / attendues</value>
+  </data>
+  <data name="ComfortMatched" xml:space="preserve">
+    <value>Jours alignés</value>
+  </data>
+  <data name="ComfortPerMonth" xml:space="preserve">
+    <value>Période</value>
+  </data>
+  <data name="ComfortInterval" xml:space="preserve">
+    <value>Intervalle à 95 %</value>
+  </data>
+  <data name="ComfortCityValue" xml:space="preserve">
+    <value>{0} (%)</value>
+  </data>
+  <data name="ComfortShareDetail" xml:space="preserve">
+    <value>{0} · {1}
+{2} · {3:N0}/{4:N0} jours conformes
+{5:N0} éligibles / {6:N0} attendus · {8:N0} années appariées
+Intervalle à 95 % : {7}</value>
+  </data>
+  <data name="ComfortIntervalNoMatchedDays" xml:space="preserve">
+    <value>indisponible faute de jours appariés</value>
+  </data>
+  <data name="ComfortIntervalTooFewYears" xml:space="preserve">
+    <value>indisponible car moins de huit années ont des jours appariés</value>
+  </data>
+  <data name="ComfortIntervalConstantOutcome" xml:space="preserve">
+    <value>indisponible car toutes les années appariées ont le même taux. L'estimation historique comporte néanmoins une incertitude.</value>
+  </data>
+  <data name="ComfortIntervalNote" xml:space="preserve">
+    <value>Les intervalles nécessitent huit années appariées et une variabilité interannuelle. Un taux observé de 0 % ou 100 % reste sujet à incertitude.</value>
+  </data>
+  <data name="ComfortSeparateSnapshot" xml:space="preserve">
+    <value>Ces résultats de confort appartiennent à une comparaison distincte. Enregistrez-les avec Enregistrer les résultats.</value>
+  </data>
+  <data name="ComfortBetween" xml:space="preserve">
+    <value>{0:N1}–{1:N1} %</value>
+  </data>
+  <data name="ComfortChart" xml:space="preserve">
+    <value>Fréquence historique de confort</value>
+  </data>
+  <data name="ComfortResultStale" xml:space="preserve">
+    <value>Affichage du dernier profil et de la dernière période calculés. Relancez l'analyse pour appliquer les paramètres actuels.</value>
+  </data>
+  <data name="ComfortFileFilter" xml:space="preserve">
+    <value>Profil de confort WeatherAnalyser (*.weathercomfort)|*.weathercomfort</value>
+  </data>
+  <data name="ComfortComparison" xml:space="preserve">
+    <value>Comparaison saisonnière</value>
+  </data>
+  <data name="ComfortRankingTitle" xml:space="preserve">
+    <value>Classer les villes en cache selon le profil appliqué</value>
+  </data>
+  <data name="ComfortRankExplain" xml:space="preserve">
+    <value>Les classements partagent un même ensemble de dates avec au moins 80 % de couverture dans chaque mois calendaire. Des villes peuvent être exclues pour atteindre ce seuil. Une ville de référence éligible reste dans la cohorte. Les critères utilisent ce niveau ou mieux.</value>
+  </data>
+  <data name="ComfortRunRank" xml:space="preserve">
+    <value>Classer les villes en cache</value>
+  </data>
+  <data name="ComfortRankSettings" xml:space="preserve">
+    <value>Critères de score et filtres</value>
+  </data>
+  <data name="ComfortRankLevel" xml:space="preserve">
+    <value>Niveau de préférence</value>
+  </data>
+  <data name="ComfortRankWeight" xml:space="preserve">
+    <value>Poids</value>
+  </data>
+  <data name="ComfortRankLow" xml:space="preserve">
+    <value>Minimum d'échelle (%)</value>
+  </data>
+  <data name="ComfortRankHigh" xml:space="preserve">
+    <value>Maximum d'échelle (%)</value>
+  </data>
+  <data name="ComfortRankDirection" xml:space="preserve">
+    <value>Plus élevé est mieux</value>
+  </data>
+  <data name="ComfortRankFilter" xml:space="preserve">
+    <value>Part minimale (%)</value>
+  </data>
+  <data name="ComfortRankBadCriteria" xml:space="preserve">
+    <value>Utilisez des bornes de score valides et au moins un poids positif.</value>
+  </data>
+  <data name="ComfortRankReference" xml:space="preserve">
+    <value>Référence de similarité</value>
+  </data>
+  <data name="ComfortRankScore" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="ComfortRankPosition" xml:space="preserve">
+    <value>Rang</value>
+  </data>
+  <data name="ComfortRankSettingsChanged" xml:space="preserve">
+    <value>Résultats obsolètes. Relancez le classement pour appliquer les paramètres actuels.</value>
+  </data>
+  <data name="ComfortPareto" xml:space="preserve">
+    <value>Pareto</value>
+  </data>
+  <data name="ComfortSimilarity" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="ComfortRankStatus" xml:space="preserve">
+    <value>Statut</value>
+  </data>
+  <data name="ComfortRanked" xml:space="preserve">
+    <value>Classée</value>
+  </data>
+  <data name="ComfortInsufficientCoverage" xml:space="preserve">
+    <value>Couverture insuffisante</value>
+  </data>
+  <data name="ComfortNoCommonCoverage" xml:space="preserve">
+    <value>Exclue des dates communes</value>
+  </data>
+  <data name="ComfortFiltered" xml:space="preserve">
+    <value>Sous le filtre</value>
+  </data>
+  <data name="ComfortRankContribution" xml:space="preserve">
+    <value>Contribution</value>
+  </data>
+  <data name="ComfortRankNormalized" xml:space="preserve">
+    <value>Score normalisé</value>
+  </data>
+  <data name="ComfortRankShare" xml:space="preserve">
+    <value>Part historique (%)</value>
+  </data>
+  <data name="ComfortRankDifference" xml:space="preserve">
+    <value>Distance mensuelle</value>
+  </data>
+  <data name="ComfortYes" xml:space="preserve">
+    <value>Oui</value>
+  </data>
+  <data name="ComfortRankCityDetail" xml:space="preserve">
+    <value>Détail pour la ville sélectionnée</value>
+  </data>
+  <data name="ComfortRankReady" xml:space="preserve">
+    <value>{0} · {1} · {2:N0} sur {3:N0} villes classées.</value>
+  </data>
+  <data name="ComfortNoCities" xml:space="preserve">
+    <value>Sélectionnez au moins une ville ou ajoutez d'abord une ville au cache.</value>
+  </data>
+  <data name="ComfortRankFailed" xml:space="preserve">
+    <value>Sous le filtre · {0}</value>
+  </data>
+  <data name="ComfortNoRankResults" xml:space="preserve">
+    <value>Lancez le classement pour comparer les scores, les alternatives Pareto et la similarité.</value>
+  </data>
+  <data name="ComfortRankParetoOnly" xml:space="preserve">
+    <value>Afficher uniquement les alternatives Pareto</value>
+  </data>
+  <data name="ComfortWindowSummary" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="ComfortSeasonNote" xml:space="preserve">
+    <value>L'hiver est rattaché à l'année contenant janvier. Les hivers partiels aux extrémités de la période sont exclus.</value>
+  </data>
+  <data name="ComfortProfileRequired" xml:space="preserve">
+    <value>Créez ou ouvrez d'abord un profil.</value>
+  </data>
+  <data name="ComfortDelta" xml:space="preserve">
+    <value>Écart vs {0} : {1:+0.0;-0.0;0.0} points de pourcentage · intervalle à 95 % {2}</value>
+  </data>
+  <data name="ComfortDeltaInterval" xml:space="preserve">
+    <value>{0:+0.0;-0.0;0.0} à {1:+0.0;-0.0;0.0}</value>
+  </data>
+  <data name="ComfortSaveResults" xml:space="preserve">
+    <value>Enregistrer les résultats…</value>
+  </data>
+  <data name="ComfortOpenResults" xml:space="preserve">
+    <value>Ouvrir des résultats…</value>
+  </data>
+  <data name="ComfortResultsFile" xml:space="preserve">
+    <value>Résultats de confort WeatherAnalyser (*.comfortresults)|*.comfortresults</value>
+  </data>
+  <data name="ComfortResultsIO" xml:space="preserve">
+    <value>Impossible d'ouvrir ou d'enregistrer les résultats de confort.</value>
+  </data>
+  <data name="ExtremeCalculate" xml:space="preserve">
+    <value>Calculer depuis le cache</value>
+  </data>
+  <data name="ExtremeCancel" xml:space="preserve">
+    <value>Annuler le calcul</value>
+  </data>
+  <data name="ExtremeMetric" xml:space="preserve">
+    <value>Indice</value>
+  </data>
+  <data name="ExtremeHeatThreshold" xml:space="preserve">
+    <value>Seuil de canicule (°C)</value>
+  </data>
+  <data name="ExtremeHeatDays" xml:space="preserve">
+    <value>Durée minimale de canicule (jours)</value>
+  </data>
+  <data name="ExtremeNeedsCities" xml:space="preserve">
+    <value>Sélectionnez au moins une ville et une période historique.</value>
+  </data>
+  <data name="ExtremePending" xml:space="preserve">
+    <value>Lecture des jours locaux complets en cache…</value>
+  </data>
+  <data name="ExtremeUnavailable" xml:space="preserve">
+    <value>Aucune année complète pour cet indice. La couverture figure dans le tableau annuel.</value>
+  </data>
+  <data name="ExtremeFailed" xml:space="preserve">
+    <value>Impossible de calculer les extrêmes météorologiques depuis le cache.</value>
+  </data>
+  <data name="ExtremeStale" xml:space="preserve">
+    <value>Affichage des résultats pour les paramètres précédents. Relancez le calcul pour les mettre à jour.</value>
+  </data>
+  <data name="ExtremeInputs" xml:space="preserve">
+    <value>Saisissez un seuil de canicule fini et une durée de 2 à 366 jours.</value>
+  </data>
+  <data name="ExtremeSummary" xml:space="preserve">
+    <value>{0} · Jours locaux complets · {1}</value>
+  </data>
+  <data name="ExtremeEventNote" xml:space="preserve">
+    <value>Les canicules utilisent le maximum quotidien supérieur à {0:N1} °C pendant au moins {1:N0} jours. Les totaux annuels utilisent les séquences observées conformes.</value>
+  </data>
+  <data name="ExtremeEvents" xml:space="preserve">
+    <value>Événements observés</value>
+  </data>
+  <data name="ExtremeYear" xml:space="preserve">
+    <value>Année</value>
+  </data>
+  <data name="ExtremeStart" xml:space="preserve">
+    <value>Date de début</value>
+  </data>
+  <data name="ExtremeEnd" xml:space="preserve">
+    <value>Date de fin</value>
+  </data>
+  <data name="ExtremeDays" xml:space="preserve">
+    <value>Jours</value>
+  </data>
+  <data name="ExtremeBoundary" xml:space="preserve">
+    <value>Limite</value>
+  </data>
+  <data name="ExtremeCertain" xml:space="preserve">
+    <value>Observée</value>
+  </data>
+  <data name="ExtremeCensored" xml:space="preserve">
+    <value>La durée peut s'étendre au-delà des jours observés</value>
+  </data>
+  <data name="ExtremeDry" xml:space="preserve">
+    <value>Séquence sèche</value>
+  </data>
+  <data name="ExtremeWet" xml:space="preserve">
+    <value>Séquence humide</value>
+  </data>
+  <data name="ExtremeHeatwave" xml:space="preserve">
+    <value>Canicule</value>
+  </data>
+  <data name="ExtremeTXx" xml:space="preserve">
+    <value>Maximum quotidien le plus chaud (TXx)</value>
+  </data>
+  <data name="ExtremeTNn" xml:space="preserve">
+    <value>Minimum quotidien le plus froid (TNn)</value>
+  </data>
+  <data name="ExtremeFrostDays" xml:space="preserve">
+    <value>Jours de gel</value>
+  </data>
+  <data name="ExtremeTropicalNights" xml:space="preserve">
+    <value>Nuits tropicales</value>
+  </data>
+  <data name="ExtremeCDD" xml:space="preserve">
+    <value>Plus longue séquence sèche (CDD)</value>
+  </data>
+  <data name="ExtremeCWD" xml:space="preserve">
+    <value>Plus longue séquence humide (CWD)</value>
+  </data>
+  <data name="ExtremeRx1day" xml:space="preserve">
+    <value>Jour le plus arrosé (Rx1day)</value>
+  </data>
+  <data name="ExtremeRx5day" xml:space="preserve">
+    <value>Cinq jours les plus arrosés (Rx5day)</value>
+  </data>
+  <data name="ExtremeHeatwaveDays" xml:space="preserve">
+    <value>Jours de canicule</value>
+  </data>
+  <data name="ExtremeCoverageCell" xml:space="preserve">
+    <value>{0} · {1:N0}
+{2:N1} {3}
+{4:N0} valides / {5:N0} attendus</value>
+  </data>
+  <data name="ExtremeFit" xml:space="preserve">
+    <value>Niveaux de retour</value>
+  </data>
+  <data name="ExtremeGev" xml:space="preserve">
+    <value>GEV · maxima annuels</value>
+  </data>
+  <data name="ExtremeGpd" xml:space="preserve">
+    <value>GPD · pics au-dessus du seuil</value>
+  </data>
+  <data name="ExtremeFitMetric" xml:space="preserve">
+    <value>Variable</value>
+  </data>
+  <data name="ExtremeFitMethod" xml:space="preserve">
+    <value>Modèle</value>
+  </data>
+  <data name="ExtremeModel" xml:space="preserve">
+    <value>Ajuster le modèle</value>
+  </data>
+  <data name="ExtremeFitWorking" xml:space="preserve">
+    <value>Ajustement et vérification des niveaux de retour…</value>
+  </data>
+  <data name="ExtremeFitReport" xml:space="preserve">
+    <value>{0} · {1:N0} années complètes · {2:N0} échantillons</value>
+  </data>
+  <data name="ExtremeFitAvailable" xml:space="preserve">
+    <value>L'ajustement a réussi les contrôles d'affichage.</value>
+  </data>
+  <data name="ExtremeFitTooFewSamples" xml:space="preserve">
+    <value>Trop peu d'années complètes ou de pics confirmés pour un ajustement.</value>
+  </data>
+  <data name="ExtremeFitUnstable" xml:space="preserve">
+    <value>L'ajustement était instable ou hors de la plage de forme prise en charge.</value>
+  </data>
+  <data name="ExtremeFitPoorFit" xml:space="preserve">
+    <value>Le modèle ne concordait pas assez étroitement avec les quantiles observés.</value>
+  </data>
+  <data name="ExtremeFitInsufficientBootstrap" xml:space="preserve">
+    <value>Trop peu de rééchantillonnages bootstrap ont permis d'obtenir un niveau de retour.</value>
+  </data>
+  <data name="ExtremeFitContext" xml:space="preserve">
+    <value>Les estimations supposent un climat historique stationnaire et ne sont affichées que dans la limite testée de période de retour.</value>
+  </data>
+  <data name="ExtremeGpdIntervalNote" xml:space="preserve">
+    <value>Les intervalles GPD maintiennent fixes le seuil sélectionné et la règle d'agrégation à trois jours.</value>
+  </data>
+  <data name="ExtremeSensitivityWithinInterval" xml:space="preserve">
+    <value>À {0:N0} ans, les deux seuils alternatifs donnent des estimations comprises dans l'intervalle principal.</value>
+  </data>
+  <data name="ExtremeSensitivityOutsideInterval" xml:space="preserve">
+    <value>Sensible au seuil à {0:N0} ans. Au moins une estimation alternative sort de l'intervalle principal.</value>
+  </data>
+  <data name="ExtremeSensitivityInconclusive" xml:space="preserve">
+    <value>La sensibilité au seuil n'est pas concluante à {0:N0} ans car une estimation alternative est indisponible.</value>
+  </data>
+  <data name="ExtremeSensitivityHorizon" xml:space="preserve">
+    <value>Niveau à {0:N0} ans</value>
+  </data>
+  <data name="ExtremeFitDiagnostics" xml:space="preserve">
+    <value>Diagnostics d'ajustement</value>
+  </data>
+  <data name="ExtremeFitStatistics" xml:space="preserve">
+    <value>Forme {0} · accord sur les quantiles {1}</value>
+  </data>
+  <data name="ExtremeFitThresholds" xml:space="preserve">
+    <value>Sensibilité au seuil GPD</value>
+  </data>
+  <data name="ExtremeFitPeriod" xml:space="preserve">
+    <value>Période de retour (ans)</value>
+  </data>
+  <data name="ExtremeFitEmpirical" xml:space="preserve">
+    <value>Empirique</value>
+  </data>
+  <data name="ExtremeFitEstimate" xml:space="preserve">
+    <value>Niveau ajusté</value>
+  </data>
+  <data name="ExtremeFitLower" xml:space="preserve">
+    <value>Borne inf. 95 %</value>
+  </data>
+  <data name="ExtremeFitUpper" xml:space="preserve">
+    <value>Borne sup. 95 %</value>
+  </data>
+  <data name="ExtremeFitPercentile" xml:space="preserve">
+    <value>Centile</value>
+  </data>
+  <data name="ExtremeFitCutoff" xml:space="preserve">
+    <value>Seuil</value>
+  </data>
+  <data name="ExtremeFitClusters" xml:space="preserve">
+    <value>Agrégats</value>
+  </data>
+  <data name="ExtremeFitShape" xml:space="preserve">
+    <value>Forme</value>
+  </data>
+  <data name="ExtremeFitScale" xml:space="preserve">
+    <value>Échelle</value>
+  </data>
+  <data name="ExtremeFitModelled" xml:space="preserve">
+    <value>Quantile ajusté</value>
+  </data>
+  <data name="ExtremeFitObserved" xml:space="preserve">
+    <value>Quantile observé</value>
+  </data>
+  <data name="TravelOpenProfile" xml:space="preserve">
+    <value>Ouvrir un profil de confort…</value>
+  </data>
+  <data name="TravelUseProfile" xml:space="preserve">
+    <value>Utiliser le profil de l'onglet Confort</value>
+  </data>
+  <data name="TravelProfile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="TravelNoProfile" xml:space="preserve">
+    <value>Ouvrez un profil de confort enregistré ou utilisez celui de l'onglet Confort.</value>
+  </data>
+  <data name="TravelProfileName" xml:space="preserve">
+    <value>Profil · {0}</value>
+  </data>
+  <data name="TravelStartFrom" xml:space="preserve">
+    <value>Premier départ (MM-dd)</value>
+  </data>
+  <data name="TravelStartTo" xml:space="preserve">
+    <value>Dernier départ (MM-dd)</value>
+  </data>
+  <data name="TravelLength" xml:space="preserve">
+    <value>Jours de voyage</value>
+  </data>
+  <data name="TravelComfortDays" xml:space="preserve">
+    <value>Jours de confort minimum</value>
+  </data>
+  <data name="TravelLevel" xml:space="preserve">
+    <value>Niveau de confort minimum</value>
+  </data>
+  <data name="TravelRainLimit" xml:space="preserve">
+    <value>Limiter les jours de forte pluie</value>
+  </data>
+  <data name="TravelRainThreshold" xml:space="preserve">
+    <value>Forte pluie (mm/jour)</value>
+  </data>
+  <data name="TravelRainDays" xml:space="preserve">
+    <value>Jours de pluie maximum</value>
+  </data>
+  <data name="TravelHeatLimit" xml:space="preserve">
+    <value>Limiter les jours chauds</value>
+  </data>
+  <data name="TravelHeatThreshold" xml:space="preserve">
+    <value>Jour chaud (°C max)</value>
+  </data>
+  <data name="TravelHeatDays" xml:space="preserve">
+    <value>Jours chauds maximum</value>
+  </data>
+  <data name="TravelRun" xml:space="preserve">
+    <value>Trouver des fenêtres historiques</value>
+  </data>
+  <data name="TravelPending" xml:space="preserve">
+    <value>Évaluation des séjours historiques complets…</value>
+  </data>
+  <data name="TravelInputs" xml:space="preserve">
+    <value>Saisissez des dates, seuils et nombres de jours valides. Le séjour ne peut pas dépasser la période historique sélectionnée.</value>
+  </data>
+  <data name="TravelFailed" xml:space="preserve">
+    <value>Impossible de comparer les séjours depuis le cache.</value>
+  </data>
+  <data name="TravelReport" xml:space="preserve">
+    <value>{0} · séjours de {1:N0} jours · {2}</value>
+  </data>
+  <data name="TravelChronology" xml:space="preserve">
+    <value>Dates de départ voisines</value>
+  </data>
+  <data name="TravelRanked" xml:space="preserve">
+    <value>Départs classés</value>
+  </data>
+  <data name="TravelLeapOnly" xml:space="preserve">
+    <value>Départs le 29 février uniquement</value>
+  </data>
+  <data name="TravelRegular" xml:space="preserve">
+    <value>Départs réguliers</value>
+  </data>
+  <data name="TravelEmpty" xml:space="preserve">
+    <value>Aucune date de départ ne dispose d'assez d'années communes. Vérifiez la couverture du cache, la durée du séjour ou les villes sélectionnées.</value>
+  </data>
+  <data name="TravelFrequency" xml:space="preserve">
+    <value>Succès (%)</value>
+  </data>
+  <data name="TravelEligible" xml:space="preserve">
+    <value>Années éligibles</value>
+  </data>
+  <data name="TravelMatched" xml:space="preserve">
+    <value>Années communes</value>
+  </data>
+  <data name="TravelSuccesses" xml:space="preserve">
+    <value>Années réussies</value>
+  </data>
+  <data name="TravelMatchedSuccesses" xml:space="preserve">
+    <value>Succès / communes</value>
+  </data>
+  <data name="TravelInterval" xml:space="preserve">
+    <value>Intervalle à 95 %</value>
+  </data>
+  <data name="ExtremeHeader" xml:space="preserve">
+    <value>Extrêmes · {0} · Jours locaux complets</value>
+  </data>
+  <data name="TravelHeader" xml:space="preserve">
+    <value>Voyages · {0} · séjours de {1:N0} jours</value>
+  </data>
+  <data name="TravelStart" xml:space="preserve">
+    <value>Date de départ</value>
+  </data>
+  <data name="TravelCountNote" xml:space="preserve">
+    <value>Les villes partagent des années pour chaque date de départ. Les classements entre dates peuvent utiliser des années différentes. Chaque date classée requiert au moins trois ans et 80 % de couverture. Le 29 février n'utilise que les années bissextiles. Les intervalles nécessitent huit années communes avec des succès et des échecs.</value>
+  </data>
+  <data name="ExtremeEventType" xml:space="preserve">
+    <value>Événement</value>
+  </data>
+  <data name="TravelPoint" xml:space="preserve">
+    <value>{0} · {1}
+{2:N0} succès sur {3:N0} années communes · {4:N0} éligibles</value>
+  </data>
+  <data name="TravelStale" xml:space="preserve">
+    <value>Affichage de la recherche précédente. Relancez la recherche des fenêtres historiques pour appliquer les paramètres actuels.</value>
+  </data>
+  <data name="CityResultsAccessible" xml:space="preserve">
+    <value>Résultats de villes récents, en cache et en ligne</value>
+  </data>
+  <data name="SelectedCitiesAccessible" xml:space="preserve">
+    <value>Villes sélectionnées</value>
+  </data>
+  <data name="PrecipChartNote" xml:space="preserve">
+    <value>Moyenne et 10e–90e centiles des totaux mensuels complets. Cliquez sur un mois pour plus de détails.</value>
+  </data>
+  <data name="PositiveRainSnowNote" xml:space="preserve">
+    <value>Dispersion des totaux mensuels positifs, avec la part de mois complets à zéro.</value>
+  </data>
+  <data name="WeatherTypesNote" xml:space="preserve">
+    <value>Part des codes météo horaires valides sur toutes les heures locales. Ciel dégagé inclut la nuit. Les conditions ERA5 sont issues de la réanalyse.</value>
+  </data>
+  <data name="DaysAboveByMonthNote" xml:space="preserve">
+    <value>Les marqueurs indiquent la moyenne sur les années complètes ; les moustaches indiquent le minimum et le maximum. Cliquez sur un mois pour mettre à jour les histogrammes.</value>
+  </data>
+  <data name="HoverCellMinMaxNote" xml:space="preserve">
+    <value>Survolez une cellule pour voir l'étendue min–max et les années complètes utilisées.</value>
+  </data>
+  <data name="ProbNormalNote" xml:space="preserve">
+    <value>Estimé à partir de la moyenne, de l'écart-type et de la corrélation intra-période de chaque décade.</value>
+  </data>
+  <data name="EmpiricalNote" xml:space="preserve">
+    <value>Fréquence historique (trait plein) et estimation normale (pointillés). Les moustaches indiquent les intervalles bootstrap à 95 %.</value>
+  </data>
+  <data name="BacktestNote" xml:space="preserve">
+    <value>Chaque candidat est comparé au modèle normal sur les mêmes issues hors échantillon. Plus le score est bas, meilleur il est. Sélectionnez une ligne pour inspecter la calibration.</value>
+  </data>
+  <data name="CrossCorrNote" xml:space="preserve">
+    <value>Un décalage positif (+j) signifie que la ville de référence précède de j jours. Les moustaches indiquent les intervalles de confiance à 95 % par bootstrap sur blocs annuels.</value>
+  </data>
+  <data name="BoxPlotNote" xml:space="preserve">
+    <value>La boîte montre la moitié centrale (IQR), la ligne centrale la médiane et les moustaches les 10e–90e centiles.</value>
+  </data>
+  <data name="RankMapNote" xml:space="preserve">
+    <value>Comparez les villes en cache pour le mois calendaire, la période et la plage horaire locale choisis. Cliquez sur une ligne du tableau ou un point de la carte pour inspecter.</value>
+  </data>
+  <data name="MapSelectHint" xml:space="preserve">
+    <value>Sélectionnez une ville dans le tableau ou sur la carte pour inspecter sa provenance.</value>
+  </data>
+  <data name="LocalCityCacheNote" xml:space="preserve">
+    <value>Les villes précédemment téléchargées peuvent être sélectionnées ici hors ligne. Les plus anciennes inutilisées sont supprimées en premier lorsque la limite est atteinte.</value>
+  </data>
+  <data name="ObservationCoverageNote" xml:space="preserve">
+    <value>La température utilise la plage horaire locale sélectionnée. Les autres variables utilisent toutes les heures locales.</value>
+  </data>
+  <data name="HelpScaleCelsiusTitle" xml:space="preserve">
+    <value>Échelle de couleur fixe en Celsius</value>
+  </data>
+  <data name="HelpScaleCelsiusBody" xml:space="preserve">
+    <value>Les températures absolues de tous les tableaux partagent un gradient constant du violet (-20 °C) au rouge foncé (42 °C) en passant par le bleu, le vert, le jaune et l'orange, afin que les valeurs restent directement comparables.</value>
+  </data>
+  <data name="HelpScaleDeltaTitle" xml:space="preserve">
+    <value>Échelle divergente des écarts (Δ)</value>
+  </data>
+  <data name="HelpScaleDeltaBody" xml:space="preserve">
+    <value>Les écarts signés par rapport à votre ville de référence utilisent une échelle symétrique centrée sur zéro neutre : le bleu indique plus frais et l'ambre plus chaud.</value>
+  </data>
+  <data name="HelpScaleCorrTitle" xml:space="preserve">
+    <value>Échelle de corrélation (r)</value>
+  </data>
+  <data name="HelpScaleCorrBody" xml:space="preserve">
+    <value>Les corrélations d'anomalies de température entre villes vont de -1,0 (anomalies opposées, bleu) à +1,0 (variations conjointes, ambre) en passant par 0,0 (neutre).</value>
+  </data>
+  <data name="HelpClimateTempBody" xml:space="preserve">
+    <value>Visualisez les courbes par décades pour les températures min., moy. et max. quotidiennes. Faites glisser sur un graphique pour zoomer les trois, cliquez sur un mois pour inspecter son tableau statistique et comparez les écarts semestriels par rapport à la référence.</value>
+  </data>
+  <data name="HelpClimatePrecipBody" xml:space="preserve">
+    <value>Inspectez les cumuls mensuels de pluie, neige et précipitations totales, la dispersion des mois positifs et la répartition horaire des types de temps WMO sur toutes les heures locales.</value>
+  </data>
+  <data name="HelpClimateOptionalBody" xml:space="preserve">
+    <value>Activez Humidité &amp; vent ou Soleil &amp; nuages dans Paramètres pour télécharger des variables ERA5 supplémentaires. Une fois téléchargées, elles apparaissent comme sous-vues dans Précipitations &amp; Ciel.</value>
+  </data>
+  <data name="HelpRiskThresholdsBody" xml:space="preserve">
+    <value>Comptez combien de jours par mois calendaire passent sous ou au-dessus d'un seuil en °C choisi, avec moustaches min–max annuelles, histogrammes groupés et matrice 12 mois × ville.</value>
+  </data>
+  <data name="HelpRiskProbBody" xml:space="preserve">
+    <value>Estimez les probabilités de seuil pour un jour, au moins un jour et chaque jour jusqu'à cinq seuils via un modèle normal moyenne/écart-type avec corrélation intra-période. Comparez aux fréquences empiriques et au rétrotest hors échantillon.</value>
+  </data>
+  <data name="HelpRiskExtremesBody" xml:space="preserve">
+    <value>Suivez les extrêmes annuels (TXx, TNn, Jours de gel, Nuits tropicales, Rx1day, Rx5day, CDD, CWD, Jours de canicule) et ajustez des niveaux de retour GEV/GPD avec diagnostics.</value>
+  </data>
+  <data name="HelpStatsCorrBody" xml:space="preserve">
+    <value>Mesurez la covariation des anomalies quotidiennes de température entre villes sur des décalages de ±7 jours (détectant les retards synoptiques à travers l'Europe ou entre régions éloignées), avec intervalles de confiance à 95 % par bootstrap sur blocs annuels et nuage de points interactif par décalage.</value>
+  </data>
+  <data name="HelpStatsDistBody" xml:space="preserve">
+    <value>Comparez la dispersion mensuelle des températures avec des boîtes à moustaches, des histogrammes (cliquez sur une pastille de ville pour superposer sa courbe normale ajustée), des graphiques Q–Q normaux, l'asymétrie et la corrélation Q–Q.</value>
+  </data>
+  <data name="HelpStatsTrendsBody" xml:space="preserve">
+    <value>Calculez les pentes multidécennales de réchauffement/refroidissement (OLS, Theil-Sen, τ de Mann-Kendall), les moyennes mobiles et une matrice d'anomalies année × ville par rapport à une période de référence.</value>
+  </data>
+  <data name="HelpExploreRankBody" xml:space="preserve">
+    <value>Classez hors ligne toutes les villes en cache pour n'importe quel mois et visualisez-les sur une carte climatique mondiale ou régionale interactive, ou lancez des classements de confort multicritères Pareto.</value>
+  </data>
+  <data name="HelpTravelComfortBody" xml:space="preserve">
+    <value>Définissez des profils de confort multivariables personnalisés (température, pluie, vent, humidité, ensoleillement), comparez les villes par mois ou saison et trouvez les meilleures fenêtres de départ historiques dans le Planificateur de voyage.</value>
+  </data>
+  <data name="HelpDataCacheBody" xml:space="preserve">
+    <value>Inspectez le stockage des villes en cache, gérez la limite de 1–100 villes, vérifiez les coordonnées de grille ERA5 et la couverture horaire des observations, et consultez les limites de quota de l'archive Open-Meteo.</value>
+  </data>
+  <data name="HelpGlossEra5Title" xml:space="preserve">
+    <value>Réanalyse ERA5</value>
+  </data>
+  <data name="HelpGlossEra5Body" xml:space="preserve">
+    <value>Météo historique sur grille reconstruite en combinant observations et modèle météorologique (grille ~0,25°). Ce n'est ni une station météo isolée ni une prévision future.</value>
+  </data>
+  <data name="HelpGlossWindowTitle" xml:space="preserve">
+    <value>Plage horaire locale</value>
+  </data>
+  <data name="HelpGlossWindowBody" xml:space="preserve">
+    <value>Les relevés horaires sont convertis vers l'heure locale historique de chaque ville (changements d'heure inclus via Windows ICU). L'heure de début est incluse et celle de fin exclue ; les plages nocturnes restent rattachées à leur date de début.</value>
+  </data>
+  <data name="HelpGlossSegmentsTitle" xml:space="preserve">
+    <value>Décades calendaires (10 jours)</value>
+  </data>
+  <data name="HelpGlossSegmentsBody" xml:space="preserve">
+    <value>Chaque mois est découpé en jours 1–10, 11–20 et 21–fin (36 périodes par an) pour révéler les transitions rapides de printemps/automne tout en lissant le bruit journalier.</value>
+  </data>
+  <data name="HelpGlossAnomLagTitle" xml:space="preserve">
+    <value>Anomalies désaisonnalisées &amp; décalage (±7 j)</value>
+  </data>
+  <data name="HelpGlossAnomLagBody" xml:space="preserve">
+    <value>Soustraire la climatologie saisonnière de chaque ville supprime la co-variation triviale été/hiver afin que la corrélation reflète les véritables systèmes météo. Un décalage positif (+j) signifie que la ville de référence précède de j jours.</value>
+  </data>
+  <data name="HelpGlossTrendTitle" xml:space="preserve">
+    <value>OLS, Theil-Sen &amp; τ de Mann-Kendall</value>
+  </data>
+  <data name="HelpGlossTrendBody" xml:space="preserve">
+    <value>OLS est la pente par moindres carrés ordinaires (°C/décennie) ; Theil-Sen est une pente médiane par paires robuste aux valeurs aberrantes ; le τ de Mann-Kendall mesure la direction d'une tendance monotone.</value>
+  </data>
+  <data name="HelpGlossParetoTitle" xml:space="preserve">
+    <value>Frontière de Pareto (Classement confort)</value>
+  </data>
+  <data name="HelpGlossParetoBody" xml:space="preserve">
+    <value>Une ville est Pareto-optimale lorsqu'aucune autre ville n'obtient un score strictement meilleur sur un critère de confort sans être moins bonne sur un autre.</value>
+  </data>
+  <data name="HelpGuideEveningTitle" xml:space="preserve">
+    <value>Guide : Comparer les températures en soirée (17:00–19:00)</value>
+  </data>
+  <data name="HelpGuideEveningBody" xml:space="preserve">
+    <value>1) Ajoutez 2–4 villes dans le panneau latéral gauche. 2) Ouvrez Paramètres, vérifiez l'heure locale 17:00–19:00 et cliquez sur Analyser les villes. 3) Ouvrez Température pour comparer les courbes à 10 jours et les tableaux d'écart Δ semestriels.</value>
+  </data>
+  <data name="HelpGuideTravelTitle" xml:space="preserve">
+    <value>Guide : Planifier la meilleure semaine de voyage</value>
+  </data>
+  <data name="HelpGuideTravelBody" xml:space="preserve">
+    <value>1) Ouvrez Voyages &amp; Confort → Profil de confort et créez/ouvrez un profil (ex. Idéal 18–26 °C, faible pluie). 2) Passez au Planificateur de voyage, cliquez sur Utiliser le profil de l'onglet Confort, définissez la durée (ex. 7 jours) et cliquez sur Trouver des fenêtres historiques.</value>
+  </data>
+  <data name="HelpGuideDelayTitle" xml:space="preserve">
+    <value>Guide : Détecter le délai de propagation des systèmes météo</value>
+  </data>
+  <data name="HelpGuideDelayBody" xml:space="preserve">
+    <value>1) Analysez une chaîne ouest-est de villes (ex. Londres, Cologne, Varsovie). 2) Ouvrez Statistiques → Corrélation &amp; Décalage avec Londres comme Référence. 3) Inspectez le décalage pic (+1j ou +2j) et faites glisser le curseur de décalage du nuage de points.</value>
+  </data>
+  <data name="PreferencesSaveFailed" xml:space="preserve">
+    <value>Impossible d'enregistrer les préférences. {0}</value>
+  </data>
+  <data name="SearchEnterTwoChars" xml:space="preserve">
+    <value>Saisissez au moins deux caractères pour rechercher en ligne.</value>
+  </data>
+  <data name="SearchInvalidCountryCode" xml:space="preserve">
+    <value>Saisissez un code pays à deux lettres, tel que FR.</value>
+  </data>
+  <data name="SearchSearching" xml:space="preserve">
+    <value>Recherche sur Open-Meteo…</value>
+  </data>
+  <data name="SearchSelectCity" xml:space="preserve">
+    <value>Sélectionnez une ville à ajouter.</value>
+  </data>
+  <data name="SearchNoNewCities" xml:space="preserve">
+    <value>Aucune nouvelle ville trouvée. Les résultats enregistrés restent disponibles.</value>
+  </data>
+  <data name="SearchUnavailable" xml:space="preserve">
+    <value>Recherche en ligne indisponible. Réessayez.</value>
+  </data>
+  <data name="QuotaLimitsLine" xml:space="preserve">
+    <value>Limites gratuites publiées · {0:N0}/min · {1:N0}/heure · {2:N0}/jour · {3:N0}/mois</value>
+  </data>
+  <data name="QuotaObservedLine" xml:space="preserve">
+    <value>{0}
+Dernier relevé de l'archive · {1:#,0.#}/{2:#,0.#} appels restants sur la fenêtre de {3:0} s · réinitialisation dans {4:0} s</value>
+  </data>
+  <data name="QuotaNoReading" xml:space="preserve">
+    <value>{0} · aucune mesure d'utilisation actuelle</value>
+  </data>
+  <data name="Weather_Clear" xml:space="preserve">
+    <value>Ciel dégagé</value>
+  </data>
+  <data name="Weather_PartlyCloudy" xml:space="preserve">
+    <value>Partiellement nuageux</value>
+  </data>
+  <data name="Weather_Overcast" xml:space="preserve">
+    <value>Couvert</value>
+  </data>
+  <data name="Weather_Fog" xml:space="preserve">
+    <value>Brouillard</value>
+  </data>
+  <data name="Weather_Rain" xml:space="preserve">
+    <value>Pluie</value>
+  </data>
+  <data name="Weather_FreezingPrecipitation" xml:space="preserve">
+    <value>Précipitations verglaçantes</value>
+  </data>
+  <data name="Weather_Snow" xml:space="preserve">
+    <value>Neige</value>
+  </data>
+  <data name="Weather_Thunderstorm" xml:space="preserve">
+    <value>Orage</value>
+  </data>
+  <data name="Weather_Other" xml:space="preserve">
+    <value>Autre</value>
+  </data>
+  <data name="YearRangeSingle" xml:space="preserve">
+    <value>{0} (1 an)</value>
+  </data>
+  <data name="YearRangeMulti" xml:space="preserve">
+    <value>{0}–{1} ({2} ans)</value>
+  </data>
+  <data name="WindowAllDay" xml:space="preserve">
+    <value>Toutes les heures locales</value>
+  </data>
+  <data name="WindowLocal" xml:space="preserve">
+    <value>{0:HH\:mm}–{1:HH\:mm} locale</value>
+  </data>
+  <data name="WindowOvernight" xml:space="preserve">
+    <value>{0:HH\:mm}–{1:HH\:mm} locale (nuit)</value>
+  </data>
+  <data name="StatusSelectCityFirst" xml:space="preserve">
+    <value>Sélectionnez d'abord une ville.</value>
+  </data>
+  <data name="StatusCityAlreadySelected" xml:space="preserve">
+    <value>{0} est déjà sélectionnée.</value>
+  </data>
+  <data name="StatusCityLimitFour" xml:space="preserve">
+    <value>Retirez une ville avant d'en ajouter une autre. La limite de comparaison est de quatre.</value>
+  </data>
+  <data name="SelectedCitiesCount" xml:space="preserve">
+    <value>Villes sélectionnées · {0} sur {1}</value>
+  </data>
+  <data name="CoverageClickAnalyse" xml:space="preserve">
+    <value>Sélectionnez Analyser les villes pour charger cette comparaison.</value>
+  </data>
+  <data name="CoverageAddCity" xml:space="preserve">
+    <value>Ajoutez une ville pour analyser sa météo historique.</value>
+  </data>
+  <data name="DataAndCacheCount" xml:space="preserve">
+    <value>Données &amp; cache ({0})</value>
+  </data>
+  <data name="CacheSlotsUsed" xml:space="preserve">
+    <value>{0} sur {1} emplacements utilisés · {2:F1} MiB</value>
+  </data>
+  <data name="CacheReadError" xml:space="preserve">
+    <value>Impossible de lire le cache des villes. Réessayez.</value>
+  </data>
+  <data name="ColMean" xml:space="preserve">
+    <value>Moyenne</value>
+  </data>
+  <data name="ColSd" xml:space="preserve">
+    <value>Écart-type</value>
+  </data>
+  <data name="ColMedian" xml:space="preserve">
+    <value>Médiane</value>
+  </data>
+  <data name="ColP10" xml:space="preserve">
+    <value>P10</value>
+  </data>
+  <data name="ColP90" xml:space="preserve">
+    <value>P90</value>
+  </data>
+  <data name="ColDeltaMatched" xml:space="preserve">
+    <value>Δ (n appariés)</value>
+  </data>
+  <data name="ColMeanC" xml:space="preserve">
+    <value>Moyenne °C</value>
+  </data>
+  <data name="ColSdC" xml:space="preserve">
+    <value>Écart-type °C</value>
+  </data>
+  <data name="ColP10C" xml:space="preserve">
+    <value>P10 °C</value>
+  </data>
+  <data name="ColMedianC" xml:space="preserve">
+    <value>Médiane °C</value>
+  </data>
+  <data name="ColP90C" xml:space="preserve">
+    <value>P90 °C</value>
+  </data>
+  <data name="ColSkew" xml:space="preserve">
+    <value>Asymétrie</value>
+  </data>
+  <data name="ColQqR" xml:space="preserve">
+    <value>Q–Q r</value>
+  </data>
+  <data name="ColShape" xml:space="preserve">
+    <value>Forme</value>
+  </data>
+  <data name="ColZeroTotals" xml:space="preserve">
+    <value>Totaux nuls</value>
+  </data>
+  <data name="ColPositiveN" xml:space="preserve">
+    <value>n positifs</value>
+  </data>
+  <data name="ColPositiveMedian" xml:space="preserve">
+    <value>Médiane positive</value>
+  </data>
+  <data name="ColPositiveP10" xml:space="preserve">
+    <value>P10 positif</value>
+  </data>
+  <data name="ColPositiveP90" xml:space="preserve">
+    <value>P90 positif</value>
+  </data>
+  <data name="ColBelow" xml:space="preserve">
+    <value>Sous</value>
+  </data>
+  <data name="ColAbove" xml:space="preserve">
+    <value>Au-dessus</value>
+  </data>
+  <data name="ColSingleDay" xml:space="preserve">
+    <value>Un jour</value>
+  </data>
+  <data name="ColAtLeastOne" xml:space="preserve">
+    <value>Au moins un</value>
+  </data>
+  <data name="ColEveryDay" xml:space="preserve">
+    <value>Chaque jour</value>
+  </data>
+  <data name="ColWeatherType" xml:space="preserve">
+    <value>Type de temps</value>
+  </data>
+  <data name="ColCalendarMonth" xml:space="preserve">
+    <value>Mois calendaire</value>
+  </data>
+  <data name="LegendCityTooltip" xml:space="preserve">
+    <value>{0}
+Cliquez pour mettre en avant ou restaurer toutes les villes</value>
+  </data>
+  <data name="GridDetailsEmpty" xml:space="preserve">
+    <value>Chargez une ville pour voir sa position de grille signalée par l'archive.</value>
+  </data>
+  <data name="TemperatureNoteText" xml:space="preserve">
+    <value>Relevés horaires en {0}. Chaque mois comporte trois points pour les jours 1–10, 11–20 et 21–fin. Les moustaches indiquent les 10e–90e centiles. Faites glisser sur un graphique pour zoomer.</value>
+  </data>
+  <data name="TempTableTitleFormat" xml:space="preserve">
+    <value>Statistiques de température · {0} · °C</value>
+  </data>
+  <data name="PrecipTableTitleFormat" xml:space="preserve">
+    <value>Statistiques de précipitations · {0}</value>
+  </data>
+  <data name="ConditionsTitleFormat" xml:space="preserve">
+    <value>Types de temps · {0}</value>
+  </data>
+  <data name="SeasonalTooltipStats" xml:space="preserve">
+    <value>Moy. {0} {1} · ÉT {2} · P10–P90 {3} à {4} · {5} {6}</value>
+  </data>
+  <data name="ConditionPointTooltip" xml:space="preserve">
+    <value>{0} · {1} · {2} · {3:N0} heures</value>
+  </data>
+  <data name="ConditionCellTooltip" xml:space="preserve">
+    <value>{0} · {1}
+{2} ({3:N0} heures)</value>
+  </data>
+  <data name="ConditionCellDelta" xml:space="preserve">
+    <value>Δ vs référence : {0} pp</value>
+  </data>
+  <data name="ConditionsValidHours" xml:space="preserve">
+    <value>{0} · {1:N0}/{2:N0} heures valides</value>
+  </data>
+  <data name="MeanDiffEmpty" xml:space="preserve">
+    <value>Analysez des villes et sélectionnez une référence pour comparer leurs températures moyennes.</value>
+  </data>
+  <data name="CityBaselineSuffix" xml:space="preserve">
+    <value>{0} (référence)</value>
+  </data>
+  <data name="MeanDiffBaselineNote" xml:space="preserve">
+    <value>Référence · {0}. Les valeurs correspondent à la moyenne de la ville moins celle de la référence, en °C.</value>
+  </data>
+  <data name="DayUnitShort" xml:space="preserve">
+    <value>j</value>
+  </data>
+  <data name="CorrLagValue" xml:space="preserve">
+    <value>Décalage : {0}</value>
+  </data>
+  <data name="CorrNeedTwoCities" xml:space="preserve">
+    <value>Analysez au moins deux villes pour explorer les corrélations d'anomalies de température et les décalages synoptiques.</value>
+  </data>
+  <data name="CorrCalculating" xml:space="preserve">
+    <value>Calcul des corrélations et intervalles ({0})…</value>
+  </data>
+  <data name="CorrScopeFullYearDesc" xml:space="preserve">
+    <value>Année complète (anomalies quotidiennes désaisonnalisées)</value>
+  </data>
+  <data name="CorrSummaryLine" xml:space="preserve">
+    <value>{0} · {1} · {2} · {3} · ±{4} jours</value>
+  </data>
+  <data name="CorrLagPointTooltip" xml:space="preserve">
+    <value>{0} → {1} · décalage {2}
+{3} = {4} (n = {5:N0})</value>
+  </data>
+  <data name="CorrCi95" xml:space="preserve">
+    <value>IC à 95 % : {0:+0.00;-0.00;0.00} à {1:+0.00;-0.00;0.00}</value>
+  </data>
+  <data name="CorrLagAxisTitle" xml:space="preserve">
+    <value>Décalage en jours (+ signifie que {0} précède)</value>
+  </data>
+  <data name="CorrPeakMatchedNote" xml:space="preserve">
+    <value>Pic à {0} ({1:N0} jours appariés)</value>
+  </data>
+  <data name="CorrSameDayPeakWith" xml:space="preserve">
+    <value>Pic le même jour avec {0}</value>
+  </data>
+  <data name="CorrLeads" xml:space="preserve">
+    <value>{0} précède {1}</value>
+  </data>
+  <data name="CorrAcrossPairs" xml:space="preserve">
+    <value>Sur {0} paires de villes (≥ {1:N0} jours)</value>
+  </data>
+  <data name="CorrInsufficientDays" xml:space="preserve">
+    <value>Jours appariés insuffisants</value>
+  </data>
+  <data name="CorrNeed30Days" xml:space="preserve">
+    <value>Au moins 30 jours alignés requis</value>
+  </data>
+  <data name="CorrMatrixSelf" xml:space="preserve">
+    <value>{0} (soi-même)</value>
+  </data>
+  <data name="CorrMatrixTooltip" xml:space="preserve">
+    <value>{0} → {1}
+Décalage {2} : {3} = {4} ({5:N0} jours appariés)</value>
+  </data>
+  <data name="CorrScatterInsufficient" xml:space="preserve">
+    <value>Pas assez de jours alignés pour ce décalage.</value>
+  </data>
+  <data name="CorrScatterXAxis" xml:space="preserve">
+    <value>Anomalie de {0} (°C)</value>
+  </data>
+  <data name="CorrScatterStats" xml:space="preserve">
+    <value>{0} vs {1} ({2}) · {3} · {4:N0} jours</value>
+  </data>
+  <data name="DistTitleFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="AllCities" xml:space="preserve">
+    <value>Toutes les villes</value>
+  </data>
+  <data name="DistBoxTooltip" xml:space="preserve">
+    <value>{0} · médiane {1} °C · IQR {2} °C · {3} jours</value>
+  </data>
+  <data name="DistHistTooltip" xml:space="preserve">
+    <value>{0} · {1} à {2} °C · {3} ({4} jours)</value>
+  </data>
+  <data name="DistHistCityTitle" xml:space="preserve">
+    <value>Histogramme &amp; courbe normale ajustée · {0}</value>
+  </data>
+  <data name="DistHistAllTitle" xml:space="preserve">
+    <value>Histogramme · % de jours par classe (sélectionnez une ville pour superposer la courbe normale)</value>
+  </data>
+  <data name="ObservedTempAxis" xml:space="preserve">
+    <value>Température observée (°C)</value>
+  </data>
+  <data name="TheoreticalNormalAxis" xml:space="preserve">
+    <value>Quantile normal théorique</value>
+  </data>
+  <data name="ShapeTooFewDays" xml:space="preserve">
+    <value>Trop peu de jours</value>
+  </data>
+  <data name="ShapeConstant" xml:space="preserve">
+    <value>Constante</value>
+  </data>
+  <data name="ShapeNormal" xml:space="preserve">
+    <value>Proche de la normale</value>
+  </data>
+  <data name="ShapeWarmSkewed" xml:space="preserve">
+    <value>Asymétrique vers le chaud</value>
+  </data>
+  <data name="ShapeColdSkewed" xml:space="preserve">
+    <value>Asymétrique vers le froid</value>
+  </data>
+  <data name="ShapeNonNormal" xml:space="preserve">
+    <value>Queues non normales</value>
+  </data>
+  <data name="SeasonAnnual" xml:space="preserve">
+    <value>Annuelle</value>
+  </data>
+  <data name="SeasonWinter" xml:space="preserve">
+    <value>Hiver (déc.–févr.)</value>
+  </data>
+  <data name="SeasonSpring" xml:space="preserve">
+    <value>Printemps (mars–mai)</value>
+  </data>
+  <data name="SeasonSummer" xml:space="preserve">
+    <value>Été (juin–août)</value>
+  </data>
+  <data name="SeasonAutumn" xml:space="preserve">
+    <value>Automne (sept.–nov.)</value>
+  </data>
+  <data name="ProbErrInvalidTemp" xml:space="preserve">
+    <value>Saisissez une température en °C ou laissez le champ vide.</value>
+  </data>
+  <data name="ProbErrDuplicate" xml:space="preserve">
+    <value>Saisissez une valeur différente pour chaque seuil.</value>
+  </data>
+  <data name="ProbErrAtLeastOne" xml:space="preserve">
+    <value>Saisissez au moins un seuil.</value>
+  </data>
+  <data name="ProbContextEmpty" xml:space="preserve">
+    <value>Analysez des villes ou ouvrez une analyse enregistrée pour afficher les probabilités de seuil.</value>
+  </data>
+  <data name="ThresholdErrInvalid" xml:space="preserve">
+    <value>Saisissez une température en °C, comme 20 ou -5.</value>
+  </data>
+  <data name="ThresholdDescFormat" xml:space="preserve">
+    <value>Les décomptes utilisent {0}. Les jours égaux au seuil apparaissent séparément. Les histogrammes regroupent toutes les années avec les mêmes classes de température et la même échelle de jours.</value>
+  </data>
+  <data name="TrendEmptyStatus" xml:space="preserve">
+    <value>Analysez des villes ou ouvrez une analyse enregistrée pour afficher les tendances.</value>
+  </data>
+  <data name="TrendCalculating" xml:space="preserve">
+    <value>Calcul des tendances…</value>
+  </data>
+  <data name="TrendStatusLine" xml:space="preserve">
+    <value>{0} · {1} · {2} · Référence {3}–{4} · moyenne mobile sur {5} ans.</value>
+  </data>
+  <data name="HelpQsStep1Steps" xml:space="preserve">
+    <value>Tapez le nom d'une ville dans votre propre langue (ex. Warsaw, Варшава, Madrid, Мадрид, Munich, Мюнхен) ou filtrez par code pays à deux lettres.
+Appuyez sur Entrée ou cliquez sur Rechercher en ligne pour interroger le géocodage Open-Meteo — les grandes capitales et villes très peuplées apparaissent en premier.
+Double-cliquez sur une ville ou cliquez sur Ajouter la ville sélectionnée. Répétez jusqu'à 4 villes pour les comparer côte à côte.
+Activez « Cache seul » pour parcourir les villes déjà enregistrées sur disque sans accès Internet.</value>
+  </data>
+  <data name="HelpQsStep1Tip" xml:space="preserve">
+    <value>Astuce : les 200 principales villes des pays des langues prises en charge sont localisées automatiquement pour l'affichage et la recherche. Vous pouvez replier ou déplier les groupes par pays à tout moment.</value>
+  </data>
+  <data name="HelpQsStep2Steps" xml:space="preserve">
+    <value>Basculez la pastille du panneau latéral gauche sur Paramètres.
+Sélectionnez une période historique (30 ans par défaut, ou Années personnalisées pour toute plage d'années).
+Définissez la plage horaire locale (ex. 17:00–19:00 pour les sorties en soirée, 12:00–16:00 pour la chaleur de la mi-journée, ou cochez Toutes les heures locales).
+Cochez éventuellement Humidité &amp; vent ou Soleil &amp; nuages si vous prévoyez d'utiliser Classement confort ou Planificateur de voyage.
+Cliquez sur Analyser les villes — WeatherAnalyser télécharge uniquement les années manquantes et réutilise tout ce qui est déjà en cache.</value>
+  </data>
+  <data name="HelpQsStep2Tip" xml:space="preserve">
+    <value>Astuce : une fois téléchargées, toutes les analyses fonctionnent à 100 % hors ligne. Vous pouvez enregistrer et rouvrir n'importe quelle comparaison sous forme de fichier .weatheranalysis depuis la barre supérieure.</value>
+  </data>
+  <data name="HelpQsStep3Steps" xml:space="preserve">
+    <value>Utilisez les sélecteurs Mois et Référence en haut (affichés sur les onglets concernés) pour inspecter n'importe quel mois calendaire et définir la ville de référence pour les comparaisons Δ.
+Cliquez sur un nom de ville dans la légende du graphique pour la mettre en valeur et atténuer les autres ; cliquez de nouveau pour tout restaurer.
+Faites glisser horizontalement sur un graphique pour zoomer sur une période ; double-cliquez pour réinitialiser le zoom.
+Survolez n'importe quel point du graphique ou cellule ombrée du tableau pour afficher les effectifs exacts, centiles et intervalles de confiance.</value>
+  </data>
+  <data name="HelpQsStep3Tip" xml:space="preserve">
+    <value>Astuce : exportez n'importe quel graphique ou tableau en PNG ou CSV à l'aide du bouton Exporter… dans l'en-tête supérieur.</value>
+  </data>
+  <data name="HelpClimateTempSteps" xml:space="preserve">
+    <value>Inspectez les trois courbes par décades de 10 jours (Minimum quotidien, Moyenne quotidienne, Maximum quotidien) pour voir l'évolution saisonnière et la dispersion P10–P90.
+Changez le sélecteur Statistique journalière au-dessus du tableau récapitulatif pour comparer les villes selon la Moyenne, l'Écart-type, la Médiane, P10, P90 et l'écart Δ sur jours appariés vs Référence.
+Faites défiler jusqu'à la matrice Δ sur 10 jours vs Référence pour repérer les écarts chaud/frais exacts sur les 36 périodes calendaires de l'année.</value>
+  </data>
+  <data name="HelpClimateTempTip" xml:space="preserve">
+    <value>Astuce : cliquez sur n'importe quelle colonne de mois dans les graphiques saisonniers pour amener directement le sélecteur Mois sur ce mois.</value>
+  </data>
+  <data name="HelpClimatePrecipSteps" xml:space="preserve">
+    <value>Sous Précipitations, basculez la pastille de métrique du tableau entre Pluie (mm), Neige (cm) et Total (mm éq. eau) pour inspecter les cumuls mensuels et l'intensité des jours humides sans mélanger les unités.
+Passez à Types de temps pour comparer par ville la part des heures de Ciel dégagé, Partiellement nuageux, Couvert, Brouillard, Pluie, Neige et Orage.
+Survolez n'importe quelle cellule de la matrice Types de temps pour obtenir les décomptes exacts d'heures et les écarts en points de pourcentage vs Référence.</value>
+  </data>
+  <data name="HelpClimatePrecipTip" xml:space="preserve">
+    <value>Astuce : Totaux nuls (%) indique la fréquence à laquelle un mois calendaire n'a enregistré aucune précipitation ; Médiane/P10/P90 positifs résument uniquement les mois avec précipitations &gt; 0.</value>
+  </data>
+  <data name="HelpClimateOptionalSteps" xml:space="preserve">
+    <value>Ouvrez Panneau latéral → Paramètres et cochez Humidité &amp; vent et/ou Soleil &amp; nuages.
+Cliquez sur Analyser les villes pour télécharger une fois les variables ERA5 supplémentaires et les mettre en cache localement.
+De nouvelles sous-pastilles apparaissent automatiquement dans Précipitations &amp; Ciel, et les modèles Confort / Voyages débloquent l'évaluation de l'humidité, du vent et de l'ensoleillement.</value>
+  </data>
+  <data name="HelpRiskThresholdsSteps" xml:space="preserve">
+    <value>Saisissez un seuil de température en °C (ex. 25 pour les jours chauds ou 0 pour le gel) et choisissez Minimum, Moyenne ou Maximum quotidien.
+Consultez les histogrammes groupés Sous/Au-dessus pour voir de combien les températures s'écartent de part et d'autre du seuil.
+Consultez le graphique Jours mensuels au-dessus du seuil et la matrice Mois × Ville pour comparer combien de jours par mois franchissent votre seuil.</value>
+  </data>
+  <data name="HelpRiskThresholdsTip" xml:space="preserve">
+    <value>Astuce : utilisez Maximum quotidien pour les canicules (ex. ≥ 30 °C) et Minimum quotidien pour le risque de gel (ex. ≤ 0 °C).</value>
+  </data>
+  <data name="HelpRiskProbSteps" xml:space="preserve">
+    <value>Choisissez une ville, une statistique journalière, une condition (≥ ou ≤) et jusqu'à 5 seuils de température.
+Examinez les trois courbes lissées de probabilité sur 10 jours : Un jour donné, Au moins un jour dans la fenêtre de 10 jours et Chaque jour dans la fenêtre.
+Utilisez les pastilles de seuil au-dessus du tableau pour inspecter chronologiquement un seuil sur les 36 périodes sans mélanger les seuils.
+Passez à Comparaison multi-villes ou Comparer aux observations ci-dessous pour comparer les villes côte à côte et inspecter les intervalles non paramétriques de Wilson.</value>
+  </data>
+  <data name="HelpRiskProbTip" xml:space="preserve">
+    <value>Astuce : les valeurs inférieures à 0,1 % s'affichent sous la forme &lt;0,1 % plutôt que 0 %, car l'absence dans un échantillon de 30 ans ne signifie pas l'impossibilité.</value>
+  </data>
+  <data name="HelpRiskExtremesSteps" xml:space="preserve">
+    <value>Définissez la température de canicule et la durée minimale en jours consécutifs pour compter les canicules et vagues de froid historiques par ville.
+Inspectez le tableau et le graphique des niveaux de retour (ajustements GEV / POT) pour estimer les températures extrêmes à 5, 10, 20 et 50 ans.
+Vérifiez les diagnostics d'échantillon et les intervalles de confiance avant d'extrapoler vers des périodes de retour rares.</value>
+  </data>
+  <data name="HelpStatsCorrSteps" xml:space="preserve">
+    <value>Sélectionnez Portée : Année complète (anomalies quotidiennes désaisonnalisées supprime le cycle trivial été/hiver), Saison ou Mois sélectionné.
+Choisissez une ville de Référence et une méthode de corrélation (r de Pearson pour la covariation linéaire, ρ de Spearman pour la robustesse sur les rangs).
+Lisez la courbe de décalage (±7 jours) : un pic à +2j signifie que les variations météo atteignent la ville de Référence environ 2 jours avant la ville cible.
+Utilisez la matrice par paires (Même jour vs Décalage pic) et le Nuage d'anomalies + curseur de décalage pour inspecter les jours alignés individuellement.</value>
+  </data>
+  <data name="HelpStatsCorrTip" xml:space="preserve">
+    <value>Astuce : les barres d'erreur sur la courbe de décalage sont des intervalles de confiance à 95 % par bootstrap sur blocs annuels préservant la persistance météo multi-jours.</value>
+  </data>
+  <data name="HelpStatsDistSteps" xml:space="preserve">
+    <value>Sélectionnez un mois et une statistique journalière (Minimum, Moyenne ou Maximum) pour inspecter la forme des distributions quotidiennes de température.
+Comparez les médianes et les écarts interquartiles dans le graphique Boîte à moustaches.
+Cliquez sur une pastille de ville au-dessus de l'Histogramme pour superposer sa courbe normale ajustée et vérifiez le graphique Q–Q pour repérer une asymétrie chaude/froide ou des queues épaisses.</value>
+  </data>
+  <data name="HelpStatsTrendsSteps" xml:space="preserve">
+    <value>Choisissez Statistique journalière, Période (Annuelle, Hiver, Printemps, Été, Automne), Années de référence et Moyenne mobile (ans).
+Comparez la pente OLS (°C/décennie), la pente robuste de Theil-Sen et le τ de Mann-Kendall dans le tableau récapitulatif.
+Basculez le mode de graphique entre Valeurs annuelles, Anomalies vs référence et Moyenne mobile, et inspectez le tableau Année × Ville ci-dessous.</value>
+  </data>
+  <data name="HelpStatsTrendsTip" xml:space="preserve">
+    <value>Astuce : faites glisser sur le graphique de tendance pour zoomer sur une décennie précise ; cliquez sur Réinitialiser le zoom pour revenir à toute la période.</value>
+  </data>
+  <data name="HelpExploreRankSteps" xml:space="preserve">
+    <value>Dans Métriques &amp; Carte, choisissez une métrique de classement (ex. Température moyenne, Ciel dégagé %, Pluie) et basculez entre Tableau, Carte ou Partagée.
+Utilisez le filtre de recherche, la liste déroulante Pays et les bornes numériques Min/Max pour cibler des villes en cache.
+Dans Classement confort, évaluez toutes les villes en cache selon votre profil de confort et inspectez la frontière de Pareto pour les choix non dominés.</value>
+  </data>
+  <data name="HelpExploreRankTip" xml:space="preserve">
+    <value>Astuce : plus vous téléchargez de villes dans votre cache local, plus les écrans Métriques &amp; Carte et Classement confort s'enrichissent.</value>
+  </data>
+  <data name="HelpTravelComfortSteps" xml:space="preserve">
+    <value>Dans Profil de confort, définissez votre plage idéale de température, la pluie et le vent maximaux acceptables, et les seuils de niveaux de confort.
+Passez au Planificateur de voyage, fixez vos dates de départ au plus tôt/au plus tard, la durée du séjour et le nombre minimal de jours confortables.
+Cliquez sur Trouver des fenêtres historiques pour calculer une matrice Date × Ville des probabilités montrant les meilleures fenêtres de départ pour chaque destination.</value>
+  </data>
+  <data name="HelpTravelComfortTip" xml:space="preserve">
+    <value>Astuce : survolez n'importe quelle cellule de la matrice du Planificateur de voyage pour voir les probabilités exactes de succès, le risque de jours pluvieux et le risque de jours chauds.</value>
+  </data>
+  <data name="HelpDataCacheSteps" xml:space="preserve">
+    <value>Cliquez sur Données &amp; cache dans la barre supérieure à tout moment pour voir chaque ville stockée localement, sa couverture temporelle et sa taille sur disque en MiB.
+Sélectionnez une ville en cache et cliquez sur Ajouter depuis le cache pour la charger immédiatement hors ligne.
+Ajustez la limite du cache des villes ou supprimez des villes inutilisées pour libérer de l'espace disque.</value>
+  </data>
+  <data name="HelpGuideEveningSteps" xml:space="preserve">
+    <value>Ajoutez 2–4 villes dans le panneau latéral gauche (onglet Villes).
+Passez à Paramètres, réglez Plage horaire sur 17:00–19:00 et cliquez sur Analyser les villes.
+Ouvrez Température, choisissez votre mois cible dans la barre supérieure et définissez votre ville d'origine comme Référence.
+Lisez le tableau Δ sur 10 jours vs Référence pour voir exactement de combien de °C chaque destination est plus chaude ou plus fraîche en soirée.</value>
+  </data>
+  <data name="HelpGuideTravelSteps" xml:space="preserve">
+    <value>Assurez-vous que vos villes candidates sont analysées (avec les groupes optionnels Humidité &amp; vent / Soleil &amp; nuages activés pour un score complet).
+Ouvrez Voyages &amp; Confort → Profil de confort et ajustez votre plage de températures préférée.
+Passez au Planificateur de voyage, définissez la durée du séjour (ex. 7 jours) et votre saison de voyage, puis cliquez sur Trouver des fenêtres historiques.
+Parcourez la matrice Date × Ville pour repérer les cellules vertes les plus vives indiquant la plus forte probabilité d'un séjour confortable.</value>
+  </data>
+  <data name="HelpGuideDelaySteps" xml:space="preserve">
+    <value>Sélectionnez 2–4 villes le long d'un corridor ouest-est (par exemple Madrid, Paris, Berlin, Varsovie) et cliquez sur Analyser les villes.
+Ouvrez Statistiques → Corrélation &amp; Décalage et gardez Portée sur Année complète (anomalies).
+Définissez la ville la plus à l'ouest comme Référence et inspectez la courbe de décalage : des pics positifs (+1j à +3j) révèlent des fronts météo synoptiques se déplaçant vers l'est.
+Faites glisser le curseur Décalage à côté du nuage de points pour observer le resserrement de la corrélation d'anomalies au décalage maximal.</value>
+  </data>
+</root>

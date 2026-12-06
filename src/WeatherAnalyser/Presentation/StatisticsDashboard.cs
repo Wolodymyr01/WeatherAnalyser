@@ -73,7 +73,7 @@ public partial class MainWindow
     {
         if (!ready || ScatterLagLabel is null) return;
         var lag = (int)Math.Round(ScatterLagSlider.Value);
-        ScatterLagLabel.Text = lag == 0 ? "Lag: 0d" : $"Lag: {lag:+#;-#}d";
+        ScatterLagLabel.Text = UiText.Format("CorrLagValue", FormatLag(lag));
         if (!updatingCorrelationControls) RenderCorrelationScatter(Math.Max(0, MonthPicker.SelectedIndex));
     }
 
@@ -127,7 +127,7 @@ public partial class MainWindow
         if (climate.Length < 2 || reference is null || displayedRange is not { } range)
         {
             CancelCorrelation();
-            ClearCorrelation("Analyse at least two cities to explore temperature anomaly correlations and synoptic lag delays.");
+            ClearCorrelation(UiText.Get("CorrNeedTwoCities"));
             return;
         }
 
@@ -146,7 +146,7 @@ public partial class MainWindow
 
         pendingCorrelation = options;
         using var request = correlationRequest.Start(lifetime.Token);
-        ClearCorrelation($"Calculating {CorrelationLabel(method)} correlations and intervals…");
+        ClearCorrelation(UiText.Format("CorrCalculating", CorrelationLabel(method)));
         try
         {
             var result = await workflows.CorrelationsAsync(climate, measure, scope, options.Month, method, request.Token);
@@ -187,18 +187,28 @@ public partial class MainWindow
         ScatterStatsNote.Text = "";
     }
 
-    private static string CorrelationLabel(CorrelationMethod method) => method == CorrelationMethod.Spearman ? "Spearman ρ" : "Pearson r";
+    private static string CorrelationLabel(CorrelationMethod method) =>
+        method == CorrelationMethod.Spearman ? "Spearman ρ" : "Pearson r";
+
+    private static string LocalizedSeasonName(int month) => month switch
+    {
+        12 or 1 or 2 => UiText.Get("SeasonWinter"),
+        3 or 4 or 5 => UiText.Get("SeasonSpring"),
+        6 or 7 or 8 => UiText.Get("SeasonSummer"),
+        _ => UiText.Get("SeasonAutumn")
+    };
 
     private void RenderCorrelation(City reference, YearRange range, CorrelationOptions options)
     {
         var scopeText = options.Scope switch
         {
-            CorrelationScope.FullYear => "Full year (deseasonalized daily anomalies)",
-            CorrelationScope.Season => TemperatureCorrelation.SeasonLabel(options.Month),
+            CorrelationScope.FullYear => UiText.Get("CorrScopeFullYearDesc"),
+            CorrelationScope.Season => LocalizedSeasonName(options.Month),
             _ => MonthNames[options.Month - 1]
         };
         var methodLabel = CorrelationLabel(options.Method);
-        CorrelationSummary.Text = $"{scopeText} · {range} · {TemperatureLabels[(int)options.Measure]} · {methodLabel} · ±{TemperatureCorrelation.DefaultMaxLag} days";
+        CorrelationSummary.Text = UiText.Format("CorrSummaryLine", scopeText, FormatYearRange(range),
+            TemperatureLabels[(int)options.Measure], methodLabel, TemperatureCorrelation.DefaultMaxLag);
 
         // Build lag curves relative to reference city.
         var refPairs = climate.Select((city, cityIndex) => (city, cityIndex))
@@ -210,15 +220,16 @@ public partial class MainWindow
             item.Pair.Lags.Select(point => new ChartPoint(
                 point.LagDays,
                 point.Correlation,
-                $"{reference.Name} → {item.city.City.Name} · lag {FormatLag(point.LagDays)}\n" +
-                $"{methodLabel} = {Format(point.Correlation, "+0.00;-0.00;0.00")} (n = {point.Pairs:N0})" +
-                (double.IsFinite(point.Low95) ? $"\n95% CI: {point.Low95:+0.00;-0.00;0.00} to {point.High95:+0.00;-0.00;0.00}" : ""),
+                UiText.Format("CorrLagPointTooltip", reference.LocalizedName, item.city.City.LocalizedName, FormatLag(point.LagDays),
+                    methodLabel, Format(point.Correlation, "+0.00;-0.00;0.00"), point.Pairs) +
+                (double.IsFinite(point.Low95) ? "\n" + UiText.Format("CorrCi95", point.Low95, point.High95) : ""),
                 point.Low95, point.High95)).ToArray())).ToArray();
 
         var lagTicks = Enumerable.Range(-TemperatureCorrelation.DefaultMaxLag, TemperatureCorrelation.DefaultMaxLag * 2 + 1)
             .Select(lag => ((double)lag, lag == 0 ? "0" : $"{lag:+#;-#}")).ToArray();
         CorrelationLagChart.Model = new(-TemperatureCorrelation.DefaultMaxLag - .5, TemperatureCorrelation.DefaultMaxLag + .5,
-            -1, 1, lagSeries, options.Method == CorrelationMethod.Spearman ? "ρ" : "r", XTitle: $"Lag in days (+ means {reference.Name} leads)", YIntervals: 4,
+            -1, 1, lagSeries, options.Method == CorrelationMethod.Spearman ? "ρ" : "r",
+            XTitle: UiText.Format("CorrLagAxisTitle", reference.LocalizedName), YIntervals: 4,
             VerticalGuide: 0, Ticks: lagTicks, HorizontalGuide: 0);
 
         // Populate KPI cards.
@@ -226,17 +237,17 @@ public partial class MainWindow
         if (validPeaks.Length > 0)
         {
             var strongest = validPeaks.OrderByDescending(item => Math.Abs(item.Pair.Peak.Correlation)).First();
-            KpiStrongestValue.Text = $"{strongest.city.City.Name} · {strongest.Pair.Peak.Correlation:+0.00;-0.00;0.00}";
-            KpiStrongestNote.Text = $"Peak at {FormatLag(strongest.Pair.Peak.LagDays)} ({strongest.Pair.Peak.Pairs:N0} matched days)";
+            KpiStrongestValue.Text = $"{strongest.city.City.LocalizedName} · {strongest.Pair.Peak.Correlation:+0.00;-0.00;0.00}";
+            KpiStrongestNote.Text = UiText.Format("CorrPeakMatchedNote", FormatLag(strongest.Pair.Peak.LagDays), strongest.Pair.Peak.Pairs);
 
             var maxDelay = validPeaks.OrderByDescending(item => Math.Abs(item.Pair.Peak.LagDays))
                 .ThenByDescending(item => Math.Abs(item.Pair.Peak.Correlation)).First();
             KpiLagValue.Text = FormatLag(maxDelay.Pair.Peak.LagDays);
             KpiLagNote.Text = maxDelay.Pair.Peak.LagDays == 0
-                ? $"Same-day peak with {maxDelay.city.City.Name}"
+                ? UiText.Format("CorrSameDayPeakWith", maxDelay.city.City.LocalizedName)
                 : maxDelay.Pair.Peak.LagDays > 0
-                    ? $"{reference.Name} leads {maxDelay.city.City.Name}"
-                    : $"{maxDelay.city.City.Name} leads {reference.Name}";
+                    ? UiText.Format("CorrLeads", reference.LocalizedName, maxDelay.city.City.LocalizedName)
+                    : UiText.Format("CorrLeads", maxDelay.city.City.LocalizedName, reference.LocalizedName);
 
             var sameDays = refPairs.Where(item => double.IsFinite(item.Pair.SameDay.Correlation)).ToArray();
             if (sameDays.Length > 0)
@@ -244,18 +255,18 @@ public partial class MainWindow
                 var avgSame = sameDays.Average(item => item.Pair.SameDay.Correlation);
                 var minPairs = sameDays.Min(item => item.Pair.SameDay.Pairs);
                 KpiSameDayValue.Text = $"{avgSame:+0.00;-0.00;0.00}";
-                KpiSameDayNote.Text = $"Across {sameDays.Length} city pair{(sameDays.Length == 1 ? "" : "s")} (≥ {minPairs:N0} days)";
+                KpiSameDayNote.Text = UiText.Format("CorrAcrossPairs", sameDays.Length, minPairs);
             }
             else
             {
                 KpiSameDayValue.Text = "—";
-                KpiSameDayNote.Text = "Insufficient matched days";
+                KpiSameDayNote.Text = UiText.Get("CorrInsufficientDays");
             }
         }
         else
         {
             KpiStrongestValue.Text = KpiLagValue.Text = KpiSameDayValue.Text = "—";
-            KpiStrongestNote.Text = KpiLagNote.Text = KpiSameDayNote.Text = "Need at least 30 aligned days";
+            KpiStrongestNote.Text = KpiLagNote.Text = KpiSameDayNote.Text = UiText.Get("CorrNeed30Days");
         }
 
         // Sync scatter lag slider to active target's peak lag.
@@ -265,7 +276,7 @@ public partial class MainWindow
             try
             {
                 ScatterLagSlider.Value = activePair.Peak.LagDays;
-                ScatterLagLabel.Text = $"Lag: {FormatLag(activePair.Peak.LagDays)}";
+                ScatterLagLabel.Text = UiText.Format("CorrLagValue", FormatLag(activePair.Peak.LagDays));
             }
             finally { updatingCorrelationControls = false; }
         }
@@ -287,7 +298,7 @@ public partial class MainWindow
         var usePeak = MatrixPeakMode.IsChecked == true;
         CorrelationMatrix.Columns.Add(new DataGridTextColumn
         {
-            Header = "City",
+            Header = UiText.Get("City"),
             Binding = new Binding(nameof(CorrelationMatrixRow.City)),
             Width = new DataGridLength(1.4, DataGridLengthUnitType.Star),
             MinWidth = 100
@@ -301,7 +312,7 @@ public partial class MainWindow
             style.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding($"{path}.Detail")));
             var column = new DataGridTextColumn
             {
-                Header = climate[col].City.Name,
+                Header = climate[col].City.LocalizedName,
                 Binding = new Binding($"{path}.Text"),
                 ElementStyle = style,
                 Width = new DataGridLength(1, DataGridLengthUnitType.Star),
@@ -312,19 +323,20 @@ public partial class MainWindow
         }
 
         CorrelationMatrix.ItemsSource = climate.Select(rowCity => new CorrelationMatrixRow(
-            rowCity.City.Name,
+            rowCity.City.LocalizedName,
             climate.Select(colCity =>
             {
                 if (rowCity.City.Id == colCity.City.Id)
-                    return new MatrixCell(null, "—", $"{rowCity.City.Location} (self)");
+                    return new MatrixCell(null, "—", UiText.Format("CorrMatrixSelf", rowCity.City.LocalizedLocation));
                 var pair = correlationCache[(rowCity.City.Id, colCity.City.Id)];
                 var stat = usePeak ? pair.Peak : pair.SameDay;
                 var text = !double.IsFinite(stat.Correlation) ? "—"
                     : usePeak ? $"{stat.Correlation:+0.00;-0.00;0.00} ({FormatLag(stat.LagDays)})"
                     : $"{stat.Correlation:+0.00;-0.00;0.00}";
-                var detail = $"{rowCity.City.Location} → {colCity.City.Location}\n" +
-                    $"Lag {FormatLag(stat.LagDays)}: {(CorrelationMethodPicker.SelectedIndex == 1 ? "ρ" : "r")} = {Format(stat.Correlation, "+0.00;-0.00;0.00")} ({stat.Pairs:N0} matched days)" +
-                    (double.IsFinite(stat.Low95) ? $"\n95% CI: {stat.Low95:+0.00;-0.00;0.00} to {stat.High95:+0.00;-0.00;0.00}" : "");
+                var detail = UiText.Format("CorrMatrixTooltip", rowCity.City.LocalizedLocation, colCity.City.LocalizedLocation,
+                    FormatLag(stat.LagDays), CorrelationMethodPicker.SelectedIndex == 1 ? "ρ" : "r",
+                    Format(stat.Correlation, "+0.00;-0.00;0.00"), stat.Pairs) +
+                    (double.IsFinite(stat.Low95) ? "\n" + UiText.Format("CorrCi95", stat.Low95, stat.High95) : "");
                 return new MatrixCell(double.IsFinite(stat.Correlation) ? stat.Correlation : null, text, detail);
             }).ToArray())).ToArray();
     }
@@ -354,7 +366,7 @@ public partial class MainWindow
         if (points.Length < 2)
         {
             CorrelationScatterChart.Model = null;
-            ScatterStatsNote.Text = "Not enough aligned days for this lag.";
+            ScatterStatsNote.Text = UiText.Get("CorrScatterInsufficient");
             return;
         }
 
@@ -365,8 +377,8 @@ public partial class MainWindow
         {
             var pt = points[i];
             plotted.Add(new(pt.ReferenceAnomaly, pt.TargetAnomaly,
-                $"{pt.ReferenceDate:yyyy-MM-dd}\n{reference.City.Name}: {pt.ReferenceAnomaly:+0.0;-0.0;0.0} °C ({pt.ReferenceValue:0.0} °C)\n" +
-                $"{target.City.Name} ({FormatLag(lag)}): {pt.TargetAnomaly:+0.0;-0.0;0.0} °C ({pt.TargetValue:0.0} °C)"));
+                $"{pt.ReferenceDate:yyyy-MM-dd}\n{reference.City.LocalizedName}: {pt.ReferenceAnomaly:+0.0;-0.0;0.0} °C ({pt.ReferenceValue:0.0} °C)\n" +
+                $"{target.City.LocalizedName} ({FormatLag(lag)}): {pt.TargetAnomaly:+0.0;-0.0;0.0} °C ({pt.TargetValue:0.0} °C)"));
         }
 
         var xAxis = AxisRange(points.Select(p => p.ReferenceAnomaly));
@@ -388,28 +400,32 @@ public partial class MainWindow
         }
 
         CorrelationScatterChart.Model = new(xAxis.Min, xAxis.Max, yAxis.Min, yAxis.Max, seriesList, "°C",
-            XTitle: $"{reference.City.Name} anomaly (°C)", YIntervals: yAxis.Intervals, VerticalGuide: 0, HorizontalGuide: 0);
+            XTitle: UiText.Format("CorrScatterXAxis", reference.City.LocalizedName), YIntervals: yAxis.Intervals, VerticalGuide: 0, HorizontalGuide: 0);
 
         var stat = activePair.Lags.Single(l => l.LagDays == lag);
         var r2 = double.IsFinite(stat.Correlation) ? stat.Correlation * stat.Correlation : double.NaN;
         var statistic = CorrelationMethodPicker.SelectedIndex == 1 ? $"ρ = {Format(stat.Correlation, "+0.00;-0.00;0.00")}" :
             $"r = {Format(stat.Correlation, "+0.00;-0.00;0.00")} · R² = {Format(r2, "0.00")}";
-        ScatterStatsNote.Text = $"{reference.City.Name} vs {target.City.Name} ({FormatLag(lag)}) · " +
-            $"{statistic} · {points.Length:N0} days";
+        ScatterStatsNote.Text = UiText.Format("CorrScatterStats", reference.City.LocalizedName, target.City.LocalizedName,
+            FormatLag(lag), statistic, points.Length);
     }
 
-    private static string FormatLag(int lag) => lag == 0 ? "0d" : $"{lag:+#;-#}d";
+    private static string FormatLag(int lag)
+    {
+        var d = UiText.Get("DayUnitShort");
+        return lag == 0 ? $"0{d}" : $"{lag:+#;-#}{d}";
+    }
 
     private void SetDistributions(int index)
     {
         var measure = (TemperatureMeasure)Math.Max(0, DistributionMeasure.SelectedIndex);
-        DistributionTitle.Text = $"{MonthNames[index]} · {TemperatureLabels[(int)measure].ToLowerInvariant()} temperature";
+        DistributionTitle.Text = UiText.Format("DistTitleFormat", MonthNames[index], TemperatureLabels[(int)measure]);
         if (distributionFocusCityIndex >= climate.Length) distributionFocusCityIndex = null;
 
         DistributionFocusPanel.Children.Clear();
         var allBtn = new RadioButton
         {
-            Content = "All cities",
+            Content = UiText.Get("AllCities"),
             GroupName = "DistributionFocus",
             Style = (Style)FindResource("SegmentedRadio"),
             Padding = new Thickness(9, 3, 9, 3),
@@ -429,7 +445,7 @@ public partial class MainWindow
             var captured = i;
             var btn = new RadioButton
             {
-                Content = climate[i].City.Name,
+                Content = climate[i].City.LocalizedName,
                 GroupName = "DistributionFocus",
                 Style = (Style)FindResource("SegmentedRadio"),
                 Padding = new Thickness(9, 3, 9, 3),
@@ -461,10 +477,11 @@ public partial class MainWindow
 
         var boxes = series.Where(item => item.values.Length > 0).Select(item => new ChartSeries(
             CityColors[item.cityIndex], item.cityIndex, ChartKind.Box, [new ChartPoint(item.cityIndex + 1, item.stats.Median,
-                $"{item.city.City.Location} · median {Format(item.stats.Median)} °C · IQR {Format(Summary.Quantile(item.values, .75) - Summary.Quantile(item.values, .25))} °C · {item.stats.Count} days",
+                UiText.Format("DistBoxTooltip", item.city.City.LocalizedLocation, Format(item.stats.Median),
+                    Format(Summary.Quantile(item.values, .75) - Summary.Quantile(item.values, .25)), item.stats.Count),
                 item.stats.P10, item.stats.P90, Summary.Quantile(item.values, .25), Summary.Quantile(item.values, .75))])).ToArray();
         BoxChart.Model = new(.5, Math.Max(1, climate.Length) + .5, y.Min, y.Max, boxes, "°C",
-            climate.Select(city => city.City.Name).ToArray(), YIntervals: y.Intervals);
+            climate.Select(city => city.City.LocalizedName).ToArray(), YIntervals: y.Intervals);
         BoxChart.HighlightedSeriesIndex = distributionFocusCityIndex ?? highlightedCityIndex;
 
         var visibleSeries = distributionFocusCityIndex is int focus && focus < series.Length
@@ -482,7 +499,7 @@ public partial class MainWindow
                 var high = low + step;
                 var share = 100d * count / item.values.Length;
                 return new ChartPoint((low + high) / 2, share,
-                    $"{item.city.City.Location} · {Format(low)} to {Format(high)} °C · {Percent(share)} ({count} days)", low, high);
+                    UiText.Format("DistHistTooltip", item.city.City.LocalizedLocation, Format(low), Format(high), Percent(share), count), low, high);
             }).ToArray();
             histogram.Add(new ChartSeries(CityColors[item.cityIndex], item.cityIndex,
                 distributionFocusCityIndex.HasValue ? ChartKind.Bars : ChartKind.Histogram, points));
@@ -503,10 +520,10 @@ public partial class MainWindow
             }
         }
         HistogramTitle.Text = distributionFocusCityIndex is int f && f < climate.Length
-            ? $"Histogram & fitted Normal curve · {climate[f].City.Name}"
-            : "Histogram · % of days per bin (select a city to overlay Normal curve)";
+            ? UiText.Format("DistHistCityTitle", climate[f].City.LocalizedName)
+            : UiText.Get("DistHistAllTitle");
         var histRange = AxisRange(histogram.SelectMany(item => item.Points).Select(point => point.Y), zero: true);
-        HistogramChart.Model = new(x.Min, x.Max, 0, histRange.Max, histogram, "%", XTitle: "Observed temperature (°C)",
+        HistogramChart.Model = new(x.Min, x.Max, 0, histRange.Max, histogram, "%", XTitle: UiText.Get("ObservedTempAxis"),
             YIntervals: histRange.Intervals);
         HistogramChart.HighlightedSeriesIndex = null;
 
@@ -522,13 +539,13 @@ public partial class MainWindow
                     [new(-zLimit, intercept - zLimit * slope, ""), new(zLimit, intercept + zLimit * slope, "")], Reference: true));
             qqSeries.Add(new(color, item.cityIndex, ChartKind.Points, item.qq.Theoretical.Select((quantile, position) =>
                 new ChartPoint(quantile, item.qq.Observed[position],
-                    $"{item.city.City.Location} · {Format(item.qq.Observed[position])} °C at z = {quantile:F2}")).ToArray()));
+                    $"{item.city.City.LocalizedLocation} · {Format(item.qq.Observed[position])} °C · z = {quantile:F2}")).ToArray()));
         }
-        QqChart.Model = new(-zLimit, zLimit, x.Min, x.Max, qqSeries, "°C", XTitle: "Theoretical normal quantile",
+        QqChart.Model = new(-zLimit, zLimit, x.Min, x.Max, qqSeries, "°C", XTitle: UiText.Get("TheoreticalNormalAxis"),
             YIntervals: x.Intervals);
 
         DistributionTable.ItemsSource = series.Select(item => new NormalRow(
-            item.city.City.Location,
+            item.city.City.LocalizedLocation,
             Format(item.stats.Mean),
             Format(item.stats.StandardDeviation),
             Format(item.stats.P10),
@@ -541,11 +558,11 @@ public partial class MainWindow
 
     private static string Assessment(Summary stats, NormalPlot plot)
     {
-        if (stats.Count < 20) return "Too few days";
-        if (!double.IsFinite(plot.Correlation)) return "Constant";
-        if (plot.Correlation >= .99 && Math.Abs(stats.Skewness) <= .35) return "Close to normal";
-        if (Math.Abs(stats.Skewness) > .35) return stats.Skewness > 0 ? "Warm-skewed" : "Cold-skewed";
-        return "Non-normal tails";
+        if (stats.Count < 20) return UiText.Get("ShapeTooFewDays");
+        if (!double.IsFinite(plot.Correlation)) return UiText.Get("ShapeConstant");
+        if (plot.Correlation >= .99 && Math.Abs(stats.Skewness) <= .35) return UiText.Get("ShapeNormal");
+        if (Math.Abs(stats.Skewness) > .35) return UiText.Get(stats.Skewness > 0 ? "ShapeWarmSkewed" : "ShapeColdSkewed");
+        return UiText.Get("ShapeNonNormal");
     }
 
     internal sealed record CorrelationMatrixRow(string City, MatrixCell[] Cells);

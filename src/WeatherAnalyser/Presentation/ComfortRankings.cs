@@ -55,6 +55,7 @@ public partial class MainWindow
             ("ComfortRankScore", nameof(ComfortRankDisplay.Score), "N1"), ("ComfortPareto", nameof(ComfortRankDisplay.Pareto), null),
             ("ComfortSimilarity", nameof(ComfortRankDisplay.Distance), "N1"), ("ComfortMatched", nameof(ComfortRankDisplay.Matched), "N0"),
             ("ComfortRankStatus", nameof(ComfortRankDisplay.Status), null));
+        NumericCells.AttachBoundedPath(ComfortRankTable.Columns[2], nameof(ComfortRankDisplay.Score), 0, 100);
         SetColumns(ComfortScoreTable, ("ComfortRankLevel", nameof(ComfortContribution.Level), null),
             ("ComfortRankShare", nameof(ComfortContribution.Share), "N1"), ("ComfortRankNormalized", nameof(ComfortContribution.Normalized), "N1"),
             ("ComfortRankContribution", nameof(ComfortContribution.Contribution), "N1"));

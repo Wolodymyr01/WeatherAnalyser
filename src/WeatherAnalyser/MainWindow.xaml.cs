@@ -17,14 +17,16 @@ namespace WeatherAnalyser;
 
 public partial class MainWindow : Window
 {
-    private static readonly DateTimeFormatInfo EnglishDates = CultureInfo.GetCultureInfo("en-GB").DateTimeFormat;
-    private static readonly string[] MonthNames = EnglishDates.MonthNames.Take(12).ToArray();
-    private static readonly string[] ShortMonths = EnglishDates.AbbreviatedMonthNames.Take(12).ToArray();
-    private static readonly string[] TemperatureLabels = Enum.GetNames<TemperatureMeasure>().Select(UiText.Get).ToArray();
-    private static readonly string[] PrecipitationLabels = Enum.GetNames<PrecipitationMeasure>().Select(UiText.Get).ToArray();
+    private static string[] MonthNames => CultureInfo.CurrentUICulture.DateTimeFormat.MonthNames.Take(12).ToArray();
+    private static string[] ShortMonths => CultureInfo.CurrentUICulture.DateTimeFormat.AbbreviatedMonthNames.Take(12).ToArray();
+    private static string[] TemperatureLabels => Enum.GetNames<TemperatureMeasure>().Select(UiText.Get).ToArray();
+    private static string[] PrecipitationLabels => Enum.GetNames<PrecipitationMeasure>().Select(UiText.Get).ToArray();
     private static readonly string[] PrecipitationUnits = ["mm", "cm", "mm water eq."];
-    private static readonly string[] WeatherLabels =
-        ["Clear", "Partly cloudy", "Overcast", "Fog", "Rain", "Freezing precipitation", "Snow", "Thunderstorm", "Other"];
+    private static string[] WeatherLabels => Enum.GetNames<WeatherType>().Select(name => UiText.Get($"Weather_{name}")).ToArray();
+    private static string FormatYearRange(YearRange range) =>
+        range.First == range.Last ? UiText.Format("YearRangeSingle", range.First) : UiText.Format("YearRangeMulti", range.First, range.Last, range.Count);
+    private static string FormatWindow(LocalWindow w) => w.AllDay ? UiText.Get("WindowAllDay")
+        : w.CrossesMidnight ? UiText.Format("WindowOvernight", w.Start, w.End) : UiText.Format("WindowLocal", w.Start, w.End);
     private static readonly System.Windows.Media.Brush[] LightCityColors =
         new[] { "#006DAB", "#A74C16", "#08775E", "#804C9E" }.Select(ChartView.FrozenBrush).ToArray();
     private static readonly System.Windows.Media.Brush[] DarkCityColors =
@@ -73,12 +75,18 @@ public partial class MainWindow : Window
         preferencesStore = new PreferencesStore(cacheDirectory);
         try { preferences = preferencesStore.Read(); }
         catch (Exception exception) when (IsCacheError(exception)) { preferences = new(false, []); }
+        Localizer.Instance.SetLanguage(preferences.Language);
+        LanguagePicker.ItemsSource = Localizer.SupportedLanguages;
+        LanguagePicker.SelectedItem = Localizer.SupportedLanguages.FirstOrDefault(l => l.Code == Localizer.Instance.CurrentCode)
+            ?? Localizer.SupportedLanguages[0];
         ApplyAppearance();
         client = new OpenMeteoClient(http);
-        workflows = new WeatherWorkflows(new HistoryLoader(archive ?? client, cache,
-            (year, exception) => logger.RecordFailure("Archive download or cache write", exception, year: year)),
+        var historyLoader = new HistoryLoader(archive ?? client, cache,
+            (year, exception) => logger.RecordFailure("Archive download or cache write", exception, year: year));
+        workflows = new WeatherWorkflows(historyLoader,
             new OptionalWeatherLoader(archive is null ? client : archive as IOptionalWeatherArchive, cache,
-                (city, group, exception) => logger.RecordFailure($"Download {group}", exception, cityId: city.Id)));
+                (city, group, exception) => logger.RecordFailure($"Download {group}", exception, cityId: city.Id)),
+            new RankingEngine(cache, historyLoader));
         SelectedCities.ItemsSource = selected;
         MonthPicker.ItemsSource = MonthNames;
         MonthPicker.SelectedIndex = DateTime.Today.Month - 1;
@@ -95,6 +103,7 @@ public partial class MainWindow : Window
         InitializeAdvancedProbability();
         InitializeComfort();
         InitializeExtremesAndTravel();
+        InitializeHelp();
         foreach (var chart in new[] { MinChart, MeanChart, MaxChart, RainChart, SnowChart, TotalChart, MonthlyThresholdChart })
         {
             chart.MonthSelected += month => MonthPicker.SelectedIndex = month - 1;
@@ -126,6 +135,7 @@ public partial class MainWindow : Window
             comfortRequest.Cancel();
             comfortSummaryRequest.Cancel();
             comfortRankRequest.Cancel();
+            rankingRequest.Cancel();
             CancelExtremeTravel();
             http.Dispose();
         };
@@ -159,9 +169,9 @@ public partial class MainWindow : Window
 
     private async Task AddCityAsync(City? city)
     {
-        if (city is null) { Status.Text = "Select a city first."; return; }
-        if (selected.Any(item => item.Id == city.Id)) { Status.Text = $"{city.Name} is already selected."; return; }
-        if (selected.Count >= 4) { Status.Text = "Remove a city before adding another. The comparison limit is four."; return; }
+        if (city is null) { Status.Text = UiText.Get("StatusSelectCityFirst"); return; }
+        if (selected.Any(item => item.Id == city.Id)) { Status.Text = UiText.Format("StatusCityAlreadySelected", city.LocalizedName); return; }
+        if (selected.Count >= 4) { Status.Text = UiText.Get("StatusCityLimitFour"); return; }
         try { using var clock = new CityClock(city.TimeZone); }
         catch (Exception exception) when (exception is TimeZoneNotFoundException or InvalidOperationException or DllNotFoundException)
         {
@@ -208,14 +218,15 @@ public partial class MainWindow : Window
         displayedRange = null;
         if (restoringAnalysis) return;
         var baselineId = (Baseline.SelectedItem as City)?.Id;
-        SelectedLabel.Text = $"Selected cities · {selected.Count} of 4";
+        SelectedLabel.Text = UiText.Format("SelectedCitiesCount", selected.Count, 4);
         Baseline.ItemsSource = selected.ToArray();
         Baseline.SelectedItem = selected.FirstOrDefault(city => city.Id == baselineId) ?? selected.FirstOrDefault();
         RemoveButton.IsEnabled = selected.Count > 0;
-        CoverageStatus.Text = selected.Count > 0 ? "Select Analyse cities to load this comparison."
-            : "Add a city to analyse its historical weather.";
+        CoverageStatus.Text = selected.Count > 0 ? UiText.Get("CoverageClickAnalyse")
+            : UiText.Get("CoverageAddCity");
         Status.Text = "";
         RefreshDashboard();
+        RefreshRankingComparisonState();
     }
 
     private void AllDayChanged(object sender, RoutedEventArgs e)
@@ -269,7 +280,7 @@ public partial class MainWindow : Window
     private async Task ApplyWindowAsync()
     {
         if (!TryReadWindow(out var requestedWindow)) return;
-        ranking?.Cancel();
+        RankingParametersChanged();
         if (history is null && displayedRange is { } savedRange && requestedWindow != displayedWindow)
         {
             await RecalculateSavedWindowAsync(savedRange, requestedWindow);
@@ -509,7 +520,7 @@ public partial class MainWindow : Window
             displayedRequested = current.Requested;
             displayedCustomPeriod = historyCustomPeriod;
             displayedWindow = localWindow;
-            CoverageStatus.Text = $"ERA5 · {range} · Temperature {localWindow}";
+            CoverageStatus.Text = $"ERA5 · {FormatYearRange(range)} · {UiText.Get("TabTemperature")} {FormatWindow(localWindow)}";
             if (climate.All(city => city.Months.All(month => month.TemperatureWindows == 0)))
                 notices.Add("The selected time window contains no hourly samples. Try a wider window.");
             Status.Text = string.Join("  ", notices);
@@ -584,15 +595,17 @@ public partial class MainWindow : Window
             if (lifetime.IsCancellationRequested) return;
             CacheTable.ItemsSource = rows;
             cachedCities = rows.Select(row => row.City).ToArray();
+            _ = Task.Run(() => workflows.PruneAnalyticalCache(cachedCities));
             RefreshComfortReference();
-            CacheViewButton.Content = rows.Length > 0 ? $"Data & cache ({rows.Length})" : "Data & cache";
+            RefreshRankingCountries();
+            CacheViewButton.Content = rows.Length > 0 ? UiText.Format("DataAndCacheCount", rows.Length) : UiText.Get("DataAndCache");
             ShowCityResults();
-            CacheStatus.Text = $"{rows.Length} of {limit} city slots used · {rows.Sum(row => row.MiB):F1} MiB";
+            CacheStatus.Text = UiText.Format("CacheSlotsUsed", rows.Length, limit, rows.Sum(row => row.MiB));
         }
         catch (Exception exception) when (IsCacheError(exception))
         {
             logger.RecordFailure("List city cache", exception);
-            if (!lifetime.IsCancellationRequested) CacheStatus.Text = "Could not read the city cache. Try again.";
+            if (!lifetime.IsCancellationRequested) CacheStatus.Text = UiText.Get("CacheReadError");
         }
     }
 
@@ -600,7 +613,7 @@ public partial class MainWindow : Window
     private void DetailChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ready || restoringAnalysis) return;
-        if (ReferenceEquals(sender, MonthPicker)) ranking?.Cancel();
+        if (ReferenceEquals(sender, MonthPicker)) RankingMonthChanged();
         RefreshDashboard();
     }
     private void SourceClicked(object sender, RequestNavigateEventArgs e)
@@ -624,13 +637,74 @@ public partial class MainWindow : Window
         }
     }
 
+    private void RemoveChipClicked(object sender, RoutedEventArgs e)
+    {
+        if (loading is not null || sender is not Button { Tag: City city }) return;
+        SelectedCities.SelectedItem = city;
+        RemoveClicked(sender, e);
+    }
+
+    private void LanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ready || LanguagePicker.SelectedItem is not LanguageOption lang) return;
+        if (lang.Code == Localizer.Instance.CurrentCode) return;
+        Localizer.Instance.SetLanguage(lang.Code);
+        preferences = preferences with { Language = lang.Code };
+        SavePreferences();
+        ApplyLocalizedPickers();
+        ApplyAppearance();
+        RefreshLocalizedTableHeaders();
+        RefreshQuotaNote();
+        SelectedLabel.Text = UiText.Format("SelectedCitiesCount", selected.Count, 4);
+        CacheViewButton.Content = cachedCities.Length > 0 ? UiText.Format("DataAndCacheCount", cachedCities.Length) : UiText.Get("DataAndCache");
+        if (displayedRange is { } activeRange)
+            CoverageStatus.Text = $"ERA5 · {FormatYearRange(activeRange)} · {UiText.Get("TabTemperature")} {FormatWindow(displayedWindow)}";
+        UpdateAvailability();
+        SelectedCities.Items.Refresh();
+        Baseline.Items.Refresh();
+        ProbabilityCity.Items.Refresh();
+        CorrelationReference.Items.Refresh();
+        ScatterTargetCity.Items.Refresh();
+        ExtremeEventCity.Items.Refresh();
+        ExtremeFitCity.Items.Refresh();
+        TrendCity.Items.Refresh();
+        ComfortRankReference.Items.Refresh();
+        ComfortDailyCity.Items.Refresh();
+        CacheTable.Items.Refresh();
+        RefreshHelpContent();
+        RefreshDashboard();
+        ShowCityResults();
+    }
+
+    private void ApplyLocalizedPickers()
+    {
+        var monthIndex = Math.Max(0, MonthPicker.SelectedIndex);
+        MonthPicker.ItemsSource = MonthNames;
+        MonthPicker.SelectedIndex = monthIndex;
+        foreach (var picker in new[] { DistributionMeasure, ThresholdMeasure, TemperatureTableMeasure, ProbabilityMeasure, CorrelationMeasure, TrendMeasure })
+        {
+            if (picker is null) continue;
+            var idx = Math.Max(0, picker.SelectedIndex);
+            picker.ItemsSource = TemperatureLabels;
+            picker.SelectedIndex = idx;
+        }
+        if (TrendSeason is not null)
+        {
+            var idx = Math.Max(0, TrendSeason.SelectedIndex);
+            TrendSeason.ItemsSource = TrendSeasons;
+            TrendSeason.SelectedIndex = idx;
+        }
+        UpdateSidebarSummary();
+    }
+
     private void ToggleSidebarClicked(object sender, RoutedEventArgs e)
     {
         var collapsed = SidebarBorder.Visibility == Visibility.Visible;
         SidebarBorder.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
         ExpandSidebarButton.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
-        SidebarColumn.Width = collapsed ? new GridLength(32) : new GridLength(284);
-        SidebarGapColumn.Width = new GridLength(collapsed ? 8 : 12);
+        SidebarSplitter.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        SidebarColumn.Width = collapsed ? new GridLength(32) : new GridLength(316);
+        SidebarGapColumn.Width = new GridLength(collapsed ? 6 : 10);
         UpdateAvailability();
         UpdateActionBanner();
     }
@@ -657,9 +731,7 @@ public partial class MainWindow : Window
 
     private void ScrollToSelectedTab()
     {
-        if (DashboardTabs.SelectedItem is not TabItem tab ||
-            !ReferenceEquals(ComfortTab, tab) && !ReferenceEquals(ExtremesTab, tab) &&
-            !ReferenceEquals(TravelPlannerTab, tab) && !optionalViews.Values.Any(view => ReferenceEquals(tab, view.Tab))) return;
+        if (DashboardTabs.SelectedItem is not TabItem tab) return;
         Dispatcher.InvokeAsync(() =>
         {
             if (DashboardTabs.IsVisible && ReferenceEquals(DashboardTabs.SelectedItem, tab))
@@ -671,8 +743,40 @@ public partial class MainWindow : Window
     {
         if (!ready || PrecipitationPanel is null || WeatherTypesPanel is null) return;
         var precip = PrecipitationModeButton.IsChecked == true;
+        var sky = WeatherTypesModeButton.IsChecked == true;
         PrecipitationPanel.Visibility = precip ? Visibility.Visible : Visibility.Collapsed;
-        WeatherTypesPanel.Visibility = precip ? Visibility.Collapsed : Visibility.Visible;
+        WeatherTypesPanel.Visibility = sky ? Visibility.Visible : Visibility.Collapsed;
+        OptionalGroupHost.Visibility = !precip && !sky ? Visibility.Visible : Visibility.Collapsed;
+        UpdateContextBar();
+    }
+
+    private void RiskModeChanged(object sender, RoutedEventArgs e)
+    {
+        if (!ready || ThresholdPanel is null || ProbabilityPanel is null || ExtremesPanel is null) return;
+        ThresholdPanel.Visibility = RiskThresholdsMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ProbabilityPanel.Visibility = RiskProbabilitiesMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ExtremesPanel.Visibility = RiskExtremesMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        UpdateComfortCoverageStatus();
+        UpdateContextBar();
+    }
+
+    private void ExploreModeChanged(object sender, RoutedEventArgs e)
+    {
+        if (!ready || ExploreMetricsPanel is null || ComfortRankingPanel is null) return;
+        var metrics = ExploreMetricsMode.IsChecked == true;
+        ExploreMetricsPanel.Visibility = metrics ? Visibility.Visible : Visibility.Collapsed;
+        ComfortRankingPanel.Visibility = metrics ? Visibility.Collapsed : Visibility.Visible;
+        if (!metrics) RefreshComfortReference();
+        UpdateContextBar();
+    }
+
+    private void TravelComfortModeChanged(object sender, RoutedEventArgs e)
+    {
+        if (!ready || ComfortComparisonPanel is null || TravelPlannerPanel is null) return;
+        var comfort = ComfortComparisonMode.IsChecked == true;
+        ComfortComparisonPanel.Visibility = comfort ? Visibility.Visible : Visibility.Collapsed;
+        TravelPlannerPanel.Visibility = comfort ? Visibility.Collapsed : Visibility.Visible;
+        UpdateComfortCoverageStatus();
         UpdateContextBar();
     }
 
@@ -687,19 +791,21 @@ public partial class MainWindow : Window
         var selectedTab = DashboardTabs.SelectedItem;
         var inCorrelation = ReferenceEquals(selectedTab, StatisticsTab) && CorrelationModeButton.IsChecked == true;
         var inTrends = ReferenceEquals(selectedTab, StatisticsTab) && TrendsModeButton.IsChecked == true;
-        var inOptional = optionalViews.Values.Any(view => ReferenceEquals(selectedTab, view.Tab));
+        var inThresholds = ReferenceEquals(selectedTab, RiskTab) && RiskThresholdsMode.IsChecked == true;
+        var inOptional = ReferenceEquals(selectedTab, PrecipitationTab) && OptionalGroupHost.Visibility == Visibility.Visible;
+        var inExploreMetrics = ReferenceEquals(selectedTab, RankingsTab) && ExploreMetricsMode.IsChecked == true;
         var correlationNeedsMonth = inCorrelation && CorrelationScopePicker.SelectedIndex > 0;
 
         var showMonth = ReferenceEquals(selectedTab, TemperatureTab) ||
-                        ReferenceEquals(selectedTab, ThresholdTab) ||
-                        ReferenceEquals(selectedTab, PrecipitationTab) ||
-                        ReferenceEquals(selectedTab, RankingsTab) ||
+                        inThresholds ||
+                        (ReferenceEquals(selectedTab, PrecipitationTab) && !inOptional) ||
+                        inExploreMetrics ||
                         (ReferenceEquals(selectedTab, StatisticsTab) && !inTrends && (!inCorrelation || correlationNeedsMonth));
         var showBaseline = ReferenceEquals(selectedTab, TemperatureTab) ||
-                           ReferenceEquals(selectedTab, PrecipitationTab);
+                           (ReferenceEquals(selectedTab, PrecipitationTab) && !inOptional);
         var showLegend = climate.Length > 0 && (ReferenceEquals(selectedTab, TemperatureTab) ||
-                         ReferenceEquals(selectedTab, ThresholdTab) ||
-                         ReferenceEquals(selectedTab, PrecipitationTab) || inOptional ||
+                         inThresholds ||
+                         ReferenceEquals(selectedTab, PrecipitationTab) ||
                          (ReferenceEquals(selectedTab, StatisticsTab) && !inCorrelation));
 
         MonthGroup.Visibility = showMonth ? Visibility.Visible : Visibility.Collapsed;

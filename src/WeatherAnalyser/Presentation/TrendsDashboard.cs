@@ -7,14 +7,14 @@ namespace WeatherAnalyser;
 
 public partial class MainWindow
 {
-    private static readonly string[] TrendSeasons = ["Annual", "Winter (Dec–Feb)", "Spring (Mar–May)", "Summer (Jun–Aug)", "Autumn (Sep–Nov)"];
+    private static string[] TrendSeasons =>
+        [UiText.Get("SeasonAnnual"), UiText.Get("SeasonWinter"), UiText.Get("SeasonSpring"), UiText.Get("SeasonSummer"), UiText.Get("SeasonAutumn")];
     private readonly LatestRequest trendRequest = new();
     private TrendSettings trendSettings = new(TemperatureMeasure.Mean, ClimateSeason.Annual, null);
     private (ClimateCity[] Cities, YearRange Years, TrendSettings Settings)? trendInput;
     private CityTrend[] trendResults = [];
     private YearRange? trendZoom;
     private int? trendCityId;
-    private DataGridTextColumn rollingTrendColumn = null!;
 
     private void InitializeTrends()
     {
@@ -29,24 +29,11 @@ public partial class MainWindow
             trendZoom = new(first, last);
             RenderTrendChart();
         };
-        AddAnalysisColumn(TrendSummary, "City.Location", "City", 2);
+        AddAnalysisColumn(TrendSummary, "City.LocalizedLocation", UiText.Get("City"), 2);
         NumericCells.AttachTemperature(AddAnalysisColumn(TrendSummary, nameof(CityTrend.Normal), "Normal", 1, "0.0"), nameof(CityTrend.Normal));
         AddAnalysisColumn(TrendSummary, nameof(CityTrend.RegressionPerDecade), "OLS", 1.1, "+0.00;-0.00;0.00");
         AddAnalysisColumn(TrendSummary, nameof(CityTrend.SenPerDecade), "Sen", 1.1, "+0.00;-0.00;0.00");
         AddAnalysisColumn(TrendSummary, nameof(CityTrend.KendallTau), "MK τ", .8, "+0.00;-0.00;0.00", nameof(TrendSummaryRow.KendallDetails));
-        var yearColumn = AddAnalysisColumn(TrendTable, nameof(TrendPoint.Year), "Year", 1, "0");
-        var coverageTooltip = new MultiBinding { StringFormat = "{0} / {1} valid days" };
-        coverageTooltip.Bindings.Add(new Binding(nameof(TrendPoint.ValidDays)));
-        coverageTooltip.Bindings.Add(new Binding(nameof(TrendPoint.ExpectedDays)));
-        var yearStyle = new Style(typeof(TextBlock), yearColumn.ElementStyle);
-        yearStyle.Setters.Add(new Setter(ToolTipProperty, coverageTooltip));
-        yearColumn.ElementStyle = yearStyle;
-        NumericCells.AttachTemperature(AddAnalysisColumn(TrendTable, nameof(TrendPoint.Temperature), "Temp. (°C)", 1.4, "0.0"),
-            nameof(TrendPoint.Temperature));
-        NumericCells.AttachDifference(AddAnalysisColumn(TrendTable, nameof(TrendPoint.Anomaly), "Anomaly (°C)", 1.4, "+0.0;-0.0;0.0"),
-            nameof(TrendPoint.Anomaly));
-        rollingTrendColumn = AddAnalysisColumn(TrendTable, nameof(TrendPoint.RollingAnomaly), "Rolling anomaly (°C)", 1.6, "+0.0;-0.0;0.0");
-        UpdateRollingTrendColumn();
     }
 
     private void RestoreTrendSettings(TrendSettings? settings)
@@ -95,7 +82,7 @@ public partial class MainWindow
             trendInput = null;
             SetTrendResults([]);
             CancelTrend.Visibility = Visibility.Collapsed;
-            TrendStatus.Text = "Analyse cities or open a saved analysis to view trends.";
+            TrendStatus.Text = UiText.Get("TrendEmptyStatus");
             TrendApply.IsEnabled = false;
             return;
         }
@@ -121,7 +108,7 @@ public partial class MainWindow
 
         trendInput = input;
         using var request = trendRequest.Start(lifetime.Token);
-        TrendStatus.Text = "Calculating trends…";
+        TrendStatus.Text = UiText.Get("TrendCalculating");
         CancelTrend.Visibility = Visibility.Visible;
         try
         {
@@ -129,8 +116,8 @@ public partial class MainWindow
             if (!trendRequest.CanPublish(request)) return;
             SetTrendResults(result);
             var reference = trendSettings.Reference ?? range;
-            TrendStatus.Text = $"{TrendSeasons[(int)trendSettings.Season]} · {TemperatureLabels[(int)trendSettings.Measure]} · " +
-                $"{displayedWindow} · Reference {reference.First}–{reference.Last} · {trendSettings.RollingYears}-year trailing mean.";
+            TrendStatus.Text = UiText.Format("TrendStatusLine", TrendSeasons[(int)trendSettings.Season], TemperatureLabels[(int)trendSettings.Measure],
+                FormatWindow(displayedWindow), reference.First, reference.Last, trendSettings.RollingYears);
             var coverage = result[0];
             TrendStatus.Text += $" Eligible years{(result.Length > 1 ? " shared by all cities" : "")}: {coverage.ReferenceYears}/{coverage.ExpectedReferenceYears} reference, {coverage.TrendYears}/{range.Count} fit.";
             TrendStatus.ToolTip = $"Reference: {string.Join(", ", coverage.ReferenceYearsUsed)}\nFit: {string.Join(", ", coverage.TrendYearsUsed)}";
@@ -156,10 +143,13 @@ public partial class MainWindow
         TrendSummary.ItemsSource = results.Select(city => new TrendSummaryRow(city)).ToArray();
         TrendCity.ItemsSource = results;
         TrendCity.SelectedItem = results.FirstOrDefault(item => item.City.Id == trendCityId) ?? results.FirstOrDefault();
-        TrendTable.Tag = Math.Max(1, results.SelectMany(city => city.Series)
+        var limit = Math.Max(1, results.SelectMany(city => city.Series)
             .SelectMany(point => new[] { Math.Abs(point.Anomaly ?? 0), Math.Abs(point.RollingAnomaly ?? 0) })
             .DefaultIfEmpty().Max());
-        TrendTable.ToolTip = $"Anomaly color scale from −{TrendTable.Tag:0.0} to +{TrendTable.Tag:0.0} °C, shared across cities.";
+        TrendTable.Tag = limit;
+        if (TrendLegendBar is not null) TrendLegendBar.Magnitude = limit;
+        TrendTable.ToolTip = $"Anomaly color scale from −{limit:0.0} to +{limit:0.0} °C, shared across cities.";
+        RenderTrendTable();
         RenderTrendChart();
     }
 
@@ -167,28 +157,66 @@ public partial class MainWindow
     {
         var city = TrendCity.SelectedItem as CityTrend;
         if (city is not null) trendCityId = city.City.Id;
-        TrendTable.ItemsSource = city?.Series;
     }
 
     private void TrendPlotChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ready) return;
-        UpdateRollingTrendColumn();
+        RenderTrendTable();
         RenderTrendChart();
     }
 
-    private void UpdateRollingTrendColumn()
+    private void RenderTrendTable()
     {
-        var anomaly = TrendPlot.SelectedIndex == 0;
-        var field = anomaly ? nameof(TrendPoint.RollingAnomaly) : nameof(TrendPoint.RollingTemperature);
-        rollingTrendColumn.Header = anomaly ? "Rolling anomaly (°C)" : "Rolling temp. (°C)";
-        rollingTrendColumn.Binding = new Binding(field)
+        TrendTable.Columns.Clear();
+        if (trendResults.Length == 0)
         {
-            Mode = BindingMode.OneWay, TargetNullValue = "—", StringFormat = anomaly ? "{0:+0.0;-0.0;0.0}" : "{0:0.0}"
-        };
-        if (anomaly) NumericCells.AttachDifference(rollingTrendColumn, field);
-        else NumericCells.AttachTemperature(rollingTrendColumn, field);
+            TrendTable.ItemsSource = null;
+            return;
+        }
+        var anomaly = TrendPlot.SelectedIndex == 0;
+        if (TrendLegendBar is not null) TrendLegendBar.Kind = anomaly ? ScaleLegendKind.Delta : ScaleLegendKind.Celsius;
+        TrendTable.Columns.Add(new DataGridTextColumn
+        {
+            Header = UiText.Get("ExtremeYear"), Binding = new Binding(nameof(TrendMatrixRow.Year)),
+            Width = new(.75, DataGridLengthUnitType.Star), MinWidth = 65
+        });
+        for (var ci = 0; ci < trendResults.Length; ci++)
+        {
+            var path = $"Cells[{ci}]";
+            var style = new Style(typeof(TextBlock));
+            style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
+            style.Setters.Add(new Setter(TextBlock.PaddingProperty, new Thickness(0, 0, 8, 0)));
+            style.Setters.Add(new Setter(ToolTipProperty, new Binding($"{path}.Detail")));
+            var col = new DataGridTextColumn
+            {
+                Header = $"{trendResults[ci].City.Name} (°C)", Binding = new Binding($"{path}.Text"),
+                ElementStyle = style, Width = new(1, DataGridLengthUnitType.Star), MinWidth = 85
+            };
+            if (anomaly) NumericCells.AttachDifference(col, $"{path}.Value");
+            else NumericCells.AttachTemperaturePath(col, $"{path}.Value");
+            TrendTable.Columns.Add(col);
+        }
+        var years = trendResults[0].Series.Select(p => p.Year).ToArray();
+        var byCityYear = trendResults.Select(c => c.Series.ToDictionary(p => p.Year)).ToArray();
+        TrendTable.ItemsSource = years.Select(year => new TrendMatrixRow(
+            year,
+            trendResults.Select((c, ci) =>
+            {
+                if (!byCityYear[ci].TryGetValue(year, out var pt))
+                    return new MatrixCell(null, "—", $"{c.City.Location} · {year}");
+                var val = anomaly ? pt.Anomaly : pt.Temperature;
+                var text = val is double v ? (anomaly ? v.ToString("+0.0;-0.0;0.0") : v.ToString("0.0")) : "—";
+                var rolling = anomaly ? pt.RollingAnomaly : pt.RollingTemperature;
+                var detail = $"{c.City.Location} · {year}\n" +
+                    $"Temp: {(pt.Temperature is double t ? $"{t:0.0} °C" : "—")} · Anomaly: {(pt.Anomaly is double a ? $"{a:+0.0;-0.0;0.0} °C" : "—")}" +
+                    (rolling is double r ? $"\nRolling: {(anomaly ? $"{r:+0.0;-0.0;0.0}" : $"{r:0.0}")} °C" : "") +
+                    $"\n{pt.ValidDays:N0} / {pt.ExpectedDays:N0} valid days";
+                return new MatrixCell(val, text, detail);
+            }).ToArray())).ToArray();
     }
+
+    internal sealed record TrendMatrixRow(int Year, MatrixCell[] Cells);
 
     private void CancelTrendClicked(object sender, RoutedEventArgs e)
     {
