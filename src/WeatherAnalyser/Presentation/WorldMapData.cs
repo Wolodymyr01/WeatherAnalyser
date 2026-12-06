@@ -1,13 +1,22 @@
 namespace WeatherAnalyser;
 
 /// <summary>
-/// Simplified public-domain world coastline polygons (longitude, latitude in WGS84 degrees)
-/// for 100% offline vector map rendering.
+/// Hand-authored, low-resolution offline reference coastline polygons (longitude, latitude in WGS84 degrees)
+/// created specifically for WeatherAnalyser's bundled offline map visualization.
+/// These polygons are schematic visual references only and are not derived from an external third-party map tile service.
 /// </summary>
 internal static class WorldMapData
 {
-    internal const string Attribution =
-        "Coastlines: simplified public-domain world geometry · Climate data: Open-Meteo ERA5 (0.25° grid)";
+    internal const string CoastlineProvenance =
+        "Coastlines: WeatherAnalyser built-in reference geometry (WGS84, schematic)";
+
+    internal const string DefaultDatasetAttribution = "Open-Meteo reanalysis";
+
+    internal static string BuildAttribution(string? datasetSummary)
+    {
+        var data = string.IsNullOrWhiteSpace(datasetSummary) ? DefaultDatasetAttribution : datasetSummary;
+        return $"{CoastlineProvenance} · Data: {data} · Pins: city coords (grid in tooltip)";
+    }
 
     internal static readonly (double Lon, double Lat)[][] LandPolygons =
     [

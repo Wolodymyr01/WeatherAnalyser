@@ -71,15 +71,99 @@ public partial class MainWindow
         catch (Exception exception) { EventFailed("ExportAnalysisClicked", exception, Status); }
     }
 
+    private (FrameworkElement? Visual, ChartView? Chart, string Title, string Subtitle) ResolveActiveExportVisual()
+    {
+        if (CachePanel.Visibility == Visibility.Visible || ReferenceEquals(DashboardTabs.SelectedItem, HelpTab))
+            return (null, null, "", "");
+
+        var subtitle = displayedRange is { } rng ? $"{FormatYearRange(rng)} · {FormatWindow(displayedWindow)}" : "";
+        var tab = DashboardTabs.SelectedItem;
+
+        if (ReferenceEquals(tab, TemperatureTab))
+            return (MeanChart.Model is not null ? MeanChart : null, MeanChart.Model is not null ? MeanChart : null, UiText.Get("MeanDailyTemp"), subtitle);
+
+        if (ReferenceEquals(tab, PrecipitationTab))
+        {
+            if (PrecipitationModeButton.IsChecked == true)
+                return (RainChart.Model is not null ? RainChart : null, RainChart.Model is not null ? RainChart : null, UiText.Get("Rain"), subtitle);
+            if (WeatherTypesModeButton.IsChecked == true)
+                return (ConditionsChart.Model is not null ? ConditionsChart : null, ConditionsChart.Model is not null ? ConditionsChart : null, UiText.Get("SubWeatherTypes"), subtitle);
+            if (ActiveOptionalGroup is { } group && optionalViews.TryGetValue(group, out var optView) && optView.Chart.Model is not null)
+                return (optView.Chart, optView.Chart, UiText.Get(group.ToString()), subtitle);
+            return (null, null, "", subtitle);
+        }
+
+        if (ReferenceEquals(tab, RiskTab))
+        {
+            if (RiskThresholdsMode.IsChecked == true)
+                return (MonthlyThresholdChart.Model is not null ? MonthlyThresholdChart : null, MonthlyThresholdChart.Model is not null ? MonthlyThresholdChart : null, UiText.Get("SubThresholds"), subtitle);
+            if (RiskProbabilitiesMode.IsChecked == true)
+            {
+                if (EmpiricalProbabilityMode.IsChecked == true)
+                    return (EmpiricalProbabilityChart.Model is not null ? EmpiricalProbabilityChart : null, EmpiricalProbabilityChart.Model is not null ? EmpiricalProbabilityChart : null, UiText.Get("Empirical"), subtitle);
+                if (BacktestProbabilityMode.IsChecked == true)
+                    return (CalibrationChart.Model is not null ? CalibrationChart : null, CalibrationChart.Model is not null ? CalibrationChart : null, UiText.Get("Backtest"), subtitle);
+                return (ProbabilityDayChart.Model is not null ? ProbabilityDayChart : null, ProbabilityDayChart.Model is not null ? ProbabilityDayChart : null, UiText.Get("SubProbabilities"), subtitle);
+            }
+            if (RiskExtremesMode.IsChecked == true)
+                return (ExtremeChart.Model is not null ? ExtremeChart : null, ExtremeChart.Model is not null ? ExtremeChart : null, UiText.Get("ExtremesTab"), subtitle);
+            return (null, null, "", subtitle);
+        }
+
+        if (ReferenceEquals(tab, StatisticsTab))
+        {
+            if (CorrelationModeButton.IsChecked == true)
+                return (CorrelationLagChart.Model is not null ? CorrelationLagChart : null, CorrelationLagChart.Model is not null ? CorrelationLagChart : null, UiText.Get("CrossCorrTitle"), CorrelationSummary.Text);
+            if (DistributionsModeButton.IsChecked == true)
+                return (HistogramChart.Model is not null ? HistogramChart : null, HistogramChart.Model is not null ? HistogramChart : null, DistributionTitle.Text, subtitle);
+            if (TrendsModeButton.IsChecked == true)
+                return (TrendChart.Model is not null ? TrendChart : null, TrendChart.Model is not null ? TrendChart : null, UiText.Get("SubTrends"), TrendStatus.Text);
+            return (null, null, "", subtitle);
+        }
+
+        if (ReferenceEquals(tab, RankingsTab) && ExploreMetricsMode.IsChecked == true && bulkRankingCities.Length > 0)
+            return (BulkMap, null, UiText.Get("TabExploreRank"), rankingCaption ?? subtitle);
+
+        if (ReferenceEquals(tab, TravelComfortTab) && ComfortComparisonMode.IsChecked == true && ComfortChart.Model is not null)
+            return (ComfortChart, ComfortChart, UiText.Get("SubComfortProfile"), subtitle);
+
+        return (null, null, "", subtitle);
+    }
+
+    private static string BuildExportFilter(bool hasTable, bool hasManifest, bool hasPng, bool hasSvg)
+    {
+        var parts = new List<string>();
+        if (hasTable)
+        {
+            parts.Add("Excel workbook (*.xlsx)|*.xlsx");
+            parts.Add("CSV table (*.csv)|*.csv");
+        }
+        if (hasManifest)
+            parts.Add("Analysis manifest (*.manifest.json)|*.manifest.json");
+        if (hasPng)
+            parts.Add("PNG image (*.png)|*.png");
+        if (hasSvg)
+            parts.Add("SVG vector chart (*.svg)|*.svg");
+        return string.Join("|", parts);
+    }
+
     private async Task ExportAnalysisAsync()
     {
         RememberAnalysis();
         var onRankings = ReferenceEquals(DashboardTabs.SelectedItem, RankingsTab) && bulkRankingCities.Length > 0;
         if (!onRankings && (climate.Length == 0 || latestAnalysis is null)) return;
 
+        var (activeVisual, activeChart, visualTitle, visualSubtitle) = ResolveActiveExportVisual();
+        var filter = BuildExportFilter(
+            hasTable: onRankings || latestAnalysis is not null,
+            hasManifest: latestAnalysis is not null,
+            hasPng: activeVisual is not null,
+            hasSvg: activeChart is not null);
+        if (string.IsNullOrEmpty(filter)) return;
+
         var dialog = new SaveFileDialog
         {
-            Filter = ExportFilter,
+            Filter = filter,
             DefaultExt = ".xlsx",
             FileName = onRankings ? "Weather rankings" : "Weather analysis"
         };
@@ -93,14 +177,16 @@ public partial class MainWindow
             UpdateAnalysisButtons();
             if (ext == ".png")
             {
-                FrameworkElement visual = onRankings ? BulkMap : MeanChart;
-                VisualExport.SaveElementAsPng(visual, target);
+                if (activeVisual is null)
+                    throw new InvalidOperationException("The current view does not have an exportable chart or map.");
+                VisualExport.SaveElementAsPng(activeVisual, target);
             }
             else if (ext == ".svg")
             {
-                var subtitle = displayedRange is { } rng ? $"{rng} · {displayedWindow}" : "";
-                VisualExport.SaveChartAsSvg(MeanChart, target, "Daily Mean Temperature", subtitle,
-                    climate.Select(c => c.City.Name).ToArray());
+                if (activeChart is null)
+                    throw new InvalidOperationException("Vector SVG export is only supported for chart views.");
+                VisualExport.SaveChartAsSvg(activeChart, target, visualTitle, visualSubtitle,
+                    climate.Select(c => c.City.LocalizedName).ToArray());
             }
             else
             {

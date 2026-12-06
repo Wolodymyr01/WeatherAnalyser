@@ -7,11 +7,13 @@ namespace WeatherAnalyser;
 
 public partial class MainWindow
 {
-    private static readonly string[] ProbabilityEvents = ["Single day", "At least one day", "Every day"];
+    private static string[] ProbabilityEvents =>
+        [UiText.Get("ColSingleDay"), UiText.Get("EventAtLeastOneDay"), UiText.Get("ColEveryDay")];
     private readonly LatestRequest advancedProbabilityRequest = new();
     private ProbabilityInput? advancedInput;
     private EmpiricalPeriod[] empiricalResults = [];
     private BacktestResult? backtestResult;
+    private ProbabilityEvent selectedBacktestEvent = ProbabilityEvent.Day;
     private bool empiricalRequested;
     private bool updatingAdvancedThreshold;
     private bool advancedProbabilityBusy;
@@ -22,26 +24,89 @@ public partial class MainWindow
     {
         ComparisonEvent.ItemsSource = ProbabilityEvents;
         ComparisonEvent.SelectedIndex = 0;
-        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Period), "Period", .95);
-        foreach (var (field, label) in new[] { (nameof(EmpiricalRow.Observed), "Historical (%)"), (nameof(EmpiricalRow.Normal), "Normal (%)") })
-            NumericCells.AttachBoundedPath(AddAnalysisColumn(EmpiricalProbabilityTable, field, label, .95, "0.0", nameof(EmpiricalRow.IntervalDetails)), field, 0, 100);
-        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Interval), "95% interval (%)", 1.45, tooltip: nameof(EmpiricalRow.IntervalDetails));
-        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Events), "Events", .75, "0", nameof(EmpiricalRow.IntervalDetails));
+        BuildBacktestEventToggles();
+        ConfigureAdvancedProbabilityColumns();
+    }
+
+    private void ConfigureAdvancedProbabilityColumns()
+    {
+        EmpiricalProbabilityTable.Columns.Clear();
+        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Period), UiText.Get("Period"), .95);
+        foreach (var (field, key) in new[] { (nameof(EmpiricalRow.Observed), "ColHistoricalPct"), (nameof(EmpiricalRow.Normal), "ColNormalPct") })
+            NumericCells.AttachBoundedPath(AddAnalysisColumn(EmpiricalProbabilityTable, field, UiText.Get(key), .95, "0.0", nameof(EmpiricalRow.IntervalDetails)), field, 0, 100);
+        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Interval), UiText.Get("ColInterval95"), 1.45, tooltip: nameof(EmpiricalRow.IntervalDetails));
+        AddAnalysisColumn(EmpiricalProbabilityTable, nameof(EmpiricalRow.Events), UiText.Get("ColEvents"), .75, "0", nameof(EmpiricalRow.IntervalDetails));
         empiricalYearsColumn = null;
 
-        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Event), "Event", 1.15);
-        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Model), "Model", 1.15);
-        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Count), "Outcomes", .75, "N0");
-        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Years), "Years", .6, "0");
-        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Brier), "Brier", .8, "0.0000");
-        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.NormalBrier), "Normal Brier", 1, "0.0000");
-        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.LogLoss), "Log loss", .8, "0.0000");
-        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.NormalLogLoss), "Normal log loss", 1, "0.0000");
-        AddAnalysisColumn(CalibrationTable, nameof(CalibrationRow.Bin), "Predicted range", 1);
-        AddAnalysisColumn(CalibrationTable, nameof(CalibrationRow.Model), "Model", 1);
-        AddAnalysisColumn(CalibrationTable, nameof(CalibrationRow.Predicted), "Mean predicted (%)", 1.3, "0.0");
-        AddAnalysisColumn(CalibrationTable, nameof(CalibrationRow.Observed), "Observed (%)", 1.1, "0.0");
-        AddAnalysisColumn(CalibrationTable, nameof(CalibrationRow.Count), "Outcomes", .9, "N0");
+        BacktestTable.Columns.Clear();
+        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Model), UiText.Get("ColModel"), 1.2);
+        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Count), UiText.Get("ColOutcomes"), .8, "N0");
+        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Years), UiText.Get("ColYears"), .65, "0");
+        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.Brier), UiText.Get("ColBrier"), .85, "0.0000");
+        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.NormalBrier), UiText.Get("ColNormalBrier"), 1.05, "0.0000");
+        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.LogLoss), UiText.Get("ColLogLoss"), .85, "0.0000");
+        AddAnalysisColumn(BacktestTable, nameof(BacktestRow.NormalLogLoss), UiText.Get("ColNormalLogLoss"), 1.05, "0.0000");
+
+        CalibrationTable.Columns.Clear();
+        AddAnalysisColumn(CalibrationTable, nameof(CalibrationRow.Bin), UiText.Get("ColPredictedRange"), 1);
+        AddAnalysisColumn(CalibrationTable, nameof(CalibrationRow.Model), UiText.Get("ColModel"), 1);
+        AddAnalysisColumn(CalibrationTable, nameof(CalibrationRow.Predicted), UiText.Get("ColMeanPredictedPct"), 1.3, "0.0");
+        AddAnalysisColumn(CalibrationTable, nameof(CalibrationRow.Observed), UiText.Get("ColObservedPct"), 1.1, "0.0");
+        AddAnalysisColumn(CalibrationTable, nameof(CalibrationRow.Count), UiText.Get("ColOutcomes"), .9, "N0");
+    }
+
+    private void BuildBacktestEventToggles()
+    {
+        if (BacktestEventToggles is null) return;
+        BacktestEventToggles.Children.Clear();
+        var events = Enum.GetValues<ProbabilityEvent>();
+        var labels = ProbabilityEvents;
+        for (var i = 0; i < events.Length; i++)
+        {
+            var evt = events[i];
+            var btn = new RadioButton
+            {
+                Content = labels[i],
+                GroupName = "BacktestEventGroup",
+                Style = (Style)FindResource("SegmentedRadio"),
+                IsChecked = evt == selectedBacktestEvent,
+                Margin = new Thickness(0, 0, 6, 4)
+            };
+            btn.Checked += (_, _) =>
+            {
+                selectedBacktestEvent = evt;
+                PopulateBacktestTable();
+            };
+            BacktestEventToggles.Children.Add(btn);
+        }
+    }
+
+    private void PopulateBacktestTable()
+    {
+        if (backtestResult is null)
+        {
+            BacktestTable.ItemsSource = null;
+            RenderCalibration();
+            return;
+        }
+        var rows = backtestResult.Comparisons
+            .Where(c => c.Event == selectedBacktestEvent)
+            .Select(c => new BacktestRow(c))
+            .ToArray();
+        BacktestTable.ItemsSource = rows;
+        BacktestTable.SelectedIndex = rows.Length > 0 ? 0 : -1;
+        RenderCalibration();
+    }
+
+    private void RefreshLocalizedAdvancedProbability()
+    {
+        var eventIndex = Math.Max(0, ComparisonEvent.SelectedIndex);
+        ComparisonEvent.ItemsSource = ProbabilityEvents;
+        ComparisonEvent.SelectedIndex = eventIndex;
+        BuildBacktestEventToggles();
+        ConfigureAdvancedProbabilityColumns();
+        if (backtestResult is not null) PopulateBacktestTable();
+        RefreshAdvancedProbability();
     }
 
     private void AdvancedProbabilityModeChanged(object sender, RoutedEventArgs e)
@@ -114,7 +179,7 @@ public partial class MainWindow
         ComparisonEvent.IsEnabled = input is not null;
         if (input is null)
         {
-            AdvancedProbabilityStatus.Text = "Analyse cities or open a saved analysis to compare probabilities.";
+            AdvancedProbabilityStatus.Text = UiText.Get("AdvProbEmptyStatus");
             return;
         }
         if (advancedProbabilityBusy) return;
@@ -127,8 +192,8 @@ public partial class MainWindow
         {
             if (backtestResult is null)
                 AdvancedProbabilityStatus.Text = input.Years.Count > ProbabilityBacktest.TrainingYears
-                    ? $"Uses {ProbabilityBacktest.TrainingYears} initial training years and evaluates each later year in order."
-                    : $"Backtesting requires at least {ProbabilityBacktest.TrainingYears + 1} available years.";
+                    ? UiText.Format("BacktestTrainingInfo", ProbabilityBacktest.TrainingYears)
+                    : UiText.Format("BacktestMinYearsRequired", ProbabilityBacktest.TrainingYears + 1);
             else
                 ShowBacktestContext(backtestResult);
             RenderCalibration();
@@ -174,8 +239,7 @@ public partial class MainWindow
             var result = await workflows.BacktestAsync(input.City, input.Years, input.Settings, request.Token);
             if (!advancedProbabilityRequest.CanPublish(request)) return;
             backtestResult = result;
-            BacktestTable.ItemsSource = result.Comparisons.Select(comparison => new BacktestRow(comparison)).ToArray();
-            BacktestTable.SelectedIndex = result.Comparisons.Length > 0 ? 0 : -1;
+            PopulateBacktestTable();
             ShowBacktestContext(result);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
@@ -225,12 +289,12 @@ public partial class MainWindow
             return new EmpiricalRow(PeriodLabel(normal), (period.Month - 1) * 3 + period.Segment + 1, observed,
                 double.IsFinite(basis) ? basis : null, expected, period.BlockYears);
         }).ToArray();
-        var unit = kind == ProbabilityEvent.Day ? "days" : "year-segments";
+        var unit = UiText.Get(kind == ProbabilityEvent.Day ? "UnitDaysLower" : "UnitYearSegments");
         if (empiricalYearsColumn is not null)
             empiricalYearsColumn.Visibility = kind == ProbabilityEvent.Day ? Visibility.Visible : Visibility.Collapsed;
         AdvancedProbabilityStatus.Text = rows.All(row => !row.Observed.HasValue)
-            ? $"Insufficient observed data. Each segment needs {EmpiricalProbability.MinimumYears} eligible years."
-            : $"Sample counts are valid / expected {unit}. Intervals require {EmpiricalProbability.MinimumIntervalYears} eligible years with varying outcomes.";
+            ? UiText.Format("EmpiricalInsufficient", EmpiricalProbability.MinimumYears)
+            : UiText.Format("EmpiricalSampleNote", unit, EmpiricalProbability.MinimumIntervalYears);
         EmpiricalProbabilityTable.ItemsSource = rows;
         ChartPoint Point(EmpiricalRow row) => new(row.X, row.Observed ?? double.NaN, $"{row.Period} · Historical {ProbabilityPercent(row.Observed ?? double.NaN)}\n" +
             $"{row.Events} events · {row.ObservedSamples} {unit}\n{row.IntervalDetails}", row.Frequency.Low95 ?? double.NaN, row.Frequency.High95 ?? double.NaN);
@@ -244,8 +308,8 @@ public partial class MainWindow
     private void ShowBacktestContext(BacktestResult result)
     {
         AdvancedProbabilityStatus.Text = result.Comparisons.Length == 0
-            ? "No held-out outcomes could be scored. Choose an analysis with more valid observations."
-            : $"Initial training {result.InitialTraining.First}–{result.InitialTraining.Last}. Models used only earlier years for each estimate. The Probability view retains its normal baseline.";
+            ? UiText.Get("BacktestNoOutcomes")
+            : UiText.Format("BacktestContextLine", result.InitialTraining.First, result.InitialTraining.Last);
     }
 
     private void BacktestSelectionChanged(object sender, SelectionChangedEventArgs e) => RenderCalibration();
@@ -260,23 +324,25 @@ public partial class MainWindow
             return;
         }
         var comparison = row.Comparison;
-        var decision = comparison.Model == ProbabilityModel.Normal ? "Normal baseline." :
-            comparison.SupportsCandidate ? "Candidate improved both scores overall and in a majority of held-out years." :
-            comparison.Years.Length < 5 ? "Fewer than five scored years. Evidence is insufficient to prefer this candidate." :
-            "The candidate did not meet both improvement criteria.";
-        BacktestDetails.Text = $"{row.Model} · {row.Event} · Held-out years {string.Join(", ", comparison.Years.Select(year => year.Year))}. {decision} " +
-            (comparison.Model == ProbabilityModel.Normal ? "" : "Calibration shows the candidate as a solid line and normal as a dashed line.");
+        var decision = comparison.Model == ProbabilityModel.Normal ? UiText.Get("BacktestDecisionNormal") :
+            comparison.SupportsCandidate ? UiText.Get("BacktestDecisionImproved") :
+            comparison.Years.Length < 5 ? UiText.Get("BacktestDecisionTooFewYears") :
+            UiText.Get("BacktestDecisionNotMet");
+        BacktestDetails.Text = UiText.Format("BacktestDetailsFormat", row.Model, row.Event,
+            string.Join(", ", comparison.Years.Select(year => year.Year)), decision) +
+            (comparison.Model == ProbabilityModel.Normal ? "" : " " + UiText.Get("BacktestCalibrationLegend"));
         var diagonal = new ChartSeries((Brush)FindResource("Muted"), 1, ChartKind.Line,
             [new(0, 0, ""), new(100, 100, "")], Reference: true);
         var series = new List<ChartSeries> { diagonal, CalibrationSeries(row.Model, comparison.Candidate, 0) };
-        if (comparison.Model != ProbabilityModel.Normal) series.Add(CalibrationSeries("Normal", comparison.Normal, 1));
-        CalibrationChart.Model = new(0, 100, 0, 100, series, "Observed %", XTitle: "Predicted %",
+        var normalLabel = UiText.Get("ModelNormal");
+        if (comparison.Model != ProbabilityModel.Normal) series.Add(CalibrationSeries(normalLabel, comparison.Normal, 1));
+        CalibrationChart.Model = new(0, 100, 0, 100, series, UiText.Get("ColObservedPct"), XTitle: UiText.Get("ColPredictedPct"),
             Ticks: [(0, "0"), (25, "25"), (50, "50"), (75, "75"), (100, "100")]);
         CalibrationTable.ItemsSource = comparison.Candidate.Calibration.SelectMany((bin, index) =>
         {
             var candidate = CalibrationRow.From(row.Model, bin, index);
             return comparison.Model == ProbabilityModel.Normal ? new[] { candidate } :
-                new[] { candidate, CalibrationRow.From("Normal", comparison.Normal.Calibration[index], index) };
+                new[] { candidate, CalibrationRow.From(normalLabel, comparison.Normal.Calibration[index], index) };
         }).Where(bin => bin.Count > 0).ToArray();
 
         ChartSeries CalibrationSeries(string label, ForecastScore score, int index) => new(CityColors[index], index, ChartKind.Line,
@@ -310,7 +376,9 @@ public partial class MainWindow
         public string Event => ProbabilityEvents[(int)Comparison.Event];
         public string Model => Comparison.Model switch
         {
-            ProbabilityModel.SkewNormal => "Skew-normal",
+            ProbabilityModel.Normal => UiText.Get("ModelNormal"),
+            ProbabilityModel.Empirical => UiText.Get("ModelEmpirical"),
+            ProbabilityModel.SkewNormal => UiText.Get("ModelSkewNormal"),
             ProbabilityModel.KernelDensity => "KDE",
             ProbabilityModel.Autoregressive => "AR(1)",
             _ => Comparison.Model.ToString()

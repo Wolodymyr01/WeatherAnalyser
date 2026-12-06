@@ -125,6 +125,30 @@ public sealed record AnalysisManifest(
         Cities.Select(city => city.CityId).Distinct().Count() == Cities.Length &&
         OptionalGroups is not null;
 
+    public bool Matches(SavedAnalysis analysis)
+    {
+        if (!IsValid()) return false;
+        if (RequestedRange != analysis.Requested || AvailableRange != analysis.Available) return false;
+        if (Window != analysis.Window || CustomPeriod != analysis.CustomPeriod) return false;
+        if (Month != analysis.Month || BaselineId != analysis.BaselineId) return false;
+        if (Math.Abs(Threshold - analysis.Threshold) > 1e-9) return false;
+        if (Cities.Length != analysis.Cities.Length) return false;
+        for (var i = 0; i < Cities.Length; i++)
+        {
+            var entry = Cities[i];
+            var city = analysis.Cities[i];
+            if (entry.CityId != city.City.Id ||
+                !string.Equals(entry.CountryCode, city.City.CountryCode, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(entry.TimeZone, city.City.TimeZone, StringComparison.Ordinal) ||
+                entry.Dataset != city.Dataset)
+                return false;
+        }
+        var expectedGroups = (analysis.Optional ?? []).Select(g => g.Group.ToString()).Distinct().Order().ToArray();
+        if (!OptionalGroups.Order().SequenceEqual(expectedGroups, StringComparer.Ordinal)) return false;
+        var expectedComfort = analysis.Comfort is not null && analysis.ComfortSharesBaseSnapshot;
+        return IncludesComfort == expectedComfort;
+    }
+
     public void SaveJson(string path)
     {
         if (!IsValid()) throw new InvalidDataException("Cannot save an invalid analysis manifest.");

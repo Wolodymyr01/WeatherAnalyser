@@ -27,7 +27,7 @@ public static class AnalysisStore
         var comfort = analysis.Comfort;
         if (comfort is null || !analysis.ComfortSharesBaseSnapshot || !CanEmbedComfort(comfort, analysis.Available, analysis.Cities))
             analysis = analysis with { Comfort = null, ComfortSharesBaseSnapshot = false };
-        if (analysis.Manifest is null || !analysis.Manifest.IsValid())
+        if (analysis.Manifest is null || !analysis.Manifest.Matches(analysis))
             analysis = analysis with { Manifest = AnalysisManifest.From(analysis) };
         JsonSerializer.Serialize(compressor, new SavedFile(Version, analysis), Options);
     });
@@ -69,7 +69,7 @@ public static class AnalysisStore
             !ValidOptional(analysis) ||
             analysis.Comfort is { } comfort &&
             !ComfortStore.ValidResult(comfort, analysis.Cities.Select(city => city.City.Id).ToHashSet()) ||
-            analysis.Manifest is { } manifest && !manifest.IsValid())
+            analysis.Manifest is { } manifest && !manifest.Matches(analysis))
             throw new InvalidDataException("This file is not a supported WeatherAnalyser analysis.");
 
         return analysis;

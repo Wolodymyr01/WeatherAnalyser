@@ -2125,4 +2125,160 @@
 Задайце самы заходні горад як «Апорны горад» і праглядзіце крывую зруху: дадатныя пікі (ад +1 д да +3 д) выяўляюць сінаптычныя франты надвор'я, якія рухаюцца на ўсход.
 Пасуньце паўзунок зруху побач з дыяграмай рассейвання, каб убачыць, як карэляцыя анамалій узмацняецца пры пікавай затрымцы.</value>
   </data>
+  <data name="AxisDays" xml:space="preserve">
+    <value>Дні</value>
+  </data>
+  <data name="AxisTempC" xml:space="preserve">
+    <value>Тэмпература (°C)</value>
+  </data>
+  <data name="AllCountries" xml:space="preserve">
+    <value>Усе краіны</value>
+  </data>
+  <data name="RankInitialStatus" xml:space="preserve">
+    <value>Выберыце месяц і запусціце рэйтынг, каб параўнаць і адлюстраваць гарады з кэшу на карце.</value>
+  </data>
+  <data name="RankMetricMinTemp" xml:space="preserve">
+    <value>Сутачны мінімум (°C)</value>
+  </data>
+  <data name="RankMetricMeanTemp" xml:space="preserve">
+    <value>Сутачная сярэдняя (°C)</value>
+  </data>
+  <data name="RankMetricMaxTemp" xml:space="preserve">
+    <value>Сутачны максімум (°C)</value>
+  </data>
+  <data name="RankMetricTempSd" xml:space="preserve">
+    <value>SD сутачнай сярэдняй (°C)</value>
+  </data>
+  <data name="RankMetricRain" xml:space="preserve">
+    <value>Дождж (мм)</value>
+  </data>
+  <data name="RankMetricSnow" xml:space="preserve">
+    <value>Снег (см)</value>
+  </data>
+  <data name="RankMetricClear" xml:space="preserve">
+    <value>Ясныя гадзіны (%)</value>
+  </data>
+  <data name="RankHeaderMinTemp" xml:space="preserve">
+    <value>Мін °C</value>
+  </data>
+  <data name="RankHeaderMeanTemp" xml:space="preserve">
+    <value>Сяр. °C</value>
+  </data>
+  <data name="RankHeaderMaxTemp" xml:space="preserve">
+    <value>Макс °C</value>
+  </data>
+  <data name="RankHeaderTempSd" xml:space="preserve">
+    <value>SD °C</value>
+  </data>
+  <data name="RankHeaderRain" xml:space="preserve">
+    <value>Дождж мм</value>
+  </data>
+  <data name="RankHeaderSnow" xml:space="preserve">
+    <value>Снег см</value>
+  </data>
+  <data name="RankHeaderClear" xml:space="preserve">
+    <value>Ясна %</value>
+  </data>
+  <data name="EventAtLeastOneDay" xml:space="preserve">
+    <value>Прынамсі адзін дзень</value>
+  </data>
+  <data name="ColHistoricalPct" xml:space="preserve">
+    <value>Гістарычна (%)</value>
+  </data>
+  <data name="ColNormalPct" xml:space="preserve">
+    <value>Нармальная (%)</value>
+  </data>
+  <data name="ColInterval95" xml:space="preserve">
+    <value>95% інтэрвал (%)</value>
+  </data>
+  <data name="ColEvents" xml:space="preserve">
+    <value>Падзеі</value>
+  </data>
+  <data name="ColModel" xml:space="preserve">
+    <value>Мадэль</value>
+  </data>
+  <data name="ColOutcomes" xml:space="preserve">
+    <value>Вынікі</value>
+  </data>
+  <data name="ColYears" xml:space="preserve">
+    <value>Гады</value>
+  </data>
+  <data name="ColBrier" xml:space="preserve">
+    <value>Браер</value>
+  </data>
+  <data name="ColNormalBrier" xml:space="preserve">
+    <value>Браер (нарм.)</value>
+  </data>
+  <data name="ColLogLoss" xml:space="preserve">
+    <value>Лог-страты</value>
+  </data>
+  <data name="ColNormalLogLoss" xml:space="preserve">
+    <value>Лог-страты (нарм.)</value>
+  </data>
+  <data name="ColPredictedRange" xml:space="preserve">
+    <value>Прагнозны дыяпазон</value>
+  </data>
+  <data name="ColMeanPredictedPct" xml:space="preserve">
+    <value>Сяр. прагноз (%)</value>
+  </data>
+  <data name="ColObservedPct" xml:space="preserve">
+    <value>Фактычна (%)</value>
+  </data>
+  <data name="ColPredictedPct" xml:space="preserve">
+    <value>Прагназавана (%)</value>
+  </data>
+  <data name="AdvProbEmptyStatus" xml:space="preserve">
+    <value>Прааналізуйце гарады або адкрыйце захаваны аналіз, каб параўнаць імавернасці.</value>
+  </data>
+  <data name="BacktestTrainingInfo" xml:space="preserve">
+    <value>Выкарыстоўвае {0} пачатковых гадоў навучання і паслядоўна ацэньвае кожны наступны год.</value>
+  </data>
+  <data name="BacktestMinYearsRequired" xml:space="preserve">
+    <value>Бэктэстынг патрабуе прынамсі {0} даступных гадоў.</value>
+  </data>
+  <data name="UnitDaysLower" xml:space="preserve">
+    <value>дзён</value>
+  </data>
+  <data name="UnitYearSegments" xml:space="preserve">
+    <value>год-дэкад</value>
+  </data>
+  <data name="EmpiricalInsufficient" xml:space="preserve">
+    <value>Недастаткова назіранняў. Кожны сегмент патрабуе {0} прыдатных гадоў.</value>
+  </data>
+  <data name="EmpiricalSampleNote" xml:space="preserve">
+    <value>Колькасць выбаркі — гэта сапраўдныя / чаканыя {0}. Інтэрвалы патрабуюць {1} прыдатных гадоў са зменнымі вынікамі.</value>
+  </data>
+  <data name="BacktestNoOutcomes" xml:space="preserve">
+    <value>Не ўдалося ацаніць адкладзеныя вынікі. Выберыце аналіз з большай колькасцю сапраўдных назіранняў.</value>
+  </data>
+  <data name="BacktestContextLine" xml:space="preserve">
+    <value>Пачатковае навучанне {0}–{1}. Мадэлі выкарыстоўвалі толькі папярэднія гады для кожнай ацэнкі. Укладка «Імавернасці» захоўвае нармальную базу.</value>
+  </data>
+  <data name="BacktestDecisionNormal" xml:space="preserve">
+    <value>Нармальная база.</value>
+  </data>
+  <data name="BacktestDecisionImproved" xml:space="preserve">
+    <value>Кандыдат палепшыў абедзве ацэнкі агулам і ў большасці адкладзеных гадоў.</value>
+  </data>
+  <data name="BacktestDecisionTooFewYears" xml:space="preserve">
+    <value>Менш за пяць ацэненых гадоў. Доказаў недастаткова, каб аддаць перавагу гэтаму кандыдату.</value>
+  </data>
+  <data name="BacktestDecisionNotMet" xml:space="preserve">
+    <value>Кандыдат не адпавядаў абодвум крытэрыям паляпшэння.</value>
+  </data>
+  <data name="BacktestDetailsFormat" xml:space="preserve">
+    <value>{0} · {1} · Адкладзеныя гады: {2}. {3}</value>
+  </data>
+  <data name="BacktestCalibrationLegend" xml:space="preserve">
+    <value>Каліброўка паказвае кандыдата суцэльнай лініяй, а нармальную мадэль — пункцірам.</value>
+  </data>
+  <data name="ModelNormal" xml:space="preserve">
+    <value>Нармальная</value>
+  </data>
+  <data name="ModelEmpirical" xml:space="preserve">
+    <value>Эмпірычная</value>
+  </data>
+  <data name="ModelSkewNormal" xml:space="preserve">
+    <value>Асіметрычная нармальная</value>
+  </data>
 </root>

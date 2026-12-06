@@ -2125,4 +2125,160 @@ Ouvrez Statistiques → Corrélation &amp; Décalage et gardez Portée sur Anné
 Définissez la ville la plus à l'ouest comme Référence et inspectez la courbe de décalage : des pics positifs (+1j à +3j) révèlent des fronts météo synoptiques se déplaçant vers l'est.
 Faites glisser le curseur Décalage à côté du nuage de points pour observer le resserrement de la corrélation d'anomalies au décalage maximal.</value>
   </data>
+  <data name="AxisDays" xml:space="preserve">
+    <value>Jours</value>
+  </data>
+  <data name="AxisTempC" xml:space="preserve">
+    <value>Température (°C)</value>
+  </data>
+  <data name="AllCountries" xml:space="preserve">
+    <value>Tous les pays</value>
+  </data>
+  <data name="RankInitialStatus" xml:space="preserve">
+    <value>Choisissez un mois et lancez un classement pour comparer et cartographier votre cache.</value>
+  </data>
+  <data name="RankMetricMinTemp" xml:space="preserve">
+    <value>Minimum quotidien (°C)</value>
+  </data>
+  <data name="RankMetricMeanTemp" xml:space="preserve">
+    <value>Moyenne quotidienne (°C)</value>
+  </data>
+  <data name="RankMetricMaxTemp" xml:space="preserve">
+    <value>Maximum quotidien (°C)</value>
+  </data>
+  <data name="RankMetricTempSd" xml:space="preserve">
+    <value>Écart-type quotidien (°C)</value>
+  </data>
+  <data name="RankMetricRain" xml:space="preserve">
+    <value>Pluie (mm)</value>
+  </data>
+  <data name="RankMetricSnow" xml:space="preserve">
+    <value>Neige (cm)</value>
+  </data>
+  <data name="RankMetricClear" xml:space="preserve">
+    <value>Heures dégagées (%)</value>
+  </data>
+  <data name="RankHeaderMinTemp" xml:space="preserve">
+    <value>Min °C</value>
+  </data>
+  <data name="RankHeaderMeanTemp" xml:space="preserve">
+    <value>Moy. °C</value>
+  </data>
+  <data name="RankHeaderMaxTemp" xml:space="preserve">
+    <value>Max °C</value>
+  </data>
+  <data name="RankHeaderTempSd" xml:space="preserve">
+    <value>ÉT °C</value>
+  </data>
+  <data name="RankHeaderRain" xml:space="preserve">
+    <value>Pluie mm</value>
+  </data>
+  <data name="RankHeaderSnow" xml:space="preserve">
+    <value>Neige cm</value>
+  </data>
+  <data name="RankHeaderClear" xml:space="preserve">
+    <value>Dégagé %</value>
+  </data>
+  <data name="EventAtLeastOneDay" xml:space="preserve">
+    <value>Au moins un jour</value>
+  </data>
+  <data name="ColHistoricalPct" xml:space="preserve">
+    <value>Historique (%)</value>
+  </data>
+  <data name="ColNormalPct" xml:space="preserve">
+    <value>Normale (%)</value>
+  </data>
+  <data name="ColInterval95" xml:space="preserve">
+    <value>Intervalle 95 % (%)</value>
+  </data>
+  <data name="ColEvents" xml:space="preserve">
+    <value>Événements</value>
+  </data>
+  <data name="ColModel" xml:space="preserve">
+    <value>Modèle</value>
+  </data>
+  <data name="ColOutcomes" xml:space="preserve">
+    <value>Issues</value>
+  </data>
+  <data name="ColYears" xml:space="preserve">
+    <value>Années</value>
+  </data>
+  <data name="ColBrier" xml:space="preserve">
+    <value>Brier</value>
+  </data>
+  <data name="ColNormalBrier" xml:space="preserve">
+    <value>Brier normal</value>
+  </data>
+  <data name="ColLogLoss" xml:space="preserve">
+    <value>Log-loss</value>
+  </data>
+  <data name="ColNormalLogLoss" xml:space="preserve">
+    <value>Log-loss normal</value>
+  </data>
+  <data name="ColPredictedRange" xml:space="preserve">
+    <value>Plage prédite</value>
+  </data>
+  <data name="ColMeanPredictedPct" xml:space="preserve">
+    <value>Moyenne prédite (%)</value>
+  </data>
+  <data name="ColObservedPct" xml:space="preserve">
+    <value>Observé (%)</value>
+  </data>
+  <data name="ColPredictedPct" xml:space="preserve">
+    <value>Prédit (%)</value>
+  </data>
+  <data name="AdvProbEmptyStatus" xml:space="preserve">
+    <value>Analysez des villes ou ouvrez une analyse enregistrée pour comparer les probabilités.</value>
+  </data>
+  <data name="BacktestTrainingInfo" xml:space="preserve">
+    <value>Utilise {0} années d'entraînement initiales et évalue chaque année suivante dans l'ordre.</value>
+  </data>
+  <data name="BacktestMinYearsRequired" xml:space="preserve">
+    <value>Le backtesting nécessite au moins {0} années disponibles.</value>
+  </data>
+  <data name="UnitDaysLower" xml:space="preserve">
+    <value>jours</value>
+  </data>
+  <data name="UnitYearSegments" xml:space="preserve">
+    <value>années-segments</value>
+  </data>
+  <data name="EmpiricalInsufficient" xml:space="preserve">
+    <value>Données observées insuffisantes. Chaque segment nécessite {0} années éligibles.</value>
+  </data>
+  <data name="EmpiricalSampleNote" xml:space="preserve">
+    <value>Les effectifs sont les {0} valides / attendus. Les intervalles nécessitent {1} années éligibles avec des résultats variés.</value>
+  </data>
+  <data name="BacktestNoOutcomes" xml:space="preserve">
+    <value>Aucun résultat réservé n'a pu être évalué. Choisissez une analyse avec plus d'observations valides.</value>
+  </data>
+  <data name="BacktestContextLine" xml:space="preserve">
+    <value>Entraînement initial {0}–{1}. Les modèles n'ont utilisé que les années antérieures. La vue Probabilité conserve sa référence normale.</value>
+  </data>
+  <data name="BacktestDecisionNormal" xml:space="preserve">
+    <value>Référence normale.</value>
+  </data>
+  <data name="BacktestDecisionImproved" xml:space="preserve">
+    <value>Le candidat a amélioré les deux scores globalement et dans une majorité d'années réservées.</value>
+  </data>
+  <data name="BacktestDecisionTooFewYears" xml:space="preserve">
+    <value>Moins de cinq années évaluées. Les preuves sont insuffisantes pour préférer ce candidat.</value>
+  </data>
+  <data name="BacktestDecisionNotMet" xml:space="preserve">
+    <value>Le candidat n'a pas satisfait aux deux critères d'amélioration.</value>
+  </data>
+  <data name="BacktestDetailsFormat" xml:space="preserve">
+    <value>{0} · {1} · Années réservées {2}. {3}</value>
+  </data>
+  <data name="BacktestCalibrationLegend" xml:space="preserve">
+    <value>La calibration affiche le candidat en ligne pleine et le modèle normal en pointillés.</value>
+  </data>
+  <data name="ModelNormal" xml:space="preserve">
+    <value>Normale</value>
+  </data>
+  <data name="ModelEmpirical" xml:space="preserve">
+    <value>Empirique</value>
+  </data>
+  <data name="ModelSkewNormal" xml:space="preserve">
+    <value>Normale asymétrique</value>
+  </data>
 </root>

@@ -12,16 +12,16 @@ public partial class MainWindow
 {
     private static readonly RankingMetric[] RankingMetrics =
     [
-        new(nameof(RankingRow.MinTemp), "Daily minimum (°C)", "Min °C", "°C"),
-        new(nameof(RankingRow.MeanTemp), "Daily mean (°C)", "Mean °C", "°C"),
-        new(nameof(RankingRow.MaxTemp), "Daily maximum (°C)", "Max °C", "°C"),
-        new(nameof(RankingRow.TempSpread), "Daily mean SD (°C)", "SD °C", "°C"),
-        new(nameof(RankingRow.Rain), "Rain (mm)", "Rain mm", "mm"),
-        new(nameof(RankingRow.Snow), "Snowfall (cm)", "Snow cm", "cm"),
-        new(nameof(RankingRow.Clear), "Clear hours (%)", "Clear %", "%")
+        new(nameof(RankingRow.MinTemp), "RankMetricMinTemp", "RankHeaderMinTemp", "°C"),
+        new(nameof(RankingRow.MeanTemp), "RankMetricMeanTemp", "RankHeaderMeanTemp", "°C"),
+        new(nameof(RankingRow.MaxTemp), "RankMetricMaxTemp", "RankHeaderMaxTemp", "°C"),
+        new(nameof(RankingRow.TempSpread), "RankMetricTempSd", "RankHeaderTempSd", "°C"),
+        new(nameof(RankingRow.Rain), "RankMetricRain", "RankHeaderRain", "mm"),
+        new(nameof(RankingRow.Snow), "RankMetricSnow", "RankHeaderSnow", "cm"),
+        new(nameof(RankingRow.Clear), "RankMetricClear", "RankHeaderClear", "%")
     ];
 
-    private const string AllCountriesOption = "All countries";
+    private sealed record CountryFilterOption(string? CanonicalCountry, string Label);
 
     private readonly LatestRequest rankingRequest = new();
     private bool rankingBusy;
@@ -43,7 +43,7 @@ public partial class MainWindow
         BulkRankMetric.SelectedIndex = 1;
         BulkDirection.SelectedIndex = 0;
         BulkViewMode.SelectedIndex = 0;
-        BulkCountryFilter.ItemsSource = new[] { AllCountriesOption };
+        BulkCountryFilter.ItemsSource = new[] { new CountryFilterOption(null, UiText.Get("AllCountries")) };
         BulkCountryFilter.SelectedIndex = 0;
         foreach (var metric in RankingMetrics)
         {
@@ -53,25 +53,49 @@ public partial class MainWindow
             BulkMetricChoices.Children.Add(check);
         }
         BulkMap.CitySelected += BulkMapCitySelected;
-        BulkStatus.Text = "Choose a month and run a ranking to compare and map your cache.";
+        BulkStatus.Text = UiText.Get("RankInitialStatus");
         UpdateBulkLayout();
+    }
+
+    private void RefreshLocalizedRankings()
+    {
+        if (BulkRankMetric is null) return;
+        BulkRankMetric.Items.Refresh();
+        foreach (var check in BulkMetricChoices.Children.OfType<CheckBox>())
+        {
+            if (check.Tag is RankingMetric metric) check.Content = metric.Label;
+        }
+        RefreshRankingCountries();
+        if (rankingCaption is not null && !rankingBusy)
+        {
+            UpdateRankingCaption();
+            RenderRankings(autoFitMap: false);
+        }
+        else if (bulkRankingCities.Length == 0)
+        {
+            BulkStatus.Text = UiText.Get("RankInitialStatus");
+        }
     }
 
     private void RefreshRankingCountries()
     {
         if (BulkCountryFilter is null) return;
-        var current = BulkCountryFilter.SelectedItem as string;
+        var currentCode = (BulkCountryFilter.SelectedItem as CountryFilterOption)?.CanonicalCountry;
+        var all = new CountryFilterOption(null, UiText.Get("AllCountries"));
         var countries = cachedCities
-            .Select(city => city.Country)
-            .Where(country => !string.IsNullOrWhiteSpace(country))
-            .Distinct(StringComparer.CurrentCultureIgnoreCase)
-            .OrderBy(country => country, StringComparer.CurrentCultureIgnoreCase)
-            .Prepend(AllCountriesOption)
+            .Where(city => !string.IsNullOrWhiteSpace(city.Country))
+            .GroupBy(city => city.Country, StringComparer.OrdinalIgnoreCase)
+            .Select(group =>
+            {
+                var first = group.First();
+                return new CountryFilterOption(first.Country, CityLocalizer.LocalizeCountry(first.CountryCode, first.Country));
+            })
+            .OrderBy(opt => opt.Label, StringComparer.CurrentCultureIgnoreCase)
+            .Prepend(all)
             .ToArray();
-        if (BulkCountryFilter.ItemsSource is string[] existing && existing.SequenceEqual(countries)) return;
         BulkCountryFilter.ItemsSource = countries;
-        BulkCountryFilter.SelectedItem = countries.FirstOrDefault(c => string.Equals(c, current, StringComparison.CurrentCultureIgnoreCase))
-            ?? AllCountriesOption;
+        BulkCountryFilter.SelectedItem = countries.FirstOrDefault(c => string.Equals(c.CanonicalCountry, currentCode, StringComparison.OrdinalIgnoreCase))
+            ?? all;
     }
 
     private void RankingMonthChanged()
@@ -323,8 +347,7 @@ public partial class MainWindow
             return false;
         }
 
-        var country = BulkCountryFilter?.SelectedItem as string;
-        if (string.Equals(country, AllCountriesOption, StringComparison.Ordinal)) country = null;
+        var country = (BulkCountryFilter?.SelectedItem as CountryFilterOption)?.CanonicalCountry;
         spec = new RankingFilterSpec(BulkFilterText?.Text, country, BulkCompleteOnly?.IsChecked == true, minVal, maxVal);
         return true;
     }
@@ -407,22 +430,43 @@ public partial class MainWindow
         var shortContext = rankingRange is { } rng && rankingWindow is { } win
             ? $"{MonthNames[rankingMonth]} · {rng} · {win}"
             : "";
-        var mapPoints = filtered.Select(row => new MapCityPoint(
-            row.CityId,
-            cachedCities.FirstOrDefault(c => c.Id == row.CityId)?.Name ?? row.City.Split(',')[0],
-            row.City,
-            row.Country,
-            row.Latitude,
-            row.Longitude,
-            row.MetricValue(sort.Field),
-            row.Rank,
-            row.IsComplete,
-            comparisonIds.Contains(row.CityId),
-            row.GridLatitude,
-            row.GridLongitude,
-            row.Elevation)).ToArray();
+        var datasetsByCityId = bulkRankingCities
+            .Where(item => item.Dataset is not null)
+            .ToDictionary(item => item.City.Id, item => item.Dataset!);
+        var distinctDatasets = filtered
+            .Select(row => datasetsByCityId.TryGetValue(row.CityId, out var ds) ? $"{ds.Provider} {ds.Model} ({ds.ResolutionDegrees:G}°)" : null)
+            .Where(label => label is not null)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var datasetSummary = distinctDatasets.Length > 0
+            ? string.Join(" + ", distinctDatasets)
+            : WorldMapData.DefaultDatasetAttribution;
 
-        BulkMap.SetData(mapPoints, sort.Field, sort.Label, sort.Unit, scaleMin, scaleMax, shortContext, selectedRankingCityId, autoFitMap);
+        var mapPoints = filtered.Select(row =>
+        {
+            var city = cachedCities.FirstOrDefault(c => c.Id == row.CityId);
+            var dsLabel = datasetsByCityId.TryGetValue(row.CityId, out var ds)
+                ? $"{ds.Model} ({ds.ResolutionDegrees:G}°)"
+                : null;
+            return new MapCityPoint(
+                row.CityId,
+                city?.LocalizedName ?? row.City.Split(',')[0],
+                city?.LocalizedLocation ?? row.City,
+                city?.LocalizedCountry ?? row.Country,
+                row.Latitude,
+                row.Longitude,
+                row.MetricValue(sort.Field),
+                row.Rank,
+                row.IsComplete,
+                comparisonIds.Contains(row.CityId),
+                row.GridLatitude,
+                row.GridLongitude,
+                row.Elevation,
+                dsLabel);
+        }).ToArray();
+
+        BulkMap.SetData(mapPoints, sort.Field, sort.Label, sort.Unit, scaleMin, scaleMax, shortContext, selectedRankingCityId, autoFitMap, datasetSummary);
         UpdateSelectedCityBar();
         BulkStatus.Text = rankingCaption;
     }
@@ -539,5 +583,9 @@ public partial class MainWindow
         catch (Exception exception) { EventFailed("BulkAddCompareClicked", exception, BulkStatus); }
     }
 
-    private sealed record RankingMetric(string Field, string Label, string Heading, string Unit);
+    private sealed record RankingMetric(string Field, string LabelKey, string HeadingKey, string Unit)
+    {
+        public string Label => UiText.Get(LabelKey);
+        public string Heading => UiText.Get(HeadingKey);
+    }
 }

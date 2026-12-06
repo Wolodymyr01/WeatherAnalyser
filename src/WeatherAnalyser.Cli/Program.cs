@@ -115,6 +115,7 @@ internal static class Program
         var cityId = int.Parse(RequireOption(args, "--city"), CultureInfo.InvariantCulture);
         var years = ParseYears(RequireOption(args, "--years"));
         var outPath = RequireOption(args, "--out");
+        var allowPartial = HasFlag(args, "--allow-partial");
 
         var cache = new WeatherCache(cacheDir);
         var city = cache.List().FirstOrDefault(c => c.City.Id == cityId)?.City
@@ -122,9 +123,31 @@ internal static class Program
         var loader = new HistoryLoader(new OfflineOnlyArchive(), cache);
         var plan = loader.Prepare([city], years, []);
         var history = plan.Cached.Single();
+        var missingYears = Enumerable.Range(years.First, years.Count)
+            .Where(year => !history.Chunks.ContainsKey(year))
+            .ToArray();
+        var complete = plan.CachedRange == years && missingYears.Length == 0;
+        if (!complete && !allowPartial)
+        {
+            var detail = missingYears.Length > 0
+                ? $"Missing cached years: {string.Join(", ", missingYears)}."
+                : $"Cached range ({plan.CachedRange?.ToString() ?? "none"}) does not fully cover {years}.";
+            throw new InvalidDataException(
+                $"Incomplete cached coverage for {city.Location} ({years}). {detail} Pass --allow-partial to export available cached years with explicit coverage metadata.");
+        }
+        if (missingYears.Length == years.Count)
+            throw new InvalidDataException($"No cached years available for {city.Location} within {years}.");
+
+        var presentCount = years.Count - missingYears.Length;
+        var extraMeta = new Dictionary<string, string>
+        {
+            ["weatheranalyser.partial_export"] = (!complete).ToString().ToLowerInvariant(),
+            ["weatheranalyser.coverage_ratio"] = string.Create(CultureInfo.InvariantCulture, $"{(double)presentCount / years.Count:0.####}")
+        };
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
-        ParquetExport.WriteHourlyHistory(outPath, history, years);
-        Console.WriteLine($"Exported Parquet for {city.Location} ({years}) -> {outPath}");
+        ParquetExport.WriteHourlyHistory(outPath, history, years, extraMeta);
+        var suffix = complete ? "" : $" [PARTIAL: {presentCount}/{years.Count} years; missing {string.Join(",", missingYears)}]";
+        Console.WriteLine($"Exported Parquet for {city.Location} ({years}){suffix} -> {outPath}");
         return 0;
     }
 
@@ -156,6 +179,9 @@ internal static class Program
         return null;
     }
 
+    private static bool HasFlag(string[] args, string name) =>
+        args.Any(arg => arg.Equals(name, StringComparison.OrdinalIgnoreCase));
+
     private static string RequireOption(string[] args, string name) =>
         ReadOption(args, name) ?? throw new ArgumentException($"Missing required option {name}.");
 
@@ -174,7 +200,7 @@ internal static class Program
               cache list [--cache <dir>]
               analyse --cities <id1,id2> --years <first-last> [--window <HH:mm-HH:mm|all>] --out <dir> [--cache <dir>]
               rank --years <first-last> [--window <HH:mm-HH:mm|all>] [--month <1-12>] --out <file.csv|file.xlsx> [--cache <dir>]
-              export-parquet --city <id> --years <first-last> --out <file.parquet> [--cache <dir>]
+              export-parquet --city <id> --years <first-last> --out <file.parquet> [--allow-partial] [--cache <dir>]
             """);
     }
 

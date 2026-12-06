@@ -2125,4 +2125,160 @@ Open Statistics → Correlation &amp; Lag and keep Scope on Full year (deseasona
 Set the westernmost city as Reference and inspect the Lag curve: positive peaks (+1d to +3d) reveal synoptic weather fronts moving eastward.
 Drag the Lag slider next to the scatter plot to watch the anomaly correlation tighten at the peak delay.</value>
   </data>
+  <data name="AxisDays" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="AxisTempC" xml:space="preserve">
+    <value>Temperature (°C)</value>
+  </data>
+  <data name="AllCountries" xml:space="preserve">
+    <value>All countries</value>
+  </data>
+  <data name="RankInitialStatus" xml:space="preserve">
+    <value>Choose a month and run a ranking to compare and map your cache.</value>
+  </data>
+  <data name="RankMetricMinTemp" xml:space="preserve">
+    <value>Daily minimum (°C)</value>
+  </data>
+  <data name="RankMetricMeanTemp" xml:space="preserve">
+    <value>Daily mean (°C)</value>
+  </data>
+  <data name="RankMetricMaxTemp" xml:space="preserve">
+    <value>Daily maximum (°C)</value>
+  </data>
+  <data name="RankMetricTempSd" xml:space="preserve">
+    <value>Daily mean SD (°C)</value>
+  </data>
+  <data name="RankMetricRain" xml:space="preserve">
+    <value>Rain (mm)</value>
+  </data>
+  <data name="RankMetricSnow" xml:space="preserve">
+    <value>Snowfall (cm)</value>
+  </data>
+  <data name="RankMetricClear" xml:space="preserve">
+    <value>Clear hours (%)</value>
+  </data>
+  <data name="RankHeaderMinTemp" xml:space="preserve">
+    <value>Min °C</value>
+  </data>
+  <data name="RankHeaderMeanTemp" xml:space="preserve">
+    <value>Mean °C</value>
+  </data>
+  <data name="RankHeaderMaxTemp" xml:space="preserve">
+    <value>Max °C</value>
+  </data>
+  <data name="RankHeaderTempSd" xml:space="preserve">
+    <value>SD °C</value>
+  </data>
+  <data name="RankHeaderRain" xml:space="preserve">
+    <value>Rain mm</value>
+  </data>
+  <data name="RankHeaderSnow" xml:space="preserve">
+    <value>Snow cm</value>
+  </data>
+  <data name="RankHeaderClear" xml:space="preserve">
+    <value>Clear %</value>
+  </data>
+  <data name="EventAtLeastOneDay" xml:space="preserve">
+    <value>At least one day</value>
+  </data>
+  <data name="ColHistoricalPct" xml:space="preserve">
+    <value>Historical (%)</value>
+  </data>
+  <data name="ColNormalPct" xml:space="preserve">
+    <value>Normal (%)</value>
+  </data>
+  <data name="ColInterval95" xml:space="preserve">
+    <value>95% interval (%)</value>
+  </data>
+  <data name="ColEvents" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="ColModel" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="ColOutcomes" xml:space="preserve">
+    <value>Outcomes</value>
+  </data>
+  <data name="ColYears" xml:space="preserve">
+    <value>Years</value>
+  </data>
+  <data name="ColBrier" xml:space="preserve">
+    <value>Brier</value>
+  </data>
+  <data name="ColNormalBrier" xml:space="preserve">
+    <value>Normal Brier</value>
+  </data>
+  <data name="ColLogLoss" xml:space="preserve">
+    <value>Log loss</value>
+  </data>
+  <data name="ColNormalLogLoss" xml:space="preserve">
+    <value>Normal log loss</value>
+  </data>
+  <data name="ColPredictedRange" xml:space="preserve">
+    <value>Predicted range</value>
+  </data>
+  <data name="ColMeanPredictedPct" xml:space="preserve">
+    <value>Mean predicted (%)</value>
+  </data>
+  <data name="ColObservedPct" xml:space="preserve">
+    <value>Observed (%)</value>
+  </data>
+  <data name="ColPredictedPct" xml:space="preserve">
+    <value>Predicted (%)</value>
+  </data>
+  <data name="AdvProbEmptyStatus" xml:space="preserve">
+    <value>Analyse cities or open a saved analysis to compare probabilities.</value>
+  </data>
+  <data name="BacktestTrainingInfo" xml:space="preserve">
+    <value>Uses {0} initial training years and evaluates each later year in order.</value>
+  </data>
+  <data name="BacktestMinYearsRequired" xml:space="preserve">
+    <value>Backtesting requires at least {0} available years.</value>
+  </data>
+  <data name="UnitDaysLower" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="UnitYearSegments" xml:space="preserve">
+    <value>year-segments</value>
+  </data>
+  <data name="EmpiricalInsufficient" xml:space="preserve">
+    <value>Insufficient observed data. Each segment needs {0} eligible years.</value>
+  </data>
+  <data name="EmpiricalSampleNote" xml:space="preserve">
+    <value>Sample counts are valid / expected {0}. Intervals require {1} eligible years with varying outcomes.</value>
+  </data>
+  <data name="BacktestNoOutcomes" xml:space="preserve">
+    <value>No held-out outcomes could be scored. Choose an analysis with more valid observations.</value>
+  </data>
+  <data name="BacktestContextLine" xml:space="preserve">
+    <value>Initial training {0}–{1}. Models used only earlier years for each estimate. The Probability view retains its normal baseline.</value>
+  </data>
+  <data name="BacktestDecisionNormal" xml:space="preserve">
+    <value>Normal baseline.</value>
+  </data>
+  <data name="BacktestDecisionImproved" xml:space="preserve">
+    <value>Candidate improved both scores overall and in a majority of held-out years.</value>
+  </data>
+  <data name="BacktestDecisionTooFewYears" xml:space="preserve">
+    <value>Fewer than five scored years. Evidence is insufficient to prefer this candidate.</value>
+  </data>
+  <data name="BacktestDecisionNotMet" xml:space="preserve">
+    <value>The candidate did not meet both improvement criteria.</value>
+  </data>
+  <data name="BacktestDetailsFormat" xml:space="preserve">
+    <value>{0} · {1} · Held-out years {2}. {3}</value>
+  </data>
+  <data name="BacktestCalibrationLegend" xml:space="preserve">
+    <value>Calibration shows the candidate as a solid line and normal as a dashed line.</value>
+  </data>
+  <data name="ModelNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="ModelEmpirical" xml:space="preserve">
+    <value>Empirical</value>
+  </data>
+  <data name="ModelSkewNormal" xml:space="preserve">
+    <value>Skew-normal</value>
+  </data>
 </root>

@@ -33,6 +33,11 @@ internal static partial class Program
             CheckLive().GetAwaiter().GetResult();
             return;
         }
+        if (args is ["--export-parquet-fixture", var parquetOut])
+        {
+            ExportParquetInteropFixture(parquetOut);
+            return;
+        }
         if (args is ["--benchmark"])
         {
             RunRankingBenchmark();
@@ -61,6 +66,7 @@ internal static partial class Program
             CacheAndResume(Path.Combine(root, "cache")).GetAwaiter().GetResult();
             VersionedCache(Path.Combine(root, "migration"));
             SavedFormats(Path.Combine(root, "save-formats"));
+            ManifestConsistencyChecks(Path.Combine(root, "manifest-consistency"));
             OptionalCacheAndResume(Path.Combine(root, "optional")).GetAwaiter().GetResult();
             ComfortFiles(Path.Combine(root, "comfort-files"));
             GeographicCoreChecks(Path.Combine(root, "geo"));
@@ -318,6 +324,94 @@ internal static partial class Program
         Equal(3, ranked[0].Id, "Exact capital match is #1");
         Equal(1, ranked[1].Id, "Larger population town ranks ahead of smaller village");
         Equal(4, ranked[^1].Id, "Non-exact prefix match ranks below exact name matches");
+    }
+
+    private static void ExportParquetInteropFixture(string path)
+    {
+        var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        ParquetColumn[] columns =
+        [
+            new("utc_unix_seconds", ParquetPhysicalType.Int64, false, [1735689600L, 1735693200L, 1735696800L, 1735700400L]),
+            new("temperature_2m_c", ParquetPhysicalType.Double, true, [12.5d, null, -3.25d, 0.0d]),
+            new("precipitation_mm", ParquetPhysicalType.Double, true, [0.0d, 1.5d, null, null]),
+            new("weather_code", ParquetPhysicalType.Int32, true, [0, 61, null, 3]),
+            new("city_label", ParquetPhysicalType.ByteArray, true, ["Warsaw", "Варшава", null, "Málaga"], IsUtf8: true)
+        ];
+        var meta = new Dictionary<string, string>
+        {
+            ["weatheranalyser.test"] = "pyarrow_interop",
+            ["weatheranalyser.city"] = "Warsaw, Masovia, Poland"
+        };
+        ParquetExport.Write(path, columns, meta);
+        Console.WriteLine($"Exported Parquet interop fixture -> {path}");
+    }
+
+    private static void ManifestConsistencyChecks(string root)
+    {
+        Directory.CreateDirectory(root);
+        var year = new YearRange(2025, 2025);
+        var window = new LocalWindow(new TimeOnly(17, 0), new TimeOnly(19, 0));
+        var warsawHistory = MakeHistory(Warsaw, year, 10f);
+        var londonHistory = MakeHistory(London, year, 12f);
+        var climateA = ClimateAnalysis.Calculate(warsawHistory, year, window);
+        var climateB = ClimateAnalysis.Calculate(londonHistory, year, window);
+        var baseAnalysis = new SavedAnalysis(year, year, window, [climateA, climateB], 0, Warsaw.Id, 20,
+            TemperatureMeasure.Mean, TemperatureMeasure.Mean, TemperatureMeasure.Mean, 0, 1, 36);
+        var validManifest = AnalysisManifest.From(baseAnalysis);
+        True(validManifest.Matches(baseAnalysis), "Generated manifest matches its SavedAnalysis");
+
+        // Helper to write a raw SavedFile with a tampered manifest (bypassing AnalysisStore.Save's regeneration)
+        void WriteRaw(string filePath, SavedAnalysis tampered)
+        {
+            using var fs = File.Create(filePath);
+            using var gz = new System.IO.Compression.GZipStream(fs, System.IO.Compression.CompressionLevel.Fastest);
+            JsonSerializer.Serialize(gz, new { Version = 3, Analysis = tampered });
+        }
+
+        void ExpectInvalid(string filePath, string message)
+        {
+            var threw = false;
+            try { AnalysisStore.Read(filePath); }
+            catch (InvalidDataException) { threw = true; }
+            True(threw, message);
+        }
+
+        // 1. Swapped city order / identities in manifest
+        var swappedCities = validManifest with { Cities = [validManifest.Cities[1], validManifest.Cities[0]] };
+        True(!swappedCities.Matches(baseAnalysis), "Manifest with swapped city IDs fails cross-check");
+        var swappedPath = Path.Combine(root, "swapped-cities.weatheranalysis");
+        WriteRaw(swappedPath, baseAnalysis with { Manifest = swappedCities });
+        ExpectInvalid(swappedPath, "AnalysisStore.Read rejects manifest with swapped cities");
+
+        // 2. Mismatched period in manifest
+        var wrongPeriod = validManifest with { RequestedRange = new YearRange(2020, 2025), AvailableRange = new YearRange(2020, 2025) };
+        True(!wrongPeriod.Matches(baseAnalysis), "Manifest with mismatched period fails cross-check");
+        var periodPath = Path.Combine(root, "wrong-period.weatheranalysis");
+        WriteRaw(periodPath, baseAnalysis with { Manifest = wrongPeriod });
+        ExpectInvalid(periodPath, "AnalysisStore.Read rejects manifest with mismatched period");
+
+        // 3. Mismatched dataset identity in manifest
+        var altDataset = DatasetIdentity.OpenMeteoEra5Land(52.23, 21.01, 100);
+        var wrongDataset = validManifest with { Cities = [validManifest.Cities[0] with { Dataset = altDataset }, validManifest.Cities[1]] };
+        True(!wrongDataset.Matches(baseAnalysis), "Manifest with mismatched dataset fails cross-check");
+        var datasetPath = Path.Combine(root, "wrong-dataset.weatheranalysis");
+        WriteRaw(datasetPath, baseAnalysis with { Manifest = wrongDataset });
+        ExpectInvalid(datasetPath, "AnalysisStore.Read rejects manifest with mismatched dataset");
+    }
+
+    private static CityHistory MakeHistory(City city, YearRange range, float temp)
+    {
+        var chunks = new Dictionary<int, ArchiveChunk>();
+        for (var y = range.First - 1; y <= range.Last + 1; y++)
+        {
+            var start = CityHistory.UtcJanuary(y);
+            var end = CityHistory.UtcJanuary(y + 1);
+            var hours = new Hour[(int)((end - start) / 3600)];
+            Array.Fill(hours, new Hour(temp, 0f, 0f, 0f, 0));
+            chunks[y] = new ArchiveChunk(start, hours, city.Latitude, city.Longitude, 100);
+        }
+        return new CityHistory(city, chunks);
     }
 
     private static void CityLocalizerChecks()

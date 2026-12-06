@@ -654,6 +654,8 @@ public partial class MainWindow : Window
         ApplyLocalizedPickers();
         ApplyAppearance();
         RefreshLocalizedTableHeaders();
+        RefreshLocalizedRankings();
+        RefreshLocalizedAdvancedProbability();
         RefreshQuotaNote();
         SelectedLabel.Text = UiText.Format("SelectedCitiesCount", selected.Count, 4);
         CacheViewButton.Content = cachedCities.Length > 0 ? UiText.Format("DataAndCacheCount", cachedCities.Length) : UiText.Get("DataAndCache");

@@ -13,7 +13,7 @@
             <DockPanel>
                 <Button x:Name="ThemeButton" DockPanel.Dock="Right" Content="{local:UiText SwitchToDark}" Click="ThemeClicked"
                         Background="{DynamicResource Header}" Foreground="#E1EBF4" BorderBrush="#5B788E" Margin="8,0,0,0"/>
-                <ComboBox x:Name="LanguagePicker" DockPanel.Dock="Right" Width="106" Margin="8,0,0,0"
+                <ComboBox x:Name="LanguagePicker" DockPanel.Dock="Right" MinWidth="118" Margin="8,0,0,0"
                           SelectionChanged="LanguageChanged" VerticalAlignment="Center"
                           ToolTip="{local:UiText LanguageTooltip}" AutomationProperties.Name="{local:UiText Language}">
                     <ComboBox.ItemTemplate>
@@ -513,7 +513,8 @@
                                         </StackPanel>
                                         <StackPanel x:Name="BacktestProbabilityPanel" Visibility="Collapsed">
                                             <TextBlock Text="{local:UiText BacktestNote}" Style="{StaticResource Note}" TextWrapping="Wrap"/>
-                                            <DataGrid x:Name="BacktestTable" MaxHeight="260" Margin="0,8,0,0" SelectionMode="Single"
+                                            <WrapPanel x:Name="BacktestEventToggles" Margin="0,6,0,2"/>
+                                            <DataGrid x:Name="BacktestTable" MaxHeight="260" Margin="0,4,0,0" SelectionMode="Single"
                                                       CanUserSortColumns="False" SelectionChanged="BacktestSelectionChanged" AutomationProperties.Name="Held-out model scores"/>
                                             <TextBlock x:Name="BacktestDetails" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,8,0,4"/>
                                             <local:ChartView x:Name="CalibrationChart" Height="230" AutomationProperties.Name="Held-out calibration against the diagonal"/>
@@ -653,7 +654,7 @@
                                     <WrapPanel Margin="0,0,0,8">
                                         <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
                                             <Label Content="{local:UiText ScopeLabel}" Target="{Binding ElementName=CorrelationScopePicker}" Style="{StaticResource FormLabel}"/>
-                                            <ComboBox x:Name="CorrelationScopePicker" Width="170" SelectedIndex="0" SelectionChanged="CorrelationOptionsChanged">
+                                            <ComboBox x:Name="CorrelationScopePicker" MinWidth="185" SelectedIndex="0" SelectionChanged="CorrelationOptionsChanged">
                                                 <ComboBoxItem Content="{local:UiText ScopeFullYear}"/>
                                                 <ComboBoxItem Content="{local:UiText ScopeSeason}"/>
                                                 <ComboBoxItem Content="{local:UiText ScopeMonth}"/>
@@ -665,7 +666,7 @@
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
                                             <Label Content="{local:UiText StatisticLabel}" Target="{Binding ElementName=CorrelationMeasure}" Style="{StaticResource FormLabel}"/>
-                                            <ComboBox x:Name="CorrelationMeasure" Width="135" SelectionChanged="CorrelationOptionsChanged"/>
+                                            <ComboBox x:Name="CorrelationMeasure" MinWidth="155" SelectionChanged="CorrelationOptionsChanged"/>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                                             <Label Content="{local:UiText MethodLabel}" Target="{Binding ElementName=CorrelationMethodPicker}" Style="{StaticResource FormLabel}"/>
@@ -812,16 +813,16 @@
                                     <WrapPanel Margin="0,0,0,5">
                                         <StackPanel Orientation="Horizontal" Margin="0,0,8,4">
                                             <Label Content="{local:UiText RankBy}" Target="{Binding ElementName=BulkRankMetric}" Style="{StaticResource FormLabel}"/>
-                                            <ComboBox x:Name="BulkRankMetric" Width="175" SelectionChanged="BulkDisplayChanged"/>
+                                            <ComboBox x:Name="BulkRankMetric" MinWidth="185" SelectionChanged="BulkDisplayChanged"/>
                                         </StackPanel>
-                                        <ComboBox x:Name="BulkDirection" Width="130" Margin="0,0,8,4" SelectionChanged="BulkDisplayChanged"
+                                        <ComboBox x:Name="BulkDirection" MinWidth="165" Margin="0,0,8,4" SelectionChanged="BulkDisplayChanged"
                                                   AutomationProperties.Name="Ranking order">
                                             <ComboBoxItem Content="{local:UiText HighestFirst}"/>
                                             <ComboBoxItem Content="{local:UiText LowestFirst}"/>
                                         </ComboBox>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,8,4">
                                             <Label Content="{local:UiText ViewLabel}" Target="{Binding ElementName=BulkViewMode}" Style="{StaticResource FormLabel}"/>
-                                            <ComboBox x:Name="BulkViewMode" Width="95" SelectionChanged="BulkViewModeChanged"
+                                            <ComboBox x:Name="BulkViewMode" MinWidth="135" SelectionChanged="BulkViewModeChanged"
                                                       AutomationProperties.Name="Rankings view mode">
                                                 <ComboBoxItem Content="{local:UiText ViewSplit}"/>
                                                 <ComboBoxItem Content="{local:UiText ViewTable}"/>
@@ -838,7 +839,7 @@
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,8,4">
                                             <Label Content="{local:UiText CountryLabel}" Target="{Binding ElementName=BulkCountryFilter}" Style="{StaticResource FormLabel}"/>
-                                            <ComboBox x:Name="BulkCountryFilter" Width="130" SelectionChanged="BulkFilterSelectionChanged" AutomationProperties.Name="Filter by country"/>
+                                            <ComboBox x:Name="BulkCountryFilter" MinWidth="150" DisplayMemberPath="Label" SelectionChanged="BulkFilterSelectionChanged" AutomationProperties.Name="Filter by country"/>
                                         </StackPanel>
                                         <CheckBox x:Name="BulkCompleteOnly" Content="{local:UiText CompleteOnly}" VerticalAlignment="Center" Margin="0,0,10,4"
                                                   Checked="BulkFilterCheckedChanged" Unchecked="BulkFilterCheckedChanged"/>

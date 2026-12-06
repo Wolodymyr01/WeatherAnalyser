@@ -29,7 +29,8 @@ public static class ParquetExport
 {
     private static readonly byte[] Magic = "PAR1"u8.ToArray();
 
-    public static void WriteHourlyHistory(string path, CityHistory history, YearRange range)
+    public static void WriteHourlyHistory(string path, CityHistory history, YearRange range,
+        IReadOnlyDictionary<string, string>? extraMetadata = null)
     {
         var utcTimes = new List<object?>();
         var temps = new List<object?>();
@@ -39,9 +40,16 @@ public static class ParquetExport
         var codes = new List<object?>();
 
         DatasetIdentity? dataset = null;
+        var presentYears = new List<int>();
+        var missingYears = new List<int>();
         for (var year = range.First; year <= range.Last; year++)
         {
-            if (!history.Chunks.TryGetValue(year, out var chunk)) continue;
+            if (!history.Chunks.TryGetValue(year, out var chunk))
+            {
+                missingYears.Add(year);
+                continue;
+            }
+            presentYears.Add(year);
             dataset ??= chunk.Dataset;
             for (var i = 0; i < chunk.Hours.Length; i++)
             {
@@ -61,12 +69,21 @@ public static class ParquetExport
             ["weatheranalyser.city"] = history.City.Location,
             ["weatheranalyser.timezone"] = history.City.TimeZone,
             ["weatheranalyser.years"] = $"{range.First}-{range.Last}",
+            ["weatheranalyser.complete_coverage"] = (missingYears.Count == 0).ToString().ToLowerInvariant(),
+            ["weatheranalyser.present_years"] = string.Join(",", presentYears),
+            ["weatheranalyser.missing_years"] = string.Join(",", missingYears),
+            ["weatheranalyser.actual_start_utc"] = utcTimes.Count > 0 ? Convert.ToInt64(utcTimes[0], CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture) : "",
+            ["weatheranalyser.actual_end_utc"] = utcTimes.Count > 0 ? Convert.ToInt64(utcTimes[^1], CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture) : "",
             ["weatheranalyser.provider"] = dataset?.Provider ?? "Unknown",
             ["weatheranalyser.model"] = dataset?.Model ?? "Unknown",
             ["weatheranalyser.grid"] = dataset is { } d
                 ? string.Create(CultureInfo.InvariantCulture, $"{d.Latitude:0.####},{d.Longitude:0.####},{d.Elevation:0.##}")
                 : ""
         };
+        if (extraMetadata is not null)
+        {
+            foreach (var (k, v) in extraMetadata) metadata[k] = v;
+        }
 
         ParquetColumn[] columns =
         [
@@ -94,16 +111,19 @@ public static class ParquetExport
             var chunkInfos = new List<WrittenColumnChunk>(columns.Count);
             long totalRowGroupBytes = 0;
 
-            foreach (var col in columns)
+            if (rowCount > 0)
             {
-                var pageOffset = stream.Position;
-                var pagePayload = EncodePagePayload(col);
-                var pageHeader = EncodeDataPageHeader(rowCount, pagePayload.Length);
-                stream.Write(pageHeader);
-                stream.Write(pagePayload);
-                var chunkBytes = pageHeader.Length + pagePayload.Length;
-                totalRowGroupBytes += chunkBytes;
-                chunkInfos.Add(new WrittenColumnChunk(col, pageOffset, chunkBytes));
+                foreach (var col in columns)
+                {
+                    var pageOffset = stream.Position;
+                    var pagePayload = EncodePagePayload(col);
+                    var pageHeader = EncodeDataPageHeader(rowCount, pagePayload.Length);
+                    stream.Write(pageHeader);
+                    stream.Write(pagePayload);
+                    var chunkBytes = pageHeader.Length + pagePayload.Length;
+                    totalRowGroupBytes += chunkBytes;
+                    chunkInfos.Add(new WrittenColumnChunk(col, pageOffset, chunkBytes));
+                }
             }
 
             var footerBytes = EncodeFileMetaData(columns, chunkInfos, rowCount, totalRowGroupBytes, metadata);
@@ -317,7 +337,7 @@ public static class ParquetExport
         {
             w.BeginStruct();
             w.WriteI32Field(1, (int)col.Type);
-            w.WriteI32Field(3, col.Optional ? 2 : 1); // OPTIONAL=2, REQUIRED=1
+            w.WriteI32Field(3, col.Optional ? 1 : 0); // FieldRepetitionType: REQUIRED=0, OPTIONAL=1, REPEATED=2
             w.WriteStringField(4, col.Name);
             if (col.IsUtf8 && col.Type == ParquetPhysicalType.ByteArray)
                 w.WriteI32Field(6, 0); // ConvertedType.UTF8
@@ -328,32 +348,39 @@ public static class ParquetExport
         w.WriteI64Field(3, rowCount);
 
         // field 4: row_groups (list<RowGroup>)
-        w.BeginListField(4, ThriftType.Struct, 1);
-        w.BeginStruct();
-        // RowGroup.columns (field 1)
-        w.BeginListField(1, ThriftType.Struct, chunks.Count);
-        foreach (var chunk in chunks)
+        if (rowCount == 0)
         {
+            w.BeginListField(4, ThriftType.Struct, 0);
+        }
+        else
+        {
+            w.BeginListField(4, ThriftType.Struct, 1);
             w.BeginStruct();
-            w.WriteI64Field(2, 0); // file_offset
-            w.BeginStructField(3); // ColumnMetaData
-            w.WriteI32Field(1, (int)chunk.Column.Type);
-            w.BeginListField(2, ThriftType.I32, 2); // encodings
-            w.WriteZigZag32(0); // PLAIN
-            w.WriteZigZag32(3); // RLE
-            w.BeginListField(3, ThriftType.Binary, 1); // path_in_schema
-            w.WriteStringValue(chunk.Column.Name);
-            w.WriteI32Field(4, 0); // CompressionCodec.UNCOMPRESSED
-            w.WriteI64Field(5, rowCount);
-            w.WriteI64Field(6, chunk.TotalBytes);
-            w.WriteI64Field(7, chunk.TotalBytes);
-            w.WriteI64Field(9, chunk.PageOffset);
-            w.EndStruct();
+            // RowGroup.columns (field 1)
+            w.BeginListField(1, ThriftType.Struct, chunks.Count);
+            foreach (var chunk in chunks)
+            {
+                w.BeginStruct();
+                w.WriteI64Field(2, chunk.PageOffset); // file_offset
+                w.BeginStructField(3); // ColumnMetaData
+                w.WriteI32Field(1, (int)chunk.Column.Type);
+                w.BeginListField(2, ThriftType.I32, 2); // encodings
+                w.WriteZigZag32(0); // PLAIN
+                w.WriteZigZag32(3); // RLE
+                w.BeginListField(3, ThriftType.Binary, 1); // path_in_schema
+                w.WriteStringValue(chunk.Column.Name);
+                w.WriteI32Field(4, 0); // CompressionCodec.UNCOMPRESSED
+                w.WriteI64Field(5, rowCount);
+                w.WriteI64Field(6, chunk.TotalBytes);
+                w.WriteI64Field(7, chunk.TotalBytes);
+                w.WriteI64Field(9, chunk.PageOffset);
+                w.EndStruct();
+                w.EndStruct();
+            }
+            w.WriteI64Field(2, totalRowGroupBytes);
+            w.WriteI64Field(3, rowCount);
             w.EndStruct();
         }
-        w.WriteI64Field(2, totalRowGroupBytes);
-        w.WriteI64Field(3, rowCount);
-        w.EndStruct();
 
         // field 5: key_value_metadata
         if (metadata is { Count: > 0 })
@@ -420,7 +447,7 @@ public static class ParquetExport
                     while (r.ReadFieldHeader(out var sf, out var st))
                     {
                         if (sf == 1 && st == ThriftType.I32) ptype = (ParquetPhysicalType)r.ReadI32();
-                        else if (sf == 3 && st == ThriftType.I32) optional = r.ReadI32() == 2;
+                        else if (sf == 3 && st == ThriftType.I32) optional = r.ReadI32() == 1;
                         else if (sf == 4 && st == ThriftType.Binary) name = r.ReadString();
                         else r.Skip(st);
                     }

@@ -102,9 +102,9 @@ public partial class MainWindow
         }
         var countsAxis = CountAxis(below.Concat(above).SelectMany(series => series.Points).Select(point => point.Y)
             .Where(double.IsFinite).DefaultIfEmpty().Max());
-        BelowThresholdChart.Model = new(first, last, 0, countsAxis.Max, below, "Days", XTitle: "Temperature (°C)",
+        BelowThresholdChart.Model = new(first, last, 0, countsAxis.Max, below, UiText.Get("AxisDays"), XTitle: UiText.Get("AxisTempC"),
             YIntervals: countsAxis.Intervals, VerticalGuide: threshold);
-        AboveThresholdChart.Model = new(first, last, 0, countsAxis.Max, above, "Days", XTitle: "Temperature (°C)",
+        AboveThresholdChart.Model = new(first, last, 0, countsAxis.Max, above, UiText.Get("AxisDays"), XTitle: UiText.Get("AxisTempC"),
             YIntervals: countsAxis.Intervals, VerticalGuide: threshold);
     }
 
@@ -121,7 +121,7 @@ public partial class MainWindow
                 stats.Minimum, stats.Maximum)).ToArray();
             return new ChartSeries(CityColors[cityIndex], cityIndex, ChartKind.Line, points);
         }).ToArray();
-        SetSeasonal(MonthlyThresholdChart, series, CountAxis(31), "Days", monthIndex);
+        SetSeasonal(MonthlyThresholdChart, series, CountAxis(31), UiText.Get("AxisDays"), monthIndex);
         MonthlyThresholdTable.Columns.Clear();
         MonthlyThresholdTable.CanUserSortColumns = false;
         MonthlyThresholdTable.Columns.Add(new DataGridTextColumn

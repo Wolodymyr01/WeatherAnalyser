@@ -265,16 +265,17 @@ public partial class MainWindow
         var recentSession = session;
         var groups = SelectedOptionalGroups();
         var optionalSession = downloadedOptional;
-        ArchiveEstimate.Text = UiText.Format("ArchiveChecking", range);
+        ArchiveEstimate.Text = UiText.Format("ArchiveChecking", FormatYearRange(range));
         try
         {
             var plan = await workflows.PrepareComparisonAsync(cities, range, recentSession, groups, optionalSession, operation.Token);
             if (!checkingPlan.CanPublish(operation)) return;
             preparedPlan = plan;
             var quotaShare = plan.EstimatedCalls / OpenMeteoClient.FreeCallsPerDay;
+            var rangeLabel = FormatYearRange(range);
             ArchiveEstimate.Text = plan.HttpRequests == 0
-                ? UiText.Format(plan.Base.CachedRange is null ? "ArchiveEstimateEmpty" : "ArchiveEstimateReady", range)
-                : UiText.Format("ArchiveEstimateDownload", range, plan.HttpRequests, plan.Optional.Requests.Count,
+                ? UiText.Format(plan.Base.CachedRange is null ? "ArchiveEstimateEmpty" : "ArchiveEstimateReady", rangeLabel)
+                : UiText.Format("ArchiveEstimateDownload", rangeLabel, plan.HttpRequests, plan.Optional.Requests.Count,
                     plan.EstimatedCalls, quotaShare);
             UpdateAvailability();
             UpdateActionBanner();

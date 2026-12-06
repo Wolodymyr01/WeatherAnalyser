@@ -20,7 +20,8 @@ internal sealed record MapCityPoint(
     bool IsInComparison,
     double? GridLatitude,
     double? GridLongitude,
-    double? Elevation);
+    double? Elevation,
+    string? DatasetLabel = null);
 
 internal sealed class CachedCityMapView : FrameworkElement
 {
@@ -34,6 +35,7 @@ internal sealed class CachedCityMapView : FrameworkElement
     private string metricLabel = "Daily mean (°C)";
     private string metricUnit = "°C";
     private string contextCaption = "";
+    private string datasetAttribution = WorldMapData.DefaultDatasetAttribution;
     private double scaleMin;
     private double scaleMax = 1;
     private int? selectedCityId;
@@ -69,7 +71,8 @@ internal sealed class CachedCityMapView : FrameworkElement
         double max,
         string caption,
         int? selectedId,
-        bool autoFit = false)
+        bool autoFit = false,
+        string? datasetSummary = null)
     {
         points = items.ToArray();
         metricField = field;
@@ -78,6 +81,9 @@ internal sealed class CachedCityMapView : FrameworkElement
         scaleMin = min;
         scaleMax = max;
         contextCaption = caption;
+        datasetAttribution = string.IsNullOrWhiteSpace(datasetSummary)
+            ? WorldMapData.DefaultDatasetAttribution
+            : datasetSummary;
         selectedCityId = selectedId;
         if (autoFit && points.Length > 0) FitToCities(invalidate: false);
         InvalidateVisual();
@@ -339,8 +345,9 @@ internal sealed class CachedCityMapView : FrameworkElement
             var elev = point.Elevation.HasValue
                 ? string.Create(CultureInfo.CurrentCulture, $", {point.Elevation.Value:0} m")
                 : "";
+            var sourceLabel = string.IsNullOrWhiteSpace(point.DatasetLabel) ? "Meteorological grid" : $"{point.DatasetLabel} grid";
             lines.Add(string.Create(CultureInfo.CurrentCulture,
-                $"ERA5 grid: {point.GridLatitude.Value:0.00}°, {point.GridLongitude.Value:0.00}°{elev}"));
+                $"{sourceLabel}: {point.GridLatitude.Value:0.00}°, {point.GridLongitude.Value:0.00}°{elev}"));
         }
         if (point.IsInComparison) lines.Add("Currently in active comparison");
         if (nearby.Count > 1)
@@ -497,7 +504,8 @@ internal sealed class CachedCityMapView : FrameworkElement
         }
 
         // Attribution footer (bottom-right)
-        var attribution = new FormattedText(WorldMapData.Attribution, CultureInfo.CurrentUICulture,
+        var attributionText = WorldMapData.BuildAttribution(datasetAttribution);
+        var attribution = new FormattedText(attributionText, CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight, new Typeface("Segoe UI"), 9.5, mutedBrush, dpi);
         var attrBox = new Rect(Math.Max(6, w - attribution.Width - 14), h - attribution.Height - 8,
             Math.Min(w - 12, attribution.Width + 10), attribution.Height + 4);
