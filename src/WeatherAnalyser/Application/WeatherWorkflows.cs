@@ -10,7 +10,7 @@ internal sealed record ComparisonPlan(HistoryPlan Base, OptionalPlan Optional)
 
 internal sealed record ExtremeCityResult(DailyWeather Daily, ExtremeSummary Summary);
 
-internal sealed class WeatherWorkflows(HistoryLoader loader, OptionalWeatherLoader optional)
+internal sealed class WeatherWorkflows(HistoryLoader loader, OptionalWeatherLoader optional, RankingEngine rankings)
 {
     internal Task<ExtremeCityResult[]> ExtremesAsync(City[] cities, YearRange range, double threshold, int duration,
         IReadOnlyList<CityHistory> session, CancellationToken token) => Task.Run(() =>
@@ -116,40 +116,91 @@ internal sealed class WeatherWorkflows(HistoryLoader loader, OptionalWeatherLoad
     internal Task<BacktestResult> BacktestAsync(ClimateCity city, YearRange range, ProbabilitySettings settings, CancellationToken token) =>
         Task.Run(() => ProbabilityBacktest.Calculate(city, range, settings, token), token);
 
-    internal Task<RankingRow[]> RankAsync(IReadOnlyList<City> cities, YearRange range, LocalWindow window, int month,
-        IProgress<int> progress, CancellationToken token) => Task.Run(() =>
+    internal Task<BulkRankingCity[]> RankAllMonthsAsync(IReadOnlyList<City> cities, YearRange range, LocalWindow window,
+        IProgress<int>? progress, CancellationToken token) =>
+        Task.Run(() => rankings.ComputeAllMonths(cities, range, window, progress, token), token);
+
+    internal async Task<RankingRow[]> RankAsync(IReadOnlyList<City> cities, YearRange range, LocalWindow window, int month,
+        IProgress<int> progress, CancellationToken token)
     {
-        var results = new RankingRow[cities.Count];
-        var completed = 0;
-        var options = new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = 4 };
-        Parallel.For(0, cities.Count, options, index =>
-        {
-            var city = cities[index];
-            var plan = loader.Prepare([city], range, [], token);
-            results[index] = plan.CachedRange == range
-                ? RankingRow.From(ClimateAnalysis.Calculate(plan.Cached.Single(), range, window, token), month)
-                : RankingRow.Missing(city);
-            progress.Report(Interlocked.Increment(ref completed));
-        });
-        return results;
-    }, token);
+        var all = await RankAllMonthsAsync(cities, range, window, progress, token);
+        return all.Select(item => RankingRow.FromBulk(item, month)).ToArray();
+    }
+
+    internal void PruneAnalyticalCache(IReadOnlyList<City> activeCities) =>
+        rankings.Cache.Prune(activeCities.Select(city => city.Id).ToHashSet());
 }
 
-internal sealed record RankingRow(string City, string Coverage, double? MinTemp, double? MeanTemp, double? MaxTemp,
-    double? TempSpread, double? Rain, double? Snow, double? Clear, int? Rank = null)
+internal sealed record RankingRow(
+    string City,
+    string Coverage,
+    double? MinTemp,
+    double? MeanTemp,
+    double? MaxTemp,
+    double? TempSpread,
+    double? Rain,
+    double? Snow,
+    double? Clear,
+    int? Rank = null,
+    int CityId = 0,
+    string Country = "",
+    string CountryCode = "",
+    double Latitude = 0,
+    double Longitude = 0,
+    double? GridLatitude = null,
+    double? GridLongitude = null,
+    double? Elevation = null,
+    int ValidTempDays = 0,
+    int ExpectedTempDays = 0)
 {
-    internal static RankingRow Missing(City city) => new(city.Location, "Incomplete period", null, null, null, null, null, null, null);
+    public bool IsComplete => Coverage == "Complete";
+
+    internal static RankingRow Missing(City city) => new(
+        city.Location, "Incomplete period", null, null, null, null, null, null, null,
+        CityId: city.Id, Country: city.Country, CountryCode: city.CountryCode,
+        Latitude: city.Latitude, Longitude: city.Longitude);
+
+    internal static RankingRow FromBulk(BulkRankingCity item, int index)
+    {
+        if (!item.Complete || item.Months is null || (uint)index >= (uint)item.Months.Length)
+            return Missing(item.City);
+        var month = item.Months[index];
+        return new(
+            item.City.Location, "Complete",
+            month.MinTemp, month.MeanTemp, month.MaxTemp, month.TempSpread,
+            month.Rain, month.Snow, month.Clear,
+            CityId: item.City.Id, Country: item.City.Country, CountryCode: item.City.CountryCode,
+            Latitude: item.City.Latitude, Longitude: item.City.Longitude,
+            GridLatitude: item.Dataset?.Latitude, GridLongitude: item.Dataset?.Longitude,
+            Elevation: item.Dataset?.Elevation,
+            ValidTempDays: month.ValidTempDays, ExpectedTempDays: month.ExpectedTempDays);
+    }
 
     internal static RankingRow From(ClimateCity city, int index)
     {
-        var month = city.Months[index];
-        var mean = month.Temperature(TemperatureMeasure.Mean);
-        double? Publish(double value) => double.IsFinite(value) ? value : null;
-        return new(city.City.Location, "Complete", Publish(month.Temperature(TemperatureMeasure.Minimum).Mean),
-            Publish(mean.Mean), Publish(month.Temperature(TemperatureMeasure.Maximum).Mean), Publish(mean.StandardDeviation),
-            Publish(month.PrecipitationStats(PrecipitationMeasure.Rain).Mean),
-            Publish(month.PrecipitationStats(PrecipitationMeasure.Snowfall).Mean), Publish(month.WeatherShare(WeatherType.Clear)));
+        var month = MonthlyRankingAggregate.From(city.Months[index]);
+        return new(
+            city.City.Location, "Complete",
+            month.MinTemp, month.MeanTemp, month.MaxTemp, month.TempSpread,
+            month.Rain, month.Snow, month.Clear,
+            CityId: city.City.Id, Country: city.City.Country, CountryCode: city.City.CountryCode,
+            Latitude: city.City.Latitude, Longitude: city.City.Longitude,
+            GridLatitude: city.Dataset?.Latitude, GridLongitude: city.Dataset?.Longitude,
+            Elevation: city.Dataset?.Elevation,
+            ValidTempDays: month.ValidTempDays, ExpectedTempDays: month.ExpectedTempDays);
     }
+
+    internal double? MetricValue(string field) => field switch
+    {
+        nameof(MinTemp) => MinTemp,
+        nameof(MeanTemp) => MeanTemp,
+        nameof(MaxTemp) => MaxTemp,
+        nameof(TempSpread) => TempSpread,
+        nameof(Rain) => Rain,
+        nameof(Snow) => Snow,
+        nameof(Clear) => Clear,
+        _ => null
+    };
 
     internal static RankingRow[] Order(IEnumerable<RankingRow> rows, Func<RankingRow, double?> value, bool ascending)
     {

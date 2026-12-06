@@ -82,7 +82,8 @@ public sealed class ChartView : FrameworkElement
         }
 
         var m = model;
-        plot = new Rect(52, 16, ActualWidth - 68, ActualHeight - (m.XTitle is null ? 43 : 60));
+        var topMargin = m.Unit is null ? 16 : 26;
+        plot = new Rect(52, topMargin, ActualWidth - 68, ActualHeight - topMargin - (m.XTitle is null ? 27 : 44));
         double X(double value) => plot.Left + (value - m.XMin) / (m.XMax - m.XMin) * plot.Width;
         double Y(double value) => plot.Bottom - (value - m.YMin) / (m.YMax - m.YMin) * plot.Height;
         var gridPen = new Pen((Brush)FindResource("ChartGrid"), 1);
@@ -100,7 +101,7 @@ public sealed class ChartView : FrameworkElement
             dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
             DrawText(dc, value.ToString("0.#", CultureInfo.CurrentCulture), new Point(plot.Left - 8, y), 11, right: true);
         }
-        if (m.Unit is not null) DrawText(dc, m.Unit, new Point(7, 7), 11);
+        if (m.Unit is not null) DrawText(dc, m.Unit, new Point(7, 8), 11);
         if (m.Ticks is { Length: > 0 } ticks)
         {
             for (var index = 0; index < ticks.Length; index++)

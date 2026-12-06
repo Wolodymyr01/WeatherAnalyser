@@ -1,0 +1,2284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SwitchToDark" xml:space="preserve">
+    <value>Темна тема</value>
+  </data>
+  <data name="SwitchToLight" xml:space="preserve">
+    <value>Світла тема</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Мова</value>
+  </data>
+  <data name="LanguageTooltip" xml:space="preserve">
+    <value>Вибрати мову інтерфейсу</value>
+  </data>
+  <data name="Load" xml:space="preserve">
+    <value>Відкрити…</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Зберегти…</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Експорт…</value>
+  </data>
+  <data name="ExportTooltip" xml:space="preserve">
+    <value>Експортувати таблиці (CSV/XLSX), маніфест (JSON) або графіки/мапу (SVG/PNG)</value>
+  </data>
+  <data name="DataAndCache" xml:space="preserve">
+    <value>Дані та кеш</value>
+  </data>
+  <data name="AddCityPrompt" xml:space="preserve">
+    <value>Додайте місто, щоб проаналізувати його історичну погоду.</value>
+  </data>
+  <data name="ShowSidebar" xml:space="preserve">
+    <value>Показати бічну панель</value>
+  </data>
+  <data name="HideSidebar" xml:space="preserve">
+    <value>Сховати бічну панель</value>
+  </data>
+  <data name="Cities" xml:space="preserve">
+    <value>Міста</value>
+  </data>
+  <data name="SidebarCitiesCount" xml:space="preserve">
+    <value>Міста ({0})</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="CityName" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="CountryCode" xml:space="preserve">
+    <value>Країна</value>
+  </data>
+  <data name="CountryCodeHint" xml:space="preserve">
+    <value>Необов'язковий 2-літерний код країни, напр. UA або PL</value>
+  </data>
+  <data name="SearchOpenMeteo" xml:space="preserve">
+    <value>Пошук Open-Meteo · 1 запит</value>
+  </data>
+  <data name="SearchOpenMeteoTip" xml:space="preserve">
+    <value>Один запит геокодування. Результати відсортовано за релевантністю та населенням.</value>
+  </data>
+  <data name="SearchOfflineHint" xml:space="preserve">
+    <value>Нещодавні та кешовані міста доступні офлайн.</value>
+  </data>
+  <data name="SearchEmptyHint" xml:space="preserve">
+    <value>Знайдіть нове місто або відфільтруйте збережені за назвою.</value>
+  </data>
+  <data name="CachedOnly" xml:space="preserve">
+    <value>Лише кеш</value>
+  </data>
+  <data name="ExpandCollapseAll" xml:space="preserve">
+    <value>Розгорнути / згорнути</value>
+  </data>
+  <data name="AddSelectedCity" xml:space="preserve">
+    <value>Додати вибране місто</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Видалити</value>
+  </data>
+  <data name="SourceCached" xml:space="preserve">
+    <value>Кеш</value>
+  </data>
+  <data name="SourceRecent" xml:space="preserve">
+    <value>Нещодавнє</value>
+  </data>
+  <data name="SourceOnline" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="AnalysisControls" xml:space="preserve">
+    <value>Параметри аналізу</value>
+  </data>
+  <data name="HistoricalPeriod" xml:space="preserve">
+    <value>Історичний період</value>
+  </data>
+  <data name="Latest30Years" xml:space="preserve">
+    <value>Останні 30 повних років</value>
+  </data>
+  <data name="Latest20Years" xml:space="preserve">
+    <value>Останні 20 повних років</value>
+  </data>
+  <data name="CustomYears" xml:space="preserve">
+    <value>Власні роки</value>
+  </data>
+  <data name="FirstYear" xml:space="preserve">
+    <value>Початковий рік</value>
+  </data>
+  <data name="LastYear" xml:space="preserve">
+    <value>Кінцевий рік</value>
+  </data>
+  <data name="ApplyYears" xml:space="preserve">
+    <value>Застосувати роки</value>
+  </data>
+  <data name="TempWindowTitle" xml:space="preserve">
+    <value>Часове вікно · місцевий час</value>
+  </data>
+  <data name="AllLocalHours" xml:space="preserve">
+    <value>Усі місцеві години</value>
+  </data>
+  <data name="StartTime" xml:space="preserve">
+    <value>Початок (HH:mm)</value>
+  </data>
+  <data name="EndTime" xml:space="preserve">
+    <value>Кінець (HH:mm)</value>
+  </data>
+  <data name="WindowRuleNote" xml:space="preserve">
+    <value>Початок включно, кінець виключно. Раніший кінець переходить через північ.</value>
+  </data>
+  <data name="ApplyTempWindow" xml:space="preserve">
+    <value>Застосувати часове вікно</value>
+  </data>
+  <data name="AnalyseCities" xml:space="preserve">
+    <value>Аналізувати міста</value>
+  </data>
+  <data name="StopDownload" xml:space="preserve">
+    <value>Зупинити завантаження</value>
+  </data>
+  <data name="OptionalGroups" xml:space="preserve">
+    <value>Додаткові погодні дані</value>
+  </data>
+  <data name="HumidityAndWind" xml:space="preserve">
+    <value>Вологість і вітер</value>
+  </data>
+  <data name="SolarAndCloud" xml:space="preserve">
+    <value>Сонце і хмарність</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="Baseline" xml:space="preserve">
+    <value>База</value>
+  </data>
+  <data name="City" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="Metric" xml:space="preserve">
+    <value>Метрика</value>
+  </data>
+  <data name="TabTemperature" xml:space="preserve">
+    <value>Температура</value>
+  </data>
+  <data name="TabPrecipitation" xml:space="preserve">
+    <value>Опади та Небо</value>
+  </data>
+  <data name="TabRiskExtremes" xml:space="preserve">
+    <value>Ризики та Екстремуми</value>
+  </data>
+  <data name="TabStatistics" xml:space="preserve">
+    <value>Статистика</value>
+  </data>
+  <data name="TabExploreRank" xml:space="preserve">
+    <value>Огляд і Рейтинг</value>
+  </data>
+  <data name="TabTravelComfort" xml:space="preserve">
+    <value>Подорожі та Комфорт</value>
+  </data>
+  <data name="TabHelp" xml:space="preserve">
+    <value>Довідка</value>
+  </data>
+  <data name="MonthlyTempHeading" xml:space="preserve">
+    <value>Місячна температура на 2 м</value>
+  </data>
+  <data name="ShowAllMonths" xml:space="preserve">
+    <value>Усі місяці</value>
+  </data>
+  <data name="AvgDailyMin" xml:space="preserve">
+    <value>Середній добовий мінімум</value>
+  </data>
+  <data name="AvgDailyMean" xml:space="preserve">
+    <value>Середня добова</value>
+  </data>
+  <data name="AvgDailyMax" xml:space="preserve">
+    <value>Середній добовий максимум</value>
+  </data>
+  <data name="TempMetric" xml:space="preserve">
+    <value>Показник температури</value>
+  </data>
+  <data name="MeanDiffHeading" xml:space="preserve">
+    <value>Різниця середньої температури відносно бази</value>
+  </data>
+  <data name="JanJun" xml:space="preserve">
+    <value>Січень–Червень</value>
+  </data>
+  <data name="JulDec" xml:space="preserve">
+    <value>Липень–Грудень</value>
+  </data>
+  <data name="SubPrecipitation" xml:space="preserve">
+    <value>Опади</value>
+  </data>
+  <data name="SubWeatherTypes" xml:space="preserve">
+    <value>Типи погоди</value>
+  </data>
+  <data name="FullDayPrecip" xml:space="preserve">
+    <value>Добові опади</value>
+  </data>
+  <data name="RainUnit" xml:space="preserve">
+    <value>Дощ · мм</value>
+  </data>
+  <data name="SnowUnit" xml:space="preserve">
+    <value>Сніг · см</value>
+  </data>
+  <data name="TotalPrecipUnit" xml:space="preserve">
+    <value>Загальні опади · мм екв. води</value>
+  </data>
+  <data name="RainLabel" xml:space="preserve">
+    <value>Дощ</value>
+  </data>
+  <data name="SnowLabel" xml:space="preserve">
+    <value>Сніг</value>
+  </data>
+  <data name="TotalLabel" xml:space="preserve">
+    <value>Разом</value>
+  </data>
+  <data name="TotalPrecipLabel" xml:space="preserve">
+    <value>Загальні опади</value>
+  </data>
+  <data name="PositiveRainSnow" xml:space="preserve">
+    <value>Додатні суми дощу та снігу</value>
+  </data>
+  <data name="SubThresholds" xml:space="preserve">
+    <value>Пороги</value>
+  </data>
+  <data name="SubProbabilities" xml:space="preserve">
+    <value>Імовірності</value>
+  </data>
+  <data name="ExtremesTab" xml:space="preserve">
+    <value>Екстремуми</value>
+  </data>
+  <data name="ThresholdLabel" xml:space="preserve">
+    <value>Поріг (°C)</value>
+  </data>
+  <data name="DailyStatistic" xml:space="preserve">
+    <value>Добова статистика</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Застосувати</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="DaysAboveByMonth" xml:space="preserve">
+    <value>Днів вище порогу за місяцями</value>
+  </data>
+  <data name="DaysBelowThreshold" xml:space="preserve">
+    <value>Днів нижче порогу</value>
+  </data>
+  <data name="DaysAboveThreshold" xml:space="preserve">
+    <value>Днів вище порогу</value>
+  </data>
+  <data name="MeanDaysAboveByMonth" xml:space="preserve">
+    <value>Середня кількість днів вище порогу за місяцями</value>
+  </data>
+  <data name="ThresholdProbHeading" xml:space="preserve">
+    <value>Імовірності перевищення порогів</value>
+  </data>
+  <data name="Condition" xml:space="preserve">
+    <value>Умова</value>
+  </data>
+  <data name="AtOrAbove" xml:space="preserve">
+    <value>Не нижче (≥)</value>
+  </data>
+  <data name="AtOrBelow" xml:space="preserve">
+    <value>Не вище (≤)</value>
+  </data>
+  <data name="ThresholdsC" xml:space="preserve">
+    <value>Пороги (°C)</value>
+  </data>
+  <data name="ProbNormalMode" xml:space="preserve">
+    <value>Нормальна модель</value>
+  </data>
+  <data name="ProbEmpiricalMode" xml:space="preserve">
+    <value>Порівняти зі спостереженнями</value>
+  </data>
+  <data name="ProbBacktestMode" xml:space="preserve">
+    <value>Бектестинг</value>
+  </data>
+  <data name="SingleDay" xml:space="preserve">
+    <value>Окремий день</value>
+  </data>
+  <data name="AtLeastOneDay" xml:space="preserve">
+    <value>Щонайменше один день</value>
+  </data>
+  <data name="EveryDay" xml:space="preserve">
+    <value>Кожен день</value>
+  </data>
+  <data name="ProbByPeriod" xml:space="preserve">
+    <value>Імовірності за декадами</value>
+  </data>
+  <data name="AppliedThreshold" xml:space="preserve">
+    <value>Вибраний поріг</value>
+  </data>
+  <data name="EventLabel" xml:space="preserve">
+    <value>Подія</value>
+  </data>
+  <data name="RunBacktest" xml:space="preserve">
+    <value>Запустити бектест</value>
+  </data>
+  <data name="SubCorrelation" xml:space="preserve">
+    <value>Кореляція та Зсув</value>
+  </data>
+  <data name="SubDistributions" xml:space="preserve">
+    <value>Розподіли</value>
+  </data>
+  <data name="SubTrends" xml:space="preserve">
+    <value>Тренди</value>
+  </data>
+  <data name="PeriodLabel" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="ReferenceYears" xml:space="preserve">
+    <value>Роки порівняння</value>
+  </data>
+  <data name="RollingYears" xml:space="preserve">
+    <value>Ковзне вікно (років)</value>
+  </data>
+  <data name="PlotLabel" xml:space="preserve">
+    <value>Графік</value>
+  </data>
+  <data name="TrendPlotAnomaly" xml:space="preserve">
+    <value>Аномалія (°C)</value>
+  </data>
+  <data name="TrendPlotTemp" xml:space="preserve">
+    <value>Температура (°C)</value>
+  </data>
+  <data name="ShowAllYears" xml:space="preserve">
+    <value>Усі роки</value>
+  </data>
+  <data name="TrendSummaryHeading" xml:space="preserve">
+    <value>Нахил тренду за десятиліття</value>
+  </data>
+  <data name="TrendAnnualMatrix" xml:space="preserve">
+    <value>Річні значення за містами</value>
+  </data>
+  <data name="ScopeLabel" xml:space="preserve">
+    <value>Охоплення</value>
+  </data>
+  <data name="ScopeFullYear" xml:space="preserve">
+    <value>Весь рік (аномалії)</value>
+  </data>
+  <data name="ScopeSeason" xml:space="preserve">
+    <value>Сезон (3 місяці)</value>
+  </data>
+  <data name="ScopeMonth" xml:space="preserve">
+    <value>Вибраний місяць</value>
+  </data>
+  <data name="ReferenceLabel" xml:space="preserve">
+    <value>Опорне місто</value>
+  </data>
+  <data name="StatisticLabel" xml:space="preserve">
+    <value>Статистика</value>
+  </data>
+  <data name="MethodLabel" xml:space="preserve">
+    <value>Метод</value>
+  </data>
+  <data name="StrongestLink" xml:space="preserve">
+    <value>Найсильніший зв'язок</value>
+  </data>
+  <data name="PeakLagDelay" xml:space="preserve">
+    <value>Піковий зсув</value>
+  </data>
+  <data name="SameDayAverage" xml:space="preserve">
+    <value>Середнє в той самий день</value>
+  </data>
+  <data name="CrossCorrHeading" xml:space="preserve">
+    <value>Крос-кореляція за зсувом (днів відносно опорного міста)</value>
+  </data>
+  <data name="PeakLag" xml:space="preserve">
+    <value>Піковий зсув</value>
+  </data>
+  <data name="SameDay" xml:space="preserve">
+    <value>Той самий день</value>
+  </data>
+  <data name="PairwiseMatrix" xml:space="preserve">
+    <value>Попарна матриця</value>
+  </data>
+  <data name="AnomalyScatter" xml:space="preserve">
+    <value>Діаграма розсіювання аномалій</value>
+  </data>
+  <data name="FocusLabel" xml:space="preserve">
+    <value>Фокус</value>
+  </data>
+  <data name="NormalQqPlot" xml:space="preserve">
+    <value>Нормальний Q–Q графік</value>
+  </data>
+  <data name="DistDiagnostics" xml:space="preserve">
+    <value>Діагностика розподілу</value>
+  </data>
+  <data name="SubMetricsMap" xml:space="preserve">
+    <value>Метрики та Мапа</value>
+  </data>
+  <data name="ComfortRanking" xml:space="preserve">
+    <value>Рейтинг комфорту</value>
+  </data>
+  <data name="RankMapHeading" xml:space="preserve">
+    <value>Рейтинг і мапа кешованих міст</value>
+  </data>
+  <data name="RankBy" xml:space="preserve">
+    <value>Сортувати за</value>
+  </data>
+  <data name="HighestFirst" xml:space="preserve">
+    <value>Спочатку найвищі</value>
+  </data>
+  <data name="LowestFirst" xml:space="preserve">
+    <value>Спочатку найнижчі</value>
+  </data>
+  <data name="ViewLabel" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="ViewSplit" xml:space="preserve">
+    <value>Розділений</value>
+  </data>
+  <data name="ViewTable" xml:space="preserve">
+    <value>Таблиця</value>
+  </data>
+  <data name="ViewMap" xml:space="preserve">
+    <value>Мапа</value>
+  </data>
+  <data name="RankCachedCities" xml:space="preserve">
+    <value>Оцінити кеш</value>
+  </data>
+  <data name="FilterLabel" xml:space="preserve">
+    <value>Фільтр</value>
+  </data>
+  <data name="CountryLabel" xml:space="preserve">
+    <value>Країна</value>
+  </data>
+  <data name="CompleteOnly" xml:space="preserve">
+    <value>Лише повні</value>
+  </data>
+  <data name="MinLabel" xml:space="preserve">
+    <value>Мін</value>
+  </data>
+  <data name="MaxLabel" xml:space="preserve">
+    <value>Макс</value>
+  </data>
+  <data name="ClearFilters" xml:space="preserve">
+    <value>Скинути фільтри</value>
+  </data>
+  <data name="TableColumns" xml:space="preserve">
+    <value>Стовпці таблиці</value>
+  </data>
+  <data name="MapFit" xml:space="preserve">
+    <value>Вмістити</value>
+  </data>
+  <data name="MapWorld" xml:space="preserve">
+    <value>Світ</value>
+  </data>
+  <data name="CachedCityMap" xml:space="preserve">
+    <value>Мапа міст (офлайн)</value>
+  </data>
+  <data name="Center" xml:space="preserve">
+    <value>Центрувати</value>
+  </data>
+  <data name="Compare" xml:space="preserve">
+    <value>Порівняти</value>
+  </data>
+  <data name="SubComfortProfile" xml:space="preserve">
+    <value>Профіль комфорту</value>
+  </data>
+  <data name="TravelPlannerTab" xml:space="preserve">
+    <value>Планувальник подорожей</value>
+  </data>
+  <data name="TravelConstraints" xml:space="preserve">
+    <value>Додаткові обмеження поїздки (дощ / спека)</value>
+  </data>
+  <data name="BackToAnalysis" xml:space="preserve">
+    <value>← Назад до аналізу</value>
+  </data>
+  <data name="DataCacheHeading" xml:space="preserve">
+    <value>Дані, кеш і квота архіву</value>
+  </data>
+  <data name="LocalCityCache" xml:space="preserve">
+    <value>Локальний кеш міст</value>
+  </data>
+  <data name="CityLimit" xml:space="preserve">
+    <value>Ліміт міст (1–100)</value>
+  </data>
+  <data name="ApplyLimit" xml:space="preserve">
+    <value>Застосувати ліміт</value>
+  </data>
+  <data name="AddSelectedCached" xml:space="preserve">
+    <value>Додати з кешу</value>
+  </data>
+  <data name="TimeZone" xml:space="preserve">
+    <value>Часовий пояс</value>
+  </data>
+  <data name="FirstStoredUtc" xml:space="preserve">
+    <value>Перший запис (UTC)</value>
+  </data>
+  <data name="LastStoredUtc" xml:space="preserve">
+    <value>Останній запис (UTC)</value>
+  </data>
+  <data name="SizeMiB" xml:space="preserve">
+    <value>Розмір (МіБ)</value>
+  </data>
+  <data name="SourceAndCoverage" xml:space="preserve">
+    <value>Джерело та покриття</value>
+  </data>
+  <data name="ObservationCoverage" xml:space="preserve">
+    <value>Покриття спостережень</value>
+  </data>
+  <data name="Variable" xml:space="preserve">
+    <value>Змінна</value>
+  </data>
+  <data name="Minimum" xml:space="preserve">
+    <value>Добовий мінімум</value>
+  </data>
+  <data name="Mean" xml:space="preserve">
+    <value>Добова середня</value>
+  </data>
+  <data name="Maximum" xml:space="preserve">
+    <value>Добовий максимум</value>
+  </data>
+  <data name="Rain" xml:space="preserve">
+    <value>Дощ</value>
+  </data>
+  <data name="Snowfall" xml:space="preserve">
+    <value>Сніг</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Загальні опади</value>
+  </data>
+  <data name="HelpHeading" xml:space="preserve">
+    <value>Довідка та Посібники</value>
+  </data>
+  <data name="HelpSearchLabel" xml:space="preserve">
+    <value>Пошук у довідці</value>
+  </data>
+  <data name="HelpNoMatches" xml:space="preserve">
+    <value>Не знайдено тем довідки.</value>
+  </data>
+  <data name="HelpTopicQuickStart" xml:space="preserve">
+    <value>Швидкий старт</value>
+  </data>
+  <data name="HelpTopicClimate" xml:space="preserve">
+    <value>Базовий клімат</value>
+  </data>
+  <data name="HelpTopicRisk" xml:space="preserve">
+    <value>Ризики та Екстремуми</value>
+  </data>
+  <data name="HelpTopicStats" xml:space="preserve">
+    <value>Статистика</value>
+  </data>
+  <data name="HelpTopicExplore" xml:space="preserve">
+    <value>Огляд і Подорожі</value>
+  </data>
+  <data name="HelpTopicGlossary" xml:space="preserve">
+    <value>Глосарій і Посібники</value>
+  </data>
+  <data name="HelpActionFocusSearch" xml:space="preserve">
+    <value>До пошуку міст →</value>
+  </data>
+  <data name="HelpActionOpenSettings" xml:space="preserve">
+    <value>Відкрити Налаштування →</value>
+  </data>
+  <data name="HelpActionOpenTemp" xml:space="preserve">
+    <value>Відкрити Температуру →</value>
+  </data>
+  <data name="HelpActionOpenPrecip" xml:space="preserve">
+    <value>Відкрити Опади →</value>
+  </data>
+  <data name="HelpActionOpenThresholds" xml:space="preserve">
+    <value>Відкрити Пороги →</value>
+  </data>
+  <data name="HelpActionOpenProb" xml:space="preserve">
+    <value>Відкрити Імовірності →</value>
+  </data>
+  <data name="HelpActionOpenExtremes" xml:space="preserve">
+    <value>Відкрити Екстремуми →</value>
+  </data>
+  <data name="HelpActionOpenCorr" xml:space="preserve">
+    <value>Відкрити Кореляцію →</value>
+  </data>
+  <data name="HelpActionOpenDist" xml:space="preserve">
+    <value>Відкрити Розподіли →</value>
+  </data>
+  <data name="HelpActionOpenTrends" xml:space="preserve">
+    <value>Відкрити Тренди →</value>
+  </data>
+  <data name="HelpActionOpenExplore" xml:space="preserve">
+    <value>Відкрити Огляд →</value>
+  </data>
+  <data name="HelpActionOpenTravel" xml:space="preserve">
+    <value>Відкрити Планувальник →</value>
+  </data>
+  <data name="HelpActionOpenCache" xml:space="preserve">
+    <value>Відкрити Дані та Кеш →</value>
+  </data>
+  <data name="HelpQsStep1Title" xml:space="preserve">
+    <value>1. Знайдіть і додайте до 4 міст</value>
+  </data>
+  <data name="HelpQsStep1Body" xml:space="preserve">
+    <value>Переглядайте кешовані міста ліворуч або шукайте онлайн через Open-Meteo (столиці та великі міста показуються першими).</value>
+  </data>
+  <data name="HelpQsStep2Title" xml:space="preserve">
+    <value>2. Оберіть період і місцеві години</value>
+  </data>
+  <data name="HelpQsStep2Body" xml:space="preserve">
+    <value>Перейдіть у Налаштування на бічній панелі, щоб вибрати 20, 30 або власні роки та часове вікно (напр. 17:00–19:00).</value>
+  </data>
+  <data name="HelpQsStep3Title" xml:space="preserve">
+    <value>3. Аналізуйте, порівнюйте та зберігайте офлайн</value>
+  </data>
+  <data name="HelpQsStep3Body" xml:space="preserve">
+    <value>Натисніть Аналізувати міста. Дані ERA5 зберігаються локально в кеші для подальшої роботи без інтернету.</value>
+  </data>
+  <data name="Humidity" xml:space="preserve">
+    <value>Відносна вологість (2 м)</value>
+  </data>
+  <data name="DewPoint" xml:space="preserve">
+    <value>Точка роси (2 м)</value>
+  </data>
+  <data name="WindSpeed" xml:space="preserve">
+    <value>Швидкість вітру (10 м)</value>
+  </data>
+  <data name="WindGust" xml:space="preserve">
+    <value>Максимальний порив вітру (10 м)</value>
+  </data>
+  <data name="ApparentTemperature" xml:space="preserve">
+    <value>Відчувана температура</value>
+  </data>
+  <data name="CloudCover" xml:space="preserve">
+    <value>Загальна хмарність</value>
+  </data>
+  <data name="SolarEnergy" xml:space="preserve">
+    <value>Сонячна енергія</value>
+  </data>
+  <data name="Sunshine" xml:space="preserve">
+    <value>Сонячне сяйво</value>
+  </data>
+  <data name="Missing" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="NoChartData" xml:space="preserve">
+    <value>Немає даних для цього подання</value>
+  </data>
+  <data name="UseCached" xml:space="preserve">
+    <value>Використати кешовані роки</value>
+  </data>
+  <data name="AnalyseCachedCities" xml:space="preserve">
+    <value>Аналізувати кешовані міста</value>
+  </data>
+  <data name="AnalyseCachedTooltip" xml:space="preserve">
+    <value>Проаналізувати повні роки, уже збережені для вибраних міст, поки триває завантаження.</value>
+  </data>
+  <data name="NoCachedComparison" xml:space="preserve">
+    <value>Вибрані міста ще не мають спільних повних років у кеші. Виберіть кешовані міста або повторіть спробу в міру завантаження.</value>
+  </data>
+  <data name="DownloadMissing" xml:space="preserve">
+    <value>Завантажити відсутні дані</value>
+  </data>
+  <data name="DownloadProgress" xml:space="preserve">
+    <value>Перебіг завантаження з архіву</value>
+  </data>
+  <data name="ArchiveDataMismatch" xml:space="preserve">
+    <value>{0}: Дані архіву не відповідають кешованому набору даних або очікуваному погодинному формату.</value>
+  </data>
+  <data name="ArchiveCacheError" xml:space="preserve">
+    <value>{0}: Не вдалося оновити локальний кеш.</value>
+  </data>
+  <data name="ArchiveRequestError" xml:space="preserve">
+    <value>{0}: Помилка запиту до архіву. Спробуйте пізніше.</value>
+  </data>
+  <data name="OptionalValue" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="OptionalCell" xml:space="preserve">
+    <value>{0} · {1}
+{2} {3} · {4:N0} узгоджених днів
+{5:N0} придатних днів · {6:N0} дійсних / {7:N0} наявних / {8:N0} очікуваних</value>
+  </data>
+  <data name="OptionalNote" xml:space="preserve">
+    <value>{0} · {1}. Місячні значення усереднюють повні місцеві доби на збіжні дати серед міст із придатними днями.</value>
+  </data>
+  <data name="OptionalAverage" xml:space="preserve">
+    <value>Середнє за добу</value>
+  </data>
+  <data name="OptionalPeak" xml:space="preserve">
+    <value>Добовий максимум</value>
+  </data>
+  <data name="OptionalTotal" xml:space="preserve">
+    <value>Сума за добу</value>
+  </data>
+  <data name="ArchivePickCities" xml:space="preserve">
+    <value>Виберіть міста, щоб оцінити вартість запиту до архіву.</value>
+  </data>
+  <data name="ArchiveChecking" xml:space="preserve">
+    <value>Перевірка локального покриття для {0}…</value>
+  </data>
+  <data name="ArchiveEstimateReady" xml:space="preserve">
+    <value>Оцінка архіву для {0} · 0 HTTP-запитів · готово офлайн.</value>
+  </data>
+  <data name="ArchiveEstimateEmpty" xml:space="preserve">
+    <value>Оцінка архіву для {0} · 0 HTTP-запитів · немає сумісних спільних років.</value>
+  </data>
+  <data name="ArchiveEstimateDownload" xml:space="preserve">
+    <value>Оцінка архіву для {0} · {1:N0} HTTP-запитів ({2:N0} додаткових) · ≈ {3:N1} викликів квоти ({4:P1} денного ліміту), без урахування повторів.</value>
+  </data>
+  <data name="ArchiveEstimateError" xml:space="preserve">
+    <value>Не вдалося перевірити кеш міста. Спробуйте ще раз.</value>
+  </data>
+  <data name="DownloadCount" xml:space="preserve">
+    <value>Виконано {0:N0} із {1:N0} запитів</value>
+  </data>
+  <data name="DownloadCity" xml:space="preserve">
+    <value>Завантаження {0} · ERA5 · {1}</value>
+  </data>
+  <data name="DownloadGroup" xml:space="preserve">
+    <value>Завантаження {0} · {1} · {2}</value>
+  </data>
+  <data name="DownloadFinished" xml:space="preserve">
+    <value>Завантаження завершено. Доступні дані збережено в кеші.</value>
+  </data>
+  <data name="DownloadStopped" xml:space="preserve">
+    <value>Завантаження зупинено. Завершені фрагменти доступні.</value>
+  </data>
+  <data name="DownloadFailed" xml:space="preserve">
+    <value>Деякі запитані дані не вдалося завантажити. Завершені фрагменти доступні.</value>
+  </data>
+  <data name="OptionalFailed" xml:space="preserve">
+    <value>{0} · не вдалося завантажити: {1}.</value>
+  </data>
+  <data name="DownloadNoOptional" xml:space="preserve">
+    <value>Вибрані додаткові групи не дали придатних спостережень для цього порівняння.</value>
+  </data>
+  <data name="StatusLoadingCached" xml:space="preserve">
+    <value>Завантаження збережених погодинних даних для {0}…</value>
+  </data>
+  <data name="ComfortTab" xml:space="preserve">
+    <value>Комфорт</value>
+  </data>
+  <data name="ComfortEdit" xml:space="preserve">
+    <value>Редагувати профіль…</value>
+  </data>
+  <data name="ComfortNew" xml:space="preserve">
+    <value>Новий профіль…</value>
+  </data>
+  <data name="ComfortCopy" xml:space="preserve">
+    <value>Дублювати…</value>
+  </data>
+  <data name="ComfortSave" xml:space="preserve">
+    <value>Зберегти профіль…</value>
+  </data>
+  <data name="ComfortOpen" xml:space="preserve">
+    <value>Відкрити профіль…</value>
+  </data>
+  <data name="ComfortApply" xml:space="preserve">
+    <value>Аналізувати кешовані міста</value>
+  </data>
+  <data name="ComfortCancel" xml:space="preserve">
+    <value>Скасувати обчислення</value>
+  </data>
+  <data name="ComfortEmpty" xml:space="preserve">
+    <value>Створіть або відкрийте профіль, а потім проаналізуйте вибрані міста з кешу.</value>
+  </data>
+  <data name="ComfortCalculating" xml:space="preserve">
+    <value>Читання кешованих спостережень · {0:N0}/{1:N0} міст</value>
+  </data>
+  <data name="ComfortReady" xml:space="preserve">
+    <value>{0} · {1} · {2}. Частки розраховано за узгодженими придатними датами. Покриття та кількість вибірок наведено в таблиці.</value>
+  </data>
+  <data name="ComfortNoData" xml:space="preserve">
+    <value>Вибрані міста не мають придатних часових вікон. Перевірте роки, місцеві години та потрібні групи змінних.</value>
+  </data>
+  <data name="ComfortMissingGroups" xml:space="preserve">
+    <value>Потрібні додаткові дані: {0}. Виберіть ці групи в розділі «Додаткові погодні дані», якщо бракує покриття.</value>
+  </data>
+  <data name="ComfortProfileError" xml:space="preserve">
+    <value>Перед застосуванням перевірте назву профілю, місцеві години, назви рівнів і межі правил.</value>
+  </data>
+  <data name="ComfortProfileIO" xml:space="preserve">
+    <value>Не вдалося відкрити або зберегти профіль комфорту.</value>
+  </data>
+  <data name="ComfortRunError" xml:space="preserve">
+    <value>Не вдалося обчислити комфорт із кешу.</value>
+  </data>
+  <data name="ComfortName" xml:space="preserve">
+    <value>Назва профілю</value>
+  </data>
+  <data name="ComfortHours" xml:space="preserve">
+    <value>Місцеві години</value>
+  </data>
+  <data name="ComfortAllHours" xml:space="preserve">
+    <value>Усі місцеві години</value>
+  </data>
+  <data name="ComfortStart" xml:space="preserve">
+    <value>Початок (HH:mm)</value>
+  </data>
+  <data name="ComfortEnd" xml:space="preserve">
+    <value>Кінець (HH:mm)</value>
+  </data>
+  <data name="ComfortMode" xml:space="preserve">
+    <value>Вікно підходить, коли</value>
+  </data>
+  <data name="ComfortAnyHour" xml:space="preserve">
+    <value>Підходить будь-яка година</value>
+  </data>
+  <data name="ComfortEveryHour" xml:space="preserve">
+    <value>Підходить кожна година</value>
+  </data>
+  <data name="ComfortFraction" xml:space="preserve">
+    <value>Підходить мінімальна частка годин</value>
+  </data>
+  <data name="ComfortPercent" xml:space="preserve">
+    <value>Мінімальний відсоток годин (%)</value>
+  </data>
+  <data name="ComfortLevels" xml:space="preserve">
+    <value>Рівні вподобань, спершу найвищий</value>
+  </data>
+  <data name="ComfortLevelName" xml:space="preserve">
+    <value>Назва рівня</value>
+  </data>
+  <data name="ComfortLevelUp" xml:space="preserve">
+    <value>Вище</value>
+  </data>
+  <data name="ComfortLevelDown" xml:space="preserve">
+    <value>Нижче</value>
+  </data>
+  <data name="ComfortAddLevel" xml:space="preserve">
+    <value>Додати рівень</value>
+  </data>
+  <data name="ComfortRemove" xml:space="preserve">
+    <value>Видалити</value>
+  </data>
+  <data name="ComfortRemoveRule" xml:space="preserve">
+    <value>Видалити правило</value>
+  </data>
+  <data name="ComfortRuleJoin" xml:space="preserve">
+    <value>Усі правила в одній пронумерованій групі мають виконуватися одночасно. Збіг у будь-якій групі робить годину придатною.</value>
+  </data>
+  <data name="ComfortGroup" xml:space="preserve">
+    <value>Група АБО</value>
+  </data>
+  <data name="ComfortVariable" xml:space="preserve">
+    <value>Змінна</value>
+  </data>
+  <data name="ComfortMinimum" xml:space="preserve">
+    <value>Мінімум</value>
+  </data>
+  <data name="ComfortMaximum" xml:space="preserve">
+    <value>Максимум</value>
+  </data>
+  <data name="ComfortAddRule" xml:space="preserve">
+    <value>Додати правило</value>
+  </data>
+  <data name="ComfortExample" xml:space="preserve">
+    <value>Приклад за температурою</value>
+  </data>
+  <data name="ComfortExampleName" xml:space="preserve">
+    <value>Приклад за температурою</value>
+  </data>
+  <data name="ComfortIdeal" xml:space="preserve">
+    <value>Ідеально</value>
+  </data>
+  <data name="ComfortGood" xml:space="preserve">
+    <value>Добре</value>
+  </data>
+  <data name="ComfortModerate" xml:space="preserve">
+    <value>Помірно</value>
+  </data>
+  <data name="ComfortTolerable" xml:space="preserve">
+    <value>Прийнятно</value>
+  </data>
+  <data name="ComfortLevelDefault" xml:space="preserve">
+    <value>Рівень {0}</value>
+  </data>
+  <data name="ComfortApplyProfile" xml:space="preserve">
+    <value>Застосувати профіль</value>
+  </data>
+  <data name="ComfortClose" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="ComfortBounds" xml:space="preserve">
+    <value>Залиште одну межу порожньою для відкритого діапазону. Межі включні.</value>
+  </data>
+  <data name="ComfortTemperature" xml:space="preserve">
+    <value>Температура</value>
+  </data>
+  <data name="ComfortRain" xml:space="preserve">
+    <value>Дощ за попередню годину</value>
+  </data>
+  <data name="ComfortHumidity" xml:space="preserve">
+    <value>Відносна вологість</value>
+  </data>
+  <data name="ComfortDewPoint" xml:space="preserve">
+    <value>Точка роси</value>
+  </data>
+  <data name="ComfortWindSpeed" xml:space="preserve">
+    <value>Швидкість вітру</value>
+  </data>
+  <data name="ComfortWindGust" xml:space="preserve">
+    <value>Порив вітру</value>
+  </data>
+  <data name="ComfortApparentTemperature" xml:space="preserve">
+    <value>Відчувана температура</value>
+  </data>
+  <data name="ComfortCloudCover" xml:space="preserve">
+    <value>Хмарність</value>
+  </data>
+  <data name="ComfortSolarIrradiance" xml:space="preserve">
+    <value>Середня сонячна радіація за попередню годину</value>
+  </data>
+  <data name="ComfortSunshine" xml:space="preserve">
+    <value>Сонячне сяйво за попередню годину</value>
+  </data>
+  <data name="ComfortMonth" xml:space="preserve">
+    <value>За місяцями</value>
+  </data>
+  <data name="ComfortSeason" xml:space="preserve">
+    <value>За сезонами</value>
+  </data>
+  <data name="ComfortWinter" xml:space="preserve">
+    <value>Зима</value>
+  </data>
+  <data name="ComfortSpring" xml:space="preserve">
+    <value>Весна</value>
+  </data>
+  <data name="ComfortSummer" xml:space="preserve">
+    <value>Літо</value>
+  </data>
+  <data name="ComfortAutumn" xml:space="preserve">
+    <value>Осінь</value>
+  </data>
+  <data name="ComfortAtLeast" xml:space="preserve">
+    <value>Цей рівень або краще</value>
+  </data>
+  <data name="ComfortNoMatch" xml:space="preserve">
+    <value>Нижче всіх рівнів</value>
+  </data>
+  <data name="ComfortUnavailable" xml:space="preserve">
+    <value>Недоступно</value>
+  </data>
+  <data name="ComfortDate" xml:space="preserve">
+    <value>Місцева дата</value>
+  </data>
+  <data name="ComfortDaily" xml:space="preserve">
+    <value>Поденна розбивка</value>
+  </data>
+  <data name="ComfortCoverage" xml:space="preserve">
+    <value>Дійсні / очікувані години</value>
+  </data>
+  <data name="ComfortMatched" xml:space="preserve">
+    <value>Узгоджені дні</value>
+  </data>
+  <data name="ComfortPerMonth" xml:space="preserve">
+    <value>Період</value>
+  </data>
+  <data name="ComfortInterval" xml:space="preserve">
+    <value>95% інтервал</value>
+  </data>
+  <data name="ComfortCityValue" xml:space="preserve">
+    <value>{0} (%)</value>
+  </data>
+  <data name="ComfortShareDetail" xml:space="preserve">
+    <value>{0} · {1}
+{2} · {3:N0}/{4:N0} відповідних днів
+{5:N0} придатних / {6:N0} очікуваних · {8:N0} узгоджених років
+95% інтервал: {7}</value>
+  </data>
+  <data name="ComfortIntervalNoMatchedDays" xml:space="preserve">
+    <value>недоступний, оскільки немає узгоджених днів</value>
+  </data>
+  <data name="ComfortIntervalTooFewYears" xml:space="preserve">
+    <value>недоступний, оскільки менше восьми років мають узгоджені дні</value>
+  </data>
+  <data name="ComfortIntervalConstantOutcome" xml:space="preserve">
+    <value>недоступний, оскільки в усіх узгоджених роках показник однаковий. Історична оцінка все одно має невизначеність.</value>
+  </data>
+  <data name="ComfortIntervalNote" xml:space="preserve">
+    <value>Інтервали потребують вісім узгоджених років і варіації між роками. Спостережувані 0% або 100% все одно мають невизначеність.</value>
+  </data>
+  <data name="ComfortSeparateSnapshot" xml:space="preserve">
+    <value>Ці результати комфорту належать до окремого порівняння. Збережіть їх кнопкою «Зберегти результати».</value>
+  </data>
+  <data name="ComfortBetween" xml:space="preserve">
+    <value>{0:N1}–{1:N1}%</value>
+  </data>
+  <data name="ComfortChart" xml:space="preserve">
+    <value>Історична частота комфорту</value>
+  </data>
+  <data name="ComfortResultStale" xml:space="preserve">
+    <value>Показано останній обчислений профіль і період. Проаналізуйте знову, щоб застосувати поточні налаштування.</value>
+  </data>
+  <data name="ComfortFileFilter" xml:space="preserve">
+    <value>Профіль комфорту WeatherAnalyser (*.weathercomfort)|*.weathercomfort</value>
+  </data>
+  <data name="ComfortComparison" xml:space="preserve">
+    <value>Сезонне порівняння</value>
+  </data>
+  <data name="ComfortRankingTitle" xml:space="preserve">
+    <value>Рейтинг кешованих міст за застосованим профілем</value>
+  </data>
+  <data name="ComfortRankExplain" xml:space="preserve">
+    <value>Рейтинги використовують спільний набір дат із принаймні 80% покриттям у кожному календарному місяці. Міста можуть бути виключені для досягнення цього порогу. Придатне опорне місто залишається в когорті. Критерії використовують цей рівень або краще.</value>
+  </data>
+  <data name="ComfortRunRank" xml:space="preserve">
+    <value>Оцінити кешовані міста</value>
+  </data>
+  <data name="ComfortRankSettings" xml:space="preserve">
+    <value>Критерії оцінювання та фільтри</value>
+  </data>
+  <data name="ComfortRankLevel" xml:space="preserve">
+    <value>Рівень комфорту</value>
+  </data>
+  <data name="ComfortRankWeight" xml:space="preserve">
+    <value>Вага</value>
+  </data>
+  <data name="ComfortRankLow" xml:space="preserve">
+    <value>Мінімум шкали (%)</value>
+  </data>
+  <data name="ComfortRankHigh" xml:space="preserve">
+    <value>Максимум шкали (%)</value>
+  </data>
+  <data name="ComfortRankDirection" xml:space="preserve">
+    <value>Більше — краще</value>
+  </data>
+  <data name="ComfortRankFilter" xml:space="preserve">
+    <value>Мінімальна частка (%)</value>
+  </data>
+  <data name="ComfortRankBadCriteria" xml:space="preserve">
+    <value>Задайте коректні межі оцінювання та принаймні одну додатну вагу.</value>
+  </data>
+  <data name="ComfortRankReference" xml:space="preserve">
+    <value>Опорне місто подібності</value>
+  </data>
+  <data name="ComfortRankScore" xml:space="preserve">
+    <value>Бал</value>
+  </data>
+  <data name="ComfortRankPosition" xml:space="preserve">
+    <value>Місце</value>
+  </data>
+  <data name="ComfortRankSettingsChanged" xml:space="preserve">
+    <value>Застарілі результати. Запустіть рейтинг знову, щоб застосувати поточні налаштування.</value>
+  </data>
+  <data name="ComfortPareto" xml:space="preserve">
+    <value>Парето</value>
+  </data>
+  <data name="ComfortSimilarity" xml:space="preserve">
+    <value>Відстань</value>
+  </data>
+  <data name="ComfortRankStatus" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="ComfortRanked" xml:space="preserve">
+    <value>У рейтингу</value>
+  </data>
+  <data name="ComfortInsufficientCoverage" xml:space="preserve">
+    <value>Недостатнє покриття</value>
+  </data>
+  <data name="ComfortNoCommonCoverage" xml:space="preserve">
+    <value>Виключено зі спільних дат</value>
+  </data>
+  <data name="ComfortFiltered" xml:space="preserve">
+    <value>Не пройшло фільтр</value>
+  </data>
+  <data name="ComfortRankContribution" xml:space="preserve">
+    <value>Внесок</value>
+  </data>
+  <data name="ComfortRankNormalized" xml:space="preserve">
+    <value>Нормалізований бал</value>
+  </data>
+  <data name="ComfortRankShare" xml:space="preserve">
+    <value>Історична частка (%)</value>
+  </data>
+  <data name="ComfortRankDifference" xml:space="preserve">
+    <value>Місячна відстань</value>
+  </data>
+  <data name="ComfortYes" xml:space="preserve">
+    <value>Так</value>
+  </data>
+  <data name="ComfortRankCityDetail" xml:space="preserve">
+    <value>Розбивка для вибраного міста</value>
+  </data>
+  <data name="ComfortRankReady" xml:space="preserve">
+    <value>{0} · {1} · оцінено {2:N0} із {3:N0} міст.</value>
+  </data>
+  <data name="ComfortNoCities" xml:space="preserve">
+    <value>Спочатку виберіть принаймні одне місто або додайте місто до кешу.</value>
+  </data>
+  <data name="ComfortRankFailed" xml:space="preserve">
+    <value>Не пройшло фільтр · {0}</value>
+  </data>
+  <data name="ComfortNoRankResults" xml:space="preserve">
+    <value>Запустіть рейтинг, щоб порівняти бали, альтернативи Парето та подібність.</value>
+  </data>
+  <data name="ComfortRankParetoOnly" xml:space="preserve">
+    <value>Показати лише альтернативи Парето</value>
+  </data>
+  <data name="ComfortWindowSummary" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="ComfortSeasonNote" xml:space="preserve">
+    <value>Зима належить до року, що містить січень. Неповні зими на межах діапазону виключено.</value>
+  </data>
+  <data name="ComfortProfileRequired" xml:space="preserve">
+    <value>Спочатку створіть або відкрийте профіль.</value>
+  </data>
+  <data name="ComfortDelta" xml:space="preserve">
+    <value>Різниця відносно {0}: {1:+0.0;-0.0;0.0} відсоткових пунктів · 95% інтервал {2}</value>
+  </data>
+  <data name="ComfortDeltaInterval" xml:space="preserve">
+    <value>від {0:+0.0;-0.0;0.0} до {1:+0.0;-0.0;0.0}</value>
+  </data>
+  <data name="ComfortSaveResults" xml:space="preserve">
+    <value>Зберегти результати…</value>
+  </data>
+  <data name="ComfortOpenResults" xml:space="preserve">
+    <value>Відкрити результати…</value>
+  </data>
+  <data name="ComfortResultsFile" xml:space="preserve">
+    <value>Результати комфорту WeatherAnalyser (*.comfortresults)|*.comfortresults</value>
+  </data>
+  <data name="ComfortResultsIO" xml:space="preserve">
+    <value>Не вдалося відкрити або зберегти результати комфорту.</value>
+  </data>
+  <data name="ExtremeCalculate" xml:space="preserve">
+    <value>Обчислити з кешу</value>
+  </data>
+  <data name="ExtremeCancel" xml:space="preserve">
+    <value>Скасувати обчислення</value>
+  </data>
+  <data name="ExtremeMetric" xml:space="preserve">
+    <value>Індекс</value>
+  </data>
+  <data name="ExtremeHeatThreshold" xml:space="preserve">
+    <value>Поріг спеки (°C)</value>
+  </data>
+  <data name="ExtremeHeatDays" xml:space="preserve">
+    <value>Мінімум днів спеки</value>
+  </data>
+  <data name="ExtremeNeedsCities" xml:space="preserve">
+    <value>Виберіть принаймні одне місто та історичний період.</value>
+  </data>
+  <data name="ExtremePending" xml:space="preserve">
+    <value>Читання кешованих місцевих діб…</value>
+  </data>
+  <data name="ExtremeUnavailable" xml:space="preserve">
+    <value>Немає повних років для цього показника. Покриття наведено в річній таблиці.</value>
+  </data>
+  <data name="ExtremeFailed" xml:space="preserve">
+    <value>Не вдалося обчислити екстремальні погодні явища з кешу.</value>
+  </data>
+  <data name="ExtremeStale" xml:space="preserve">
+    <value>Показано результати для попередніх налаштувань. Обчисліть знову, щоб оновити їх.</value>
+  </data>
+  <data name="ExtremeInputs" xml:space="preserve">
+    <value>Введіть скінченний поріг спеки та тривалість від 2 до 366 днів.</value>
+  </data>
+  <data name="ExtremeSummary" xml:space="preserve">
+    <value>{0} · Повні місцеві доби · {1}</value>
+  </data>
+  <data name="ExtremeEventNote" xml:space="preserve">
+    <value>Хвилі спеки використовують добовий максимум вище {0:N1} °C протягом щонайменше {1:N0} днів. Річні підсумки враховують спостережувані відповідні серії.</value>
+  </data>
+  <data name="ExtremeEvents" xml:space="preserve">
+    <value>Спостережувані події</value>
+  </data>
+  <data name="ExtremeYear" xml:space="preserve">
+    <value>Рік</value>
+  </data>
+  <data name="ExtremeStart" xml:space="preserve">
+    <value>Дата початку</value>
+  </data>
+  <data name="ExtremeEnd" xml:space="preserve">
+    <value>Дата завершення</value>
+  </data>
+  <data name="ExtremeDays" xml:space="preserve">
+    <value>Дні</value>
+  </data>
+  <data name="ExtremeBoundary" xml:space="preserve">
+    <value>Межа</value>
+  </data>
+  <data name="ExtremeCertain" xml:space="preserve">
+    <value>Спостережено</value>
+  </data>
+  <data name="ExtremeCensored" xml:space="preserve">
+    <value>Тривалість може виходити за межі спостережуваних днів</value>
+  </data>
+  <data name="ExtremeDry" xml:space="preserve">
+    <value>Сухий період</value>
+  </data>
+  <data name="ExtremeWet" xml:space="preserve">
+    <value>Вологий період</value>
+  </data>
+  <data name="ExtremeHeatwave" xml:space="preserve">
+    <value>Хвиля спеки</value>
+  </data>
+  <data name="ExtremeTXx" xml:space="preserve">
+    <value>Найспекотніший добовий максимум (TXx)</value>
+  </data>
+  <data name="ExtremeTNn" xml:space="preserve">
+    <value>Найхолодніший добовий мінімум (TNn)</value>
+  </data>
+  <data name="ExtremeFrostDays" xml:space="preserve">
+    <value>Морозні дні</value>
+  </data>
+  <data name="ExtremeTropicalNights" xml:space="preserve">
+    <value>Тропічні ночі</value>
+  </data>
+  <data name="ExtremeCDD" xml:space="preserve">
+    <value>Найдовший сухий період (CDD)</value>
+  </data>
+  <data name="ExtremeCWD" xml:space="preserve">
+    <value>Найдовший вологий період (CWD)</value>
+  </data>
+  <data name="ExtremeRx1day" xml:space="preserve">
+    <value>Найвологіший день (Rx1day)</value>
+  </data>
+  <data name="ExtremeRx5day" xml:space="preserve">
+    <value>Найвологіші п'ять днів (Rx5day)</value>
+  </data>
+  <data name="ExtremeHeatwaveDays" xml:space="preserve">
+    <value>Дні хвиль спеки</value>
+  </data>
+  <data name="ExtremeCoverageCell" xml:space="preserve">
+    <value>{0} · {1:N0}
+{2:N1} {3}
+{4:N0} дійсних / {5:N0} очікуваних</value>
+  </data>
+  <data name="ExtremeFit" xml:space="preserve">
+    <value>Рівні повторюваності</value>
+  </data>
+  <data name="ExtremeGev" xml:space="preserve">
+    <value>GEV · річні максимуми</value>
+  </data>
+  <data name="ExtremeGpd" xml:space="preserve">
+    <value>GPD · піки понад поріг (POT)</value>
+  </data>
+  <data name="ExtremeFitMetric" xml:space="preserve">
+    <value>Змінна</value>
+  </data>
+  <data name="ExtremeFitMethod" xml:space="preserve">
+    <value>Модель</value>
+  </data>
+  <data name="ExtremeModel" xml:space="preserve">
+    <value>Побудувати модель</value>
+  </data>
+  <data name="ExtremeFitWorking" xml:space="preserve">
+    <value>Підбір моделі та перевірка рівнів повторюваності…</value>
+  </data>
+  <data name="ExtremeFitReport" xml:space="preserve">
+    <value>{0} · {1:N0} повних років · {2:N0} вибірок</value>
+  </data>
+  <data name="ExtremeFitAvailable" xml:space="preserve">
+    <value>Модель пройшла перевірки відображення.</value>
+  </data>
+  <data name="ExtremeFitTooFewSamples" xml:space="preserve">
+    <value>Замало повних років або підтверджених піків для підбору моделі.</value>
+  </data>
+  <data name="ExtremeFitUnstable" xml:space="preserve">
+    <value>Підбір виявився нестабільним або вийшов за межі підтримуваного діапазону параметра форми.</value>
+  </data>
+  <data name="ExtremeFitPoorFit" xml:space="preserve">
+    <value>Модель недостатньо точно узгоджується зі спостережуваними квантилями.</value>
+  </data>
+  <data name="ExtremeFitInsufficientBootstrap" xml:space="preserve">
+    <value>Замало бутстреп-оцінок забезпечили рівень повторюваності.</value>
+  </data>
+  <data name="ExtremeFitContext" xml:space="preserve">
+    <value>Оцінки припускають стаціонарний історичний клімат і показані лише в межах перевіреного періоду повторюваності.</value>
+  </data>
+  <data name="ExtremeGpdIntervalNote" xml:space="preserve">
+    <value>Інтервали GPD фіксують вибраний поріг і триденне правило кластеризації.</value>
+  </data>
+  <data name="ExtremeSensitivityWithinInterval" xml:space="preserve">
+    <value>На горизонті {0:N0} років обидва альтернативні пороги дають оцінки в межах основного інтервалу.</value>
+  </data>
+  <data name="ExtremeSensitivityOutsideInterval" xml:space="preserve">
+    <value>Чутливість до порогу на горизонті {0:N0} років: принаймні одна альтернативна оцінка виходить за межі основного інтервалу.</value>
+  </data>
+  <data name="ExtremeSensitivityInconclusive" xml:space="preserve">
+    <value>Чутливість до порогу на горизонті {0:N0} років невизначена, оскільки альтернативна оцінка недоступна.</value>
+  </data>
+  <data name="ExtremeSensitivityHorizon" xml:space="preserve">
+    <value>{0:N0}-річний рівень</value>
+  </data>
+  <data name="ExtremeFitDiagnostics" xml:space="preserve">
+    <value>Діагностика моделі</value>
+  </data>
+  <data name="ExtremeFitStatistics" xml:space="preserve">
+    <value>Форма {0} · узгодженість квантилів {1}</value>
+  </data>
+  <data name="ExtremeFitThresholds" xml:space="preserve">
+    <value>Чутливість порогу GPD</value>
+  </data>
+  <data name="ExtremeFitPeriod" xml:space="preserve">
+    <value>Період повторюваності (років)</value>
+  </data>
+  <data name="ExtremeFitEmpirical" xml:space="preserve">
+    <value>Емпіричний</value>
+  </data>
+  <data name="ExtremeFitEstimate" xml:space="preserve">
+    <value>Оцінка моделі</value>
+  </data>
+  <data name="ExtremeFitLower" xml:space="preserve">
+    <value>Нижня межа 95%</value>
+  </data>
+  <data name="ExtremeFitUpper" xml:space="preserve">
+    <value>Верхня межа 95%</value>
+  </data>
+  <data name="ExtremeFitPercentile" xml:space="preserve">
+    <value>Перцентиль</value>
+  </data>
+  <data name="ExtremeFitCutoff" xml:space="preserve">
+    <value>Поріг</value>
+  </data>
+  <data name="ExtremeFitClusters" xml:space="preserve">
+    <value>Кластери</value>
+  </data>
+  <data name="ExtremeFitShape" xml:space="preserve">
+    <value>Форма</value>
+  </data>
+  <data name="ExtremeFitScale" xml:space="preserve">
+    <value>Масштаб</value>
+  </data>
+  <data name="ExtremeFitModelled" xml:space="preserve">
+    <value>Модельний квантиль</value>
+  </data>
+  <data name="ExtremeFitObserved" xml:space="preserve">
+    <value>Спостережуваний квантиль</value>
+  </data>
+  <data name="TravelOpenProfile" xml:space="preserve">
+    <value>Відкрити профіль комфорту…</value>
+  </data>
+  <data name="TravelUseProfile" xml:space="preserve">
+    <value>Профіль із вкладки «Комфорт»</value>
+  </data>
+  <data name="TravelProfile" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="TravelNoProfile" xml:space="preserve">
+    <value>Відкрийте збережений профіль комфорту або використайте профіль із вкладки «Комфорт».</value>
+  </data>
+  <data name="TravelProfileName" xml:space="preserve">
+    <value>Профіль · {0}</value>
+  </data>
+  <data name="TravelStartFrom" xml:space="preserve">
+    <value>Перший старт (MM-dd)</value>
+  </data>
+  <data name="TravelStartTo" xml:space="preserve">
+    <value>Останній старт (MM-dd)</value>
+  </data>
+  <data name="TravelLength" xml:space="preserve">
+    <value>Днів поїздки</value>
+  </data>
+  <data name="TravelComfortDays" xml:space="preserve">
+    <value>Мінімум комфортних днів</value>
+  </data>
+  <data name="TravelLevel" xml:space="preserve">
+    <value>Мінімальний рівень комфорту</value>
+  </data>
+  <data name="TravelRainLimit" xml:space="preserve">
+    <value>Обмежити дні із сильним дощем</value>
+  </data>
+  <data name="TravelRainThreshold" xml:space="preserve">
+    <value>Сильний дощ (мм/добу)</value>
+  </data>
+  <data name="TravelRainDays" xml:space="preserve">
+    <value>Максимум дощових днів</value>
+  </data>
+  <data name="TravelHeatLimit" xml:space="preserve">
+    <value>Обмежити спекотні дні</value>
+  </data>
+  <data name="TravelHeatThreshold" xml:space="preserve">
+    <value>Спекотний день (°C макс.)</value>
+  </data>
+  <data name="TravelHeatDays" xml:space="preserve">
+    <value>Максимум спекотних днів</value>
+  </data>
+  <data name="TravelRun" xml:space="preserve">
+    <value>Знайти історичні вікна</value>
+  </data>
+  <data name="TravelPending" xml:space="preserve">
+    <value>Оцінювання повних історичних поїздок…</value>
+  </data>
+  <data name="TravelInputs" xml:space="preserve">
+    <value>Введіть коректні дати, пороги та кількість днів. Тривалість поїздки не може перевищувати вибраний історичний період.</value>
+  </data>
+  <data name="TravelFailed" xml:space="preserve">
+    <value>Не вдалося порівняти поїздки з кешу.</value>
+  </data>
+  <data name="TravelReport" xml:space="preserve">
+    <value>{0} · поїздки на {1:N0} дн. · {2}</value>
+  </data>
+  <data name="TravelChronology" xml:space="preserve">
+    <value>Сусідні дати старту</value>
+  </data>
+  <data name="TravelRanked" xml:space="preserve">
+    <value>Рейтинг дат старту</value>
+  </data>
+  <data name="TravelLeapOnly" xml:space="preserve">
+    <value>Лише високосні дати старту</value>
+  </data>
+  <data name="TravelRegular" xml:space="preserve">
+    <value>Звичайні дати старту</value>
+  </data>
+  <data name="TravelEmpty" xml:space="preserve">
+    <value>Жодна дата виїзду не має достатньої кількості спільних років. Перевірте покриття кешу, тривалість поїздки або вибрані міста.</value>
+  </data>
+  <data name="TravelFrequency" xml:space="preserve">
+    <value>Успішність (%)</value>
+  </data>
+  <data name="TravelEligible" xml:space="preserve">
+    <value>Придатні роки</value>
+  </data>
+  <data name="TravelMatched" xml:space="preserve">
+    <value>Спільні роки</value>
+  </data>
+  <data name="TravelSuccesses" xml:space="preserve">
+    <value>Успішні роки</value>
+  </data>
+  <data name="TravelMatchedSuccesses" xml:space="preserve">
+    <value>Успіхів / спільних</value>
+  </data>
+  <data name="TravelInterval" xml:space="preserve">
+    <value>95% інтервал</value>
+  </data>
+  <data name="ExtremeHeader" xml:space="preserve">
+    <value>Екстремуми · {0} · Повні місцеві доби</value>
+  </data>
+  <data name="TravelHeader" xml:space="preserve">
+    <value>Подорожі · {0} · поїздки на {1:N0} дн.</value>
+  </data>
+  <data name="TravelStart" xml:space="preserve">
+    <value>Дата старту</value>
+  </data>
+  <data name="TravelCountNote" xml:space="preserve">
+    <value>Міста мають спільні роки для кожної дати виїзду. Рейтинги різних дат можуть використовувати різні роки. Кожна дата в рейтингу потребує принаймні три роки та 80% покриття. 29 лютого використовує лише високосні роки. Інтервали потребують вісім спільних років і наявність як успіхів, так і невдач.</value>
+  </data>
+  <data name="ExtremeEventType" xml:space="preserve">
+    <value>Подія</value>
+  </data>
+  <data name="TravelPoint" xml:space="preserve">
+    <value>{0} · {1}
+{2:N0} успіхів за {3:N0} спільних років · {4:N0} придатних</value>
+  </data>
+  <data name="TravelStale" xml:space="preserve">
+    <value>Показано попередній пошук. Запустіть пошук історичних вікон знову, щоб застосувати поточні налаштування.</value>
+  </data>
+  <data name="CityResultsAccessible" xml:space="preserve">
+    <value>Нещодавні, кешовані та онлайн-результати міст</value>
+  </data>
+  <data name="SelectedCitiesAccessible" xml:space="preserve">
+    <value>Вибрані міста</value>
+  </data>
+  <data name="PrecipChartNote" xml:space="preserve">
+    <value>Середнє та 10–90-й перцентилі повних місячних сум. Натисніть місяць для деталей.</value>
+  </data>
+  <data name="PositiveRainSnowNote" xml:space="preserve">
+    <value>Розкид додатних місячних сум разом із часткою повних місяців із нульовими опадами.</value>
+  </data>
+  <data name="WeatherTypesNote" xml:space="preserve">
+    <value>Частка дійсних погодинних кодів погоди за всі місцеві години. «Ясно» включає нічний час. Умови ERA5 отримано з реаналізу.</value>
+  </data>
+  <data name="DaysAboveByMonthNote" xml:space="preserve">
+    <value>Маркери показують середнє за повними роками; вуса — мінімум і максимум. Натисніть місяць, щоб оновити гістограми.</value>
+  </data>
+  <data name="HoverCellMinMaxNote" xml:space="preserve">
+    <value>Наведіть на будь-яку клітинку, щоб побачити діапазон мін–макс і кількість повних років.</value>
+  </data>
+  <data name="ProbNormalNote" xml:space="preserve">
+    <value>Оцінено за середнім, стандартним відхиленням і внутрішньоперіодною кореляцією кожної декади.</value>
+  </data>
+  <data name="EmpiricalNote" xml:space="preserve">
+    <value>Історична частота (суцільна) та нормальна оцінка (пунктир). Вуса показують 95% бутстреп-інтервали.</value>
+  </data>
+  <data name="BacktestNote" xml:space="preserve">
+    <value>Кожен кандидат порівнюється з нормальною моделлю на тих самих відкладених результатах. Нижчі оцінки кращі. Виберіть рядок, щоб переглянути калібрування.</value>
+  </data>
+  <data name="CrossCorrNote" xml:space="preserve">
+    <value>Додатний зсув (+d) означає, що опорне місто випереджає на d днів. Вуса показують 95% довірчі інтервали блокового бутстрепу за роками.</value>
+  </data>
+  <data name="BoxPlotNote" xml:space="preserve">
+    <value>Прямокутник показує середню половину (IQR), центральна лінія — медіану, а вуса — 10–90-й перцентилі.</value>
+  </data>
+  <data name="RankMapNote" xml:space="preserve">
+    <value>Порівнюйте кешовані міста за вибраним календарним місяцем, періодом і місцевим часовим вікном. Натисніть рядок таблиці або точку на мапі для перегляду деталей.</value>
+  </data>
+  <data name="MapSelectHint" xml:space="preserve">
+    <value>Виберіть місто в таблиці або на мапі, щоб переглянути походження даних.</value>
+  </data>
+  <data name="LocalCityCacheNote" xml:space="preserve">
+    <value>Раніше завантажені міста можна вибирати тут офлайн. Після досягнення ліміту спершу видаляються давніші невикористовувані міста.</value>
+  </data>
+  <data name="ObservationCoverageNote" xml:space="preserve">
+    <value>Температура використовує вибране місцеве вікно. Інші змінні використовують усі місцеві години.</value>
+  </data>
+  <data name="HelpScaleCelsiusTitle" xml:space="preserve">
+    <value>Фіксована колірна шкала Цельсія</value>
+  </data>
+  <data name="HelpScaleCelsiusBody" xml:space="preserve">
+    <value>Абсолютні температури в усіх таблицях використовують єдиний сталий градієнт від фіолетового (-20 °C) через синій, зелений, жовтий і помаранчевий до темно-червоного (42 °C), тому значення завжди можна порівнювати напряму.</value>
+  </data>
+  <data name="HelpScaleDeltaTitle" xml:space="preserve">
+    <value>Дивергентна шкала різниці (Δ)</value>
+  </data>
+  <data name="HelpScaleDeltaBody" xml:space="preserve">
+    <value>Різниці зі знаком відносно вашого базового міста використовують симетричну шкалу з центром у нейтральному нулі: синій означає холодніше, а бурштиновий — тепліше.</value>
+  </data>
+  <data name="HelpScaleCorrTitle" xml:space="preserve">
+    <value>Шкала кореляції (r)</value>
+  </data>
+  <data name="HelpScaleCorrBody" xml:space="preserve">
+    <value>Міжміські кореляції температурних аномалій змінюються від -1,0 (протилежні аномалії, синій) через 0,0 (нейтрально) до +1,0 (синхронна зміна, бурштиновий).</value>
+  </data>
+  <data name="HelpClimateTempBody" xml:space="preserve">
+    <value>Переглядайте декадні криві для добового мінімуму, середньої та максимуму температури. Перетягніть мишею по будь-якому графіку, щоб масштабувати всі три, натисніть місяць для перегляду таблиці статистик і порівнюйте піврічні різниці відносно бази.</value>
+  </data>
+  <data name="HelpClimatePrecipBody" xml:space="preserve">
+    <value>Аналізуйте місячні суми дощу, снігу та загальних опадів, розкид додатних місяців і погодинні частки типів погоди WMO за всі місцеві години.</value>
+  </data>
+  <data name="HelpClimateOptionalBody" xml:space="preserve">
+    <value>Увімкніть «Вологість і вітер» або «Сонце і хмарність» у Налаштуваннях, щоб завантажити додаткові змінні ERA5. Після завантаження вони з'являться як підвкладки у розділі «Опади та Небо».</value>
+  </data>
+  <data name="HelpRiskThresholdsBody" xml:space="preserve">
+    <value>Підраховуйте, скільки днів на календарний місяць виявляються нижчими або вищими за вибраний поріг °C, із річними вусами мін–макс, об'єднаними гістограмами та матрицею 12 місяців × місто.</value>
+  </data>
+  <data name="HelpRiskProbBody" xml:space="preserve">
+    <value>Оцінюйте ймовірності перевищення порогу для окремого дня, щонайменше одного дня та кожного дня для до п'яти порогів за допомогою нормальної моделі (середнє/SD) із внутрішньоперіодною кореляцією. Порівнюйте з емпіричними частотами та відкладеним бектестингом.</value>
+  </data>
+  <data name="HelpRiskExtremesBody" xml:space="preserve">
+    <value>Відстежуйте річні екстремуми (TXx, TNn, морозні дні, тропічні ночі, Rx1day, Rx5day, CDD, CWD, дні хвиль спеки) і підбирайте рівні повторюваності GEV/GPD із діагностикою.</value>
+  </data>
+  <data name="HelpStatsCorrBody" xml:space="preserve">
+    <value>Вимірюйте, наскільки сильно добові температурні аномалії змінюються разом між містами зі зсувом ±7 днів (виявлення затримок проходження синоптичних систем Європою чи віддаленими регіонами), із 95% довірчими інтервалами блокового бутстрепу за роками та інтерактивною діаграмою розсіювання за зсувом.</value>
+  </data>
+  <data name="HelpStatsDistBody" xml:space="preserve">
+    <value>Порівнюйте місячний розкид температур за допомогою коробкових діаграм («ящик з вусами»), гістограм (натисніть кнопку міста, щоб накласти підібрану нормальну криву), нормальних Q–Q графіків, асиметрії та кореляції Q–Q.</value>
+  </data>
+  <data name="HelpStatsTrendsBody" xml:space="preserve">
+    <value>Обчислюйте багатодесятилітні нахили потепління/охолодження (OLS, Тейла–Сена, τ Манна–Кендалла), ковзні середні та матрицю рік × місто для аномалій відносно базового періоду.</value>
+  </data>
+  <data name="HelpExploreRankBody" xml:space="preserve">
+    <value>Ранжуйте всі локально кешовані міста офлайн за будь-який місяць і візуалізуйте їх на інтерактивній світовій/регіональній кліматичній мапі або запускайте багатокритеріальний рейтинг комфорту Парето.</value>
+  </data>
+  <data name="HelpTravelComfortBody" xml:space="preserve">
+    <value>Визначайте власні багатопараметричні Профілі комфорту (температура, дощ, вітер, вологість, сонце), порівнюйте міста за місяцями чи сезонами та знаходьте історично найкращі вікна виїзду в Планувальнику подорожей.</value>
+  </data>
+  <data name="HelpDataCacheBody" xml:space="preserve">
+    <value>Переглядайте локальне сховище міст, керуйте лімітом кешу 1–100 міст, перевіряйте координати сітки ERA5 і покриття погодинних спостережень, а також переглядайте ліміти квоти архіву Open-Meteo.</value>
+  </data>
+  <data name="HelpGlossEra5Title" xml:space="preserve">
+    <value>Реаналіз ERA5</value>
+  </data>
+  <data name="HelpGlossEra5Body" xml:space="preserve">
+    <value>Сіткові історичні погодні дані, реконструйовані шляхом поєднання спостережень із моделлю погоди (сітка ~0,25°). Це не окрема метеостанція і не прогноз майбутнього.</value>
+  </data>
+  <data name="HelpGlossWindowTitle" xml:space="preserve">
+    <value>Місцеве часове вікно</value>
+  </data>
+  <data name="HelpGlossWindowBody" xml:space="preserve">
+    <value>Погодинні значення переводяться у відповідний історичний місцевий час кожного міста (включно з переходом на літній час через Windows ICU). Початкова година включається, кінцева виключається; нічні вікна залишаються на своїй даті початку.</value>
+  </data>
+  <data name="HelpGlossSegmentsTitle" xml:space="preserve">
+    <value>10-денні календарні сегменти (декади)</value>
+  </data>
+  <data name="HelpGlossSegmentsBody" xml:space="preserve">
+    <value>Кожен місяць поділяється на дні 1–10, 11–20 та 21–кінець місяця (36 періодів на рік), щоб виявити швидкі весняні та осінні переходи й водночас згладити одноденний шум.</value>
+  </data>
+  <data name="HelpGlossAnomLagTitle" xml:space="preserve">
+    <value>Десезоналізовані аномалії та зсув (±7 д)</value>
+  </data>
+  <data name="HelpGlossAnomLagBody" xml:space="preserve">
+    <value>Віднімання сезонної кліматології кожного міста прибирає тривіальний річний хід «літо–зима», тож кореляція відображає реальні коливання погодних систем. Додатний зсув (+d) означає, що опорне місто випереджає на d днів.</value>
+  </data>
+  <data name="HelpGlossTrendTitle" xml:space="preserve">
+    <value>OLS, Тейл–Сен і τ Манна–Кендалла</value>
+  </data>
+  <data name="HelpGlossTrendBody" xml:space="preserve">
+    <value>OLS — це нахил методом найменших квадратів (°C/десятиліття); оцінювач Тейла–Сена — робастна медіана попарних нахилів, стійка до викидів; τ Манна–Кендалла вимірює напрямок монотонного тренду.</value>
+  </data>
+  <data name="HelpGlossParetoTitle" xml:space="preserve">
+    <value>Фронт Парето (Рейтинг комфорту)</value>
+  </data>
+  <data name="HelpGlossParetoBody" xml:space="preserve">
+    <value>Місто є Парето-оптимальним, якщо жодне інше місто не перевершує його строго за одним критерієм комфорту без погіршення за іншим.</value>
+  </data>
+  <data name="HelpGuideEveningTitle" xml:space="preserve">
+    <value>Посібник: Порівняння вечірніх температур (17:00–19:00)</value>
+  </data>
+  <data name="HelpGuideEveningBody" xml:space="preserve">
+    <value>1) Додайте 2–4 міста на лівій бічній панелі. 2) Відкрийте Налаштування, перевірте місцевий час 17:00–19:00 і натисніть Аналізувати міста. 3) Відкрийте Температуру, щоб порівняти декадні криві та піврічні таблиці Δ відносно бази.</value>
+  </data>
+  <data name="HelpGuideTravelTitle" xml:space="preserve">
+    <value>Посібник: Планування найкращого тижня для подорожі</value>
+  </data>
+  <data name="HelpGuideTravelBody" xml:space="preserve">
+    <value>1) Відкрийте Подорожі та Комфорт → Профіль комфорту і створіть або відкрийте профіль (напр., Ідеально 18–26 °C, мало дощу). 2) Перейдіть до Планувальника подорожей, натисніть «Профіль із вкладки «Комфорт»», задайте тривалість поїздки (напр., 7 днів) і натисніть «Знайти історичні вікна».</value>
+  </data>
+  <data name="HelpGuideDelayTitle" xml:space="preserve">
+    <value>Посібник: Виявлення затримок руху погодних систем</value>
+  </data>
+  <data name="HelpGuideDelayBody" xml:space="preserve">
+    <value>1) Проаналізуйте ланцюжок міст із заходу на схід (напр., Лондон, Кельн, Варшава). 2) Відкрийте Статистика → Кореляція та Зсув, обравши Лондон як Опорне місто. 3) Перевірте піковий зсув (+1д або +2д) і пересувайте повзунок зсуву на діаграмі розсіювання.</value>
+  </data>
+  <data name="PreferencesSaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти налаштування. {0}</value>
+  </data>
+  <data name="SearchEnterTwoChars" xml:space="preserve">
+    <value>Введіть принаймні два символи для пошуку онлайн.</value>
+  </data>
+  <data name="SearchInvalidCountryCode" xml:space="preserve">
+    <value>Введіть дволітерний код країни, наприклад PL.</value>
+  </data>
+  <data name="SearchSearching" xml:space="preserve">
+    <value>Пошук у Open-Meteo…</value>
+  </data>
+  <data name="SearchSelectCity" xml:space="preserve">
+    <value>Виберіть місто для додавання.</value>
+  </data>
+  <data name="SearchNoNewCities" xml:space="preserve">
+    <value>Нових міст не знайдено. Збережені збіги залишаються доступними.</value>
+  </data>
+  <data name="SearchUnavailable" xml:space="preserve">
+    <value>Онлайн-пошук недоступний. Спробуйте ще раз.</value>
+  </data>
+  <data name="QuotaLimitsLine" xml:space="preserve">
+    <value>Опубліковані безкоштовні ліміти · {0:N0}/хв · {1:N0}/год · {2:N0}/день · {3:N0}/міс</value>
+  </data>
+  <data name="QuotaObservedLine" xml:space="preserve">
+    <value>{0}
+Останні дані від архіву · залишилося {1:#,0.#}/{2:#,0.#} викликів у вікні {3:0} с · скидання через {4:0} с</value>
+  </data>
+  <data name="QuotaNoReading" xml:space="preserve">
+    <value>{0} · немає поточних даних про використання</value>
+  </data>
+  <data name="Weather_Clear" xml:space="preserve">
+    <value>Ясно</value>
+  </data>
+  <data name="Weather_PartlyCloudy" xml:space="preserve">
+    <value>Мінлива хмарність</value>
+  </data>
+  <data name="Weather_Overcast" xml:space="preserve">
+    <value>Похмуро</value>
+  </data>
+  <data name="Weather_Fog" xml:space="preserve">
+    <value>Туман</value>
+  </data>
+  <data name="Weather_Rain" xml:space="preserve">
+    <value>Дощ</value>
+  </data>
+  <data name="Weather_FreezingPrecipitation" xml:space="preserve">
+    <value>Переохолоджені опади</value>
+  </data>
+  <data name="Weather_Snow" xml:space="preserve">
+    <value>Сніг</value>
+  </data>
+  <data name="Weather_Thunderstorm" xml:space="preserve">
+    <value>Гроза</value>
+  </data>
+  <data name="Weather_Other" xml:space="preserve">
+    <value>Інше</value>
+  </data>
+  <data name="YearRangeSingle" xml:space="preserve">
+    <value>{0} (1 рік)</value>
+  </data>
+  <data name="YearRangeMulti" xml:space="preserve">
+    <value>{0}–{1} ({2} р.)</value>
+  </data>
+  <data name="WindowAllDay" xml:space="preserve">
+    <value>Усі місцеві години</value>
+  </data>
+  <data name="WindowLocal" xml:space="preserve">
+    <value>{0:HH\:mm}–{1:HH\:mm} місц.</value>
+  </data>
+  <data name="WindowOvernight" xml:space="preserve">
+    <value>{0:HH\:mm}–{1:HH\:mm} місц. (через північ)</value>
+  </data>
+  <data name="StatusSelectCityFirst" xml:space="preserve">
+    <value>Спочатку виберіть місто.</value>
+  </data>
+  <data name="StatusCityAlreadySelected" xml:space="preserve">
+    <value>{0} уже вибрано.</value>
+  </data>
+  <data name="StatusCityLimitFour" xml:space="preserve">
+    <value>Видаліть місто перед додаванням іншого. Ліміт порівняння — чотири.</value>
+  </data>
+  <data name="SelectedCitiesCount" xml:space="preserve">
+    <value>Вибрані міста · {0} із {1}</value>
+  </data>
+  <data name="CoverageClickAnalyse" xml:space="preserve">
+    <value>Натисніть «Аналізувати міста», щоб завантажити це порівняння.</value>
+  </data>
+  <data name="CoverageAddCity" xml:space="preserve">
+    <value>Додайте місто, щоб проаналізувати його історичну погоду.</value>
+  </data>
+  <data name="DataAndCacheCount" xml:space="preserve">
+    <value>Дані та кеш ({0})</value>
+  </data>
+  <data name="CacheSlotsUsed" xml:space="preserve">
+    <value>Використано {0} із {1} слотів міст · {2:F1} МіБ</value>
+  </data>
+  <data name="CacheReadError" xml:space="preserve">
+    <value>Не вдалося прочитати кеш міст. Спробуйте ще раз.</value>
+  </data>
+  <data name="ColMean" xml:space="preserve">
+    <value>Середнє</value>
+  </data>
+  <data name="ColSd" xml:space="preserve">
+    <value>SD</value>
+  </data>
+  <data name="ColMedian" xml:space="preserve">
+    <value>Медіана</value>
+  </data>
+  <data name="ColP10" xml:space="preserve">
+    <value>P10</value>
+  </data>
+  <data name="ColP90" xml:space="preserve">
+    <value>P90</value>
+  </data>
+  <data name="ColDeltaMatched" xml:space="preserve">
+    <value>Δ (узгодж. n)</value>
+  </data>
+  <data name="ColMeanC" xml:space="preserve">
+    <value>Середнє °C</value>
+  </data>
+  <data name="ColSdC" xml:space="preserve">
+    <value>SD °C</value>
+  </data>
+  <data name="ColP10C" xml:space="preserve">
+    <value>P10 °C</value>
+  </data>
+  <data name="ColMedianC" xml:space="preserve">
+    <value>Медіана °C</value>
+  </data>
+  <data name="ColP90C" xml:space="preserve">
+    <value>P90 °C</value>
+  </data>
+  <data name="ColSkew" xml:space="preserve">
+    <value>Асиметрія</value>
+  </data>
+  <data name="ColQqR" xml:space="preserve">
+    <value>Q–Q r</value>
+  </data>
+  <data name="ColShape" xml:space="preserve">
+    <value>Форма</value>
+  </data>
+  <data name="ColZeroTotals" xml:space="preserve">
+    <value>Нульові суми</value>
+  </data>
+  <data name="ColPositiveN" xml:space="preserve">
+    <value>Додатні n</value>
+  </data>
+  <data name="ColPositiveMedian" xml:space="preserve">
+    <value>Додатна медіана</value>
+  </data>
+  <data name="ColPositiveP10" xml:space="preserve">
+    <value>Додатний P10</value>
+  </data>
+  <data name="ColPositiveP90" xml:space="preserve">
+    <value>Додатний P90</value>
+  </data>
+  <data name="ColBelow" xml:space="preserve">
+    <value>Нижче</value>
+  </data>
+  <data name="ColAbove" xml:space="preserve">
+    <value>Вище</value>
+  </data>
+  <data name="ColSingleDay" xml:space="preserve">
+    <value>Окремий день</value>
+  </data>
+  <data name="ColAtLeastOne" xml:space="preserve">
+    <value>Щонайменше один</value>
+  </data>
+  <data name="ColEveryDay" xml:space="preserve">
+    <value>Кожен день</value>
+  </data>
+  <data name="ColWeatherType" xml:space="preserve">
+    <value>Тип погоди</value>
+  </data>
+  <data name="ColCalendarMonth" xml:space="preserve">
+    <value>Календарний місяць</value>
+  </data>
+  <data name="LegendCityTooltip" xml:space="preserve">
+    <value>{0}
+Натисніть, щоб виділити або відновити всі міста</value>
+  </data>
+  <data name="GridDetailsEmpty" xml:space="preserve">
+    <value>Завантажте місто, щоб побачити його координати сітки в архіві.</value>
+  </data>
+  <data name="TemperatureNoteText" xml:space="preserve">
+    <value>Погодинні значення за {0}. Кожен місяць має три точки для днів 1–10, 11–20 та 21–кінець місяця. Вуса показують 10–90-й перцентилі. Перетягніть мишею по графіку для масштабування.</value>
+  </data>
+  <data name="TempTableTitleFormat" xml:space="preserve">
+    <value>{0} · статистики температури · °C</value>
+  </data>
+  <data name="PrecipTableTitleFormat" xml:space="preserve">
+    <value>{0} · статистики опадів</value>
+  </data>
+  <data name="ConditionsTitleFormat" xml:space="preserve">
+    <value>{0} · типи погоди</value>
+  </data>
+  <data name="SeasonalTooltipStats" xml:space="preserve">
+    <value>Середнє {0} {1} · SD {2} · P10–P90 від {3} до {4} · {5} {6}</value>
+  </data>
+  <data name="ConditionPointTooltip" xml:space="preserve">
+    <value>{0} · {1} · {2} · {3:N0} год</value>
+  </data>
+  <data name="ConditionCellTooltip" xml:space="preserve">
+    <value>{0} · {1}
+{2} ({3:N0} год)</value>
+  </data>
+  <data name="ConditionCellDelta" xml:space="preserve">
+    <value>Δ відносно бази: {0} в.п.</value>
+  </data>
+  <data name="ConditionsValidHours" xml:space="preserve">
+    <value>{0} · {1:N0}/{2:N0} дійсних годин</value>
+  </data>
+  <data name="MeanDiffEmpty" xml:space="preserve">
+    <value>Проаналізуйте міста та виберіть базу, щоб порівняти їхні середні температури.</value>
+  </data>
+  <data name="CityBaselineSuffix" xml:space="preserve">
+    <value>{0} (база)</value>
+  </data>
+  <data name="MeanDiffBaselineNote" xml:space="preserve">
+    <value>База · {0}. Значення є різницею між середнім міста та середнім бази, у °C.</value>
+  </data>
+  <data name="DayUnitShort" xml:space="preserve">
+    <value>д</value>
+  </data>
+  <data name="CorrLagValue" xml:space="preserve">
+    <value>Зсув: {0}</value>
+  </data>
+  <data name="CorrNeedTwoCities" xml:space="preserve">
+    <value>Проаналізуйте принаймні два міста, щоб дослідити кореляції температурних аномалій та синоптичні затримки.</value>
+  </data>
+  <data name="CorrCalculating" xml:space="preserve">
+    <value>Обчислення {0} кореляцій та інтервалів…</value>
+  </data>
+  <data name="CorrScopeFullYearDesc" xml:space="preserve">
+    <value>Весь рік (десезоналізовані добові аномалії)</value>
+  </data>
+  <data name="CorrSummaryLine" xml:space="preserve">
+    <value>{0} · {1} · {2} · {3} · ±{4} дн.</value>
+  </data>
+  <data name="CorrLagPointTooltip" xml:space="preserve">
+    <value>{0} → {1} · зсув {2}
+{3} = {4} (n = {5:N0})</value>
+  </data>
+  <data name="CorrCi95" xml:space="preserve">
+    <value>95% ДІ: від {0:+0.00;-0.00;0.00} до {1:+0.00;-0.00;0.00}</value>
+  </data>
+  <data name="CorrLagAxisTitle" xml:space="preserve">
+    <value>Зсув у днях (+ означає випередження {0})</value>
+  </data>
+  <data name="CorrPeakMatchedNote" xml:space="preserve">
+    <value>Пік при {0} ({1:N0} узгоджених днів)</value>
+  </data>
+  <data name="CorrSameDayPeakWith" xml:space="preserve">
+    <value>Пік того ж дня з {0}</value>
+  </data>
+  <data name="CorrLeads" xml:space="preserve">
+    <value>{0} випереджає {1}</value>
+  </data>
+  <data name="CorrAcrossPairs" xml:space="preserve">
+    <value>Серед {0} пар міст (≥ {1:N0} дн.)</value>
+  </data>
+  <data name="CorrInsufficientDays" xml:space="preserve">
+    <value>Недостатньо узгоджених днів</value>
+  </data>
+  <data name="CorrNeed30Days" xml:space="preserve">
+    <value>Потрібно принаймні 30 узгоджених днів</value>
+  </data>
+  <data name="CorrMatrixSelf" xml:space="preserve">
+    <value>{0} (само собою)</value>
+  </data>
+  <data name="CorrMatrixTooltip" xml:space="preserve">
+    <value>{0} → {1}
+Зсув {2}: {3} = {4} ({5:N0} узгоджених днів)</value>
+  </data>
+  <data name="CorrScatterInsufficient" xml:space="preserve">
+    <value>Недостатньо узгоджених днів для цього зсуву.</value>
+  </data>
+  <data name="CorrScatterXAxis" xml:space="preserve">
+    <value>Аномалія {0} (°C)</value>
+  </data>
+  <data name="CorrScatterStats" xml:space="preserve">
+    <value>{0} і {1} ({2}) · {3} · {4:N0} дн.</value>
+  </data>
+  <data name="DistTitleFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="AllCities" xml:space="preserve">
+    <value>Усі міста</value>
+  </data>
+  <data name="DistBoxTooltip" xml:space="preserve">
+    <value>{0} · медіана {1} °C · IQR {2} °C · {3} дн.</value>
+  </data>
+  <data name="DistHistTooltip" xml:space="preserve">
+    <value>{0} · від {1} до {2} °C · {3} ({4} дн.)</value>
+  </data>
+  <data name="DistHistCityTitle" xml:space="preserve">
+    <value>Гістограма та підібрана нормальна крива · {0}</value>
+  </data>
+  <data name="DistHistAllTitle" xml:space="preserve">
+    <value>Гістограма · % днів на інтервал (виберіть місто для накладення нормальної кривої)</value>
+  </data>
+  <data name="ObservedTempAxis" xml:space="preserve">
+    <value>Спостережувана температура (°C)</value>
+  </data>
+  <data name="TheoreticalNormalAxis" xml:space="preserve">
+    <value>Теоретичний нормальний квантиль</value>
+  </data>
+  <data name="ShapeTooFewDays" xml:space="preserve">
+    <value>Замало днів</value>
+  </data>
+  <data name="ShapeConstant" xml:space="preserve">
+    <value>Константа</value>
+  </data>
+  <data name="ShapeNormal" xml:space="preserve">
+    <value>Близький до нормального</value>
+  </data>
+  <data name="ShapeWarmSkewed" xml:space="preserve">
+    <value>Зсув у бік тепла</value>
+  </data>
+  <data name="ShapeColdSkewed" xml:space="preserve">
+    <value>Зсув у бік холоду</value>
+  </data>
+  <data name="ShapeNonNormal" xml:space="preserve">
+    <value>Ненормальні хвости</value>
+  </data>
+  <data name="SeasonAnnual" xml:space="preserve">
+    <value>Рік</value>
+  </data>
+  <data name="SeasonWinter" xml:space="preserve">
+    <value>Зима (гру–лют)</value>
+  </data>
+  <data name="SeasonSpring" xml:space="preserve">
+    <value>Весна (бер–тра)</value>
+  </data>
+  <data name="SeasonSummer" xml:space="preserve">
+    <value>Літо (чер–сер)</value>
+  </data>
+  <data name="SeasonAutumn" xml:space="preserve">
+    <value>Осінь (вер–лис)</value>
+  </data>
+  <data name="ProbErrInvalidTemp" xml:space="preserve">
+    <value>Введіть температуру в °C або залиште поле порожнім.</value>
+  </data>
+  <data name="ProbErrDuplicate" xml:space="preserve">
+    <value>Введіть різне значення для кожного порогу.</value>
+  </data>
+  <data name="ProbErrAtLeastOne" xml:space="preserve">
+    <value>Введіть принаймні один поріг.</value>
+  </data>
+  <data name="ProbContextEmpty" xml:space="preserve">
+    <value>Проаналізуйте міста або відкрийте збережений аналіз, щоб переглянути імовірності порогів.</value>
+  </data>
+  <data name="ThresholdErrInvalid" xml:space="preserve">
+    <value>Введіть температуру в °C, наприклад 20 або -5.</value>
+  </data>
+  <data name="ThresholdDescFormat" xml:space="preserve">
+    <value>Підрахунки використовують показник «{0}». Дні, що дорівнюють порогу, показуються окремо. Гістограми об'єднують усі роки та використовують однакові температурні інтервали й шкалу днів.</value>
+  </data>
+  <data name="TrendEmptyStatus" xml:space="preserve">
+    <value>Проаналізуйте міста або відкрийте збережений аналіз, щоб переглянути тренди.</value>
+  </data>
+  <data name="TrendCalculating" xml:space="preserve">
+    <value>Обчислення трендів…</value>
+  </data>
+  <data name="TrendStatusLine" xml:space="preserve">
+    <value>{0} · {1} · {2} · Базові роки {3}–{4} · {5}-річне ковзне середнє.</value>
+  </data>
+  <data name="HelpQsStep1Steps" xml:space="preserve">
+    <value>Введіть назву міста вашою мовою (напр., Warsaw, Варшава, Madrid, Мадрид, Munich, Мюнхен) або відфільтруйте за дволітерним кодом країни.
+Натисніть Enter або кнопку пошуку онлайн для запиту до геокодування Open-Meteo — великі столиці та густонаселені міста з'являються першими.
+Двічі натисніть місто або виберіть «Додати вибране місто». Повторіть для до 4 міст, щоб порівняти їх поруч.
+Увімкніть «Лише кеш», щоб переглядати вже збережені на диску міста без доступу до інтернету.</value>
+  </data>
+  <data name="HelpQsStep1Tip" xml:space="preserve">
+    <value>Порада: Топ-200 міст країн підтримуваних мов локалізовано автоматично як для відображення, так і для пошуку. Групи країн можна згортати або розгортати будь-коли.</value>
+  </data>
+  <data name="HelpQsStep2Steps" xml:space="preserve">
+    <value>Перемкніть вкладку на лівій бічній панелі на «Налаштування».
+Виберіть історичний період (типово 30 років або виберіть «Власні роки» для будь-якого діапазону).
+Налаштуйте місцеве часове вікно (напр., 17:00–19:00 для вечірніх прогулянок, 12:00–16:00 для денної спеки або позначте «Усі місцеві години»).
+За потреби позначте «Вологість і вітер» або «Сонце і хмарність», якщо плануєте використовувати Рейтинг комфорту чи Планувальник подорожей.
+Натисніть «Аналізувати міста» — WeatherAnalyser завантажить лише відсутні роки та повторно використає все, що вже є в кеші.</value>
+  </data>
+  <data name="HelpQsStep2Tip" xml:space="preserve">
+    <value>Порада: Після завантаження всі види аналізу працюють на 100% офлайн. Будь-яке порівняння можна зберегти та знову відкрити як файл .weatheranalysis із верхньої панелі.</value>
+  </data>
+  <data name="HelpQsStep3Steps" xml:space="preserve">
+    <value>Використовуйте верхні перемикачі «Місяць» і «База» (показуються на відповідних вкладках), щоб переглядати будь-який календарний місяць і задавати опорне місто для порівнянь Δ.
+Натисніть назву міста в легенді графіка, щоб виділити його та приглушити інші; натисніть знову, щоб відновити всі.
+Перетягніть горизонтально по будь-якому графіку, щоб наблизити період; двічі клацніть для скидання масштабу.
+Наведіть курсор на точку графіка чи зафарбовану клітинку таблиці, щоб побачити точні обсяги вибірок, перцентилі й довірчі інтервали.</value>
+  </data>
+  <data name="HelpQsStep3Tip" xml:space="preserve">
+    <value>Порада: Експортуйте будь-який графік або таблицю у формат PNG чи CSV кнопкою «Експорт…» у верхньому заголовку.</value>
+  </data>
+  <data name="HelpClimateTempSteps" xml:space="preserve">
+    <value>Переглядайте три декадні криві (Добовий мінімум, Добова середня, Добовий максимум), щоб бачити сезонний хід і розкид P10–P90.
+Перемикайте показник «Добова статистика» над підсумковою таблицею, щоб порівнювати міста за середнім, SD, медіаною, P10, P90 і Δ відносно бази за узгодженими днями.
+Прокрутіть до декадної матриці Δ відносно бази, щоб побачити точні тепліші чи холодніші відхилення в усіх 36 календарних сегментах року.</value>
+  </data>
+  <data name="HelpClimateTempTip" xml:space="preserve">
+    <value>Порада: Натисніть будь-який стовпчик місяця на сезонних графіках, щоб одразу перемкнути селектор «Місяць» на цей місяць.</value>
+  </data>
+  <data name="HelpClimatePrecipSteps" xml:space="preserve">
+    <value>У розділі «Опади» перемикайте метрику таблиці між «Дощ» (мм), «Сніг» (см) і «Загальні опади» (мм екв. води), щоб переглядати місячні суми та інтенсивність дощових днів без змішування одиниць.
+Перейдіть до «Типи погоди», щоб порівняти частки годин типів Ясно, Мінлива хмарність, Похмуро, Туман, Дощ, Сніг і Гроза для кожного міста.
+Наведіть курсор на клітинку в матриці типів погоди для точної кількості годин і різниці у відсоткових пунктах відносно бази.</value>
+  </data>
+  <data name="HelpClimatePrecipTip" xml:space="preserve">
+    <value>Порада: «Нульові суми (%)» показує, як часто в календарному місяці не було зафіксовано опадів; «Додатна медіана/P10/P90» підсумовують лише місяці з опадами &gt; 0.</value>
+  </data>
+  <data name="HelpClimateOptionalSteps" xml:space="preserve">
+    <value>Відкрийте Бічна панель → Налаштування і позначте «Вологість і вітер» та/або «Сонце і хмарність».
+Натисніть «Аналізувати міста», щоб одноразово завантажити додаткові змінні ERA5 і зберегти їх локально в кеші.
+У розділі «Опади та Небо» автоматично з'являться нові підвкладки, а моделі Комфорту та Подорожей отримають оцінювання вологості, вітру й сонячного сяйва.</value>
+  </data>
+  <data name="HelpRiskThresholdsSteps" xml:space="preserve">
+    <value>Введіть температурний поріг у °C (напр., 25 для теплих днів або 0 для заморозків) і виберіть добовий мінімум, середню або максимум.
+Перегляньте об'єднані гістограми Нижче/Вище, щоб побачити, наскільки далеко температури відхиляються по обидва боки від порогу.
+Перевірте графік «Днів вище порогу за місяцями» та матрицю Місяць × Місто, щоб порівняти кількість днів перевищення порогу в кожному місяці.</value>
+  </data>
+  <data name="HelpRiskThresholdsTip" xml:space="preserve">
+    <value>Порада: Використовуйте «Добовий максимум» для хвиль спеки (напр., ≥ 30 °C) і «Добовий мінімум» для ризику заморозків (напр., ≤ 0 °C).</value>
+  </data>
+  <data name="HelpRiskProbSteps" xml:space="preserve">
+    <value>Виберіть місто, добову статистику, умову (≥ або ≤) і до 5 температурних порогів.
+Перегляньте три згладжені декадні криві імовірності: Окремий день, Щонайменше один день у 10-денному вікні та Кожен день у вікні.
+Використовуйте кнопки порогів над таблицею, щоб переглянути один поріг хронологічно через усі 36 декад без змішування порогів.
+Перемкніться нижче на «Порівняння міст» або «Порівняти зі спостереженнями», щоб порівняти міста поруч і переглянути непараметричні інтервали Вілсона.</value>
+  </data>
+  <data name="HelpRiskProbTip" xml:space="preserve">
+    <value>Порада: Значення нижче 0,1% відображаються як &lt;0.1% замість 0%, оскільки відсутність у 30-річній вибірці не означає неможливість.</value>
+  </data>
+  <data name="HelpRiskExtremesSteps" xml:space="preserve">
+    <value>Задайте температуру хвилі спеки та мінімальну тривалість у послідовних днях, щоб підрахувати історичні хвилі спеки та холодні періоди для кожного міста.
+Перегляньте таблицю й графік рівнів повторюваності (моделі GEV / POT), щоб оцінити екстремальні температури раз на 5, 10, 20 і 50 років.
+Перевіряйте діагностику вибірки та довірчі інтервали перед екстраполяцією на рідкісні періоди повторюваності.</value>
+  </data>
+  <data name="HelpStatsCorrSteps" xml:space="preserve">
+    <value>Виберіть «Охоплення»: «Весь рік» (десезоналізовані добові аномалії прибирають тривіальний літньо-зимовий цикл), «Сезон» або «Вибраний місяць».
+Оберіть «Опорне місто» та метод кореляції (r Пірсона для лінійної узгодженості або ρ Спірмена для стійкості до рангового порядку).
+Читайте криву зсуву (±7 днів): пік при +2д означає, що погодні зміни приходять до опорного міста приблизно на 2 дні раніше, ніж до цільового міста.
+Використовуйте попарну матрицю («Той самий день» проти «Піковий зсув») і діаграму розсіювання аномалій із повзунком зсуву, щоб дослідити окремі узгоджені дні.</value>
+  </data>
+  <data name="HelpStatsCorrTip" xml:space="preserve">
+    <value>Порада: Вуса похибок на кривій зсуву — це 95% довірчі інтервали блокового бутстрепу за роками, які зберігають багатоденну інерцію погоди.</value>
+  </data>
+  <data name="HelpStatsDistSteps" xml:space="preserve">
+    <value>Виберіть місяць і добову статистику (Мінімум, Середня або Максимум), щоб дослідити форму розподілів добової температури.
+Порівнюйте медіани та міжквартильні розмахи на коробковій діаграмі («ящик з вусами»).
+Натисніть кнопку окремого міста над гістограмою, щоб накласти підібрану нормальну криву та перевірити Q–Q графік на асиметрію в бік тепла/холоду або важкі хвости.</value>
+  </data>
+  <data name="HelpStatsTrendsSteps" xml:space="preserve">
+    <value>Виберіть «Добова статистика», «Період» (Рік, Зима, Весна, Літо, Осінь), «Роки порівняння» та довжину ковзного середнього.
+Порівнюйте нахил OLS (°C/десятиліття), робастний нахил Тейла–Сена та τ Манна–Кендалла в підсумковій таблиці.
+Перемикайте режим графіка між річними значеннями, аномаліями відносно бази та ковзним середнім і переглядайте таблицю Рік × Місто нижче.</value>
+  </data>
+  <data name="HelpStatsTrendsTip" xml:space="preserve">
+    <value>Порада: Перетягніть мишею по графіку тренду, щоб наблизити певне десятиліття; натисніть скидання масштабу, щоб повернутися до повного періоду.</value>
+  </data>
+  <data name="HelpExploreRankSteps" xml:space="preserve">
+    <value>У розділі «Метрики та Мапа» виберіть метрику рейтингу (напр., Середня температура, % ясного неба, Дощ) і перемикайтеся між Таблицею, Мапою світу або Розділеним виглядом.
+Використовуйте фільтр пошуку, список країн і числові межі Мін/Макс, щоб звузити перелік кешованих міст.
+У «Рейтингу комфорту» оцінюйте всі кешовані міста за вашим профілем комфорту та досліджуйте фронт Парето для недомінованих варіантів.</value>
+  </data>
+  <data name="HelpExploreRankTip" xml:space="preserve">
+    <value>Порада: Що більше міст ви завантажите до локального кешу, то інформативнішими стають екрани «Метрики та Мапа» і «Рейтинг комфорту».</value>
+  </data>
+  <data name="HelpTravelComfortSteps" xml:space="preserve">
+    <value>У «Профілі комфорту» задайте бажаний діапазон температур, максимально прийнятний дощ/вітер і пороги рівнів комфорту.
+Перейдіть до «Планувальника подорожей», вкажіть найранішу й найпізнішу дати виїзду, тривалість поїздки та мінімум комфортних днів.
+Натисніть «Знайти історичні вікна», щоб побудувати матрицю Дата × Місто з найкращими вікнами виїзду для кожного напрямку.</value>
+  </data>
+  <data name="HelpTravelComfortTip" xml:space="preserve">
+    <value>Порада: Наведіть курсор на будь-яку клітинку в матриці Планувальника подорожей, щоб побачити точні імовірності успіху, ризик дощових днів і ризик спекотних днів.</value>
+  </data>
+  <data name="HelpDataCacheSteps" xml:space="preserve">
+    <value>Натисніть «Дані та кеш» на верхній панелі будь-коли, щоб побачити всі локально збережені міста, їхнє часове покриття та розмір на диску в МіБ.
+Виберіть кешоване місто та натисніть «Додати з кешу», щоб миттєво завантажити його офлайн.
+Змініть ліміт кешу міст або видаліть невикористовувані міста, щоб звільнити місце на диску.</value>
+  </data>
+  <data name="HelpGuideEveningSteps" xml:space="preserve">
+    <value>Додайте 2–4 міста на лівій бічній панелі (вкладка «Міста»).
+Перейдіть у «Налаштування», встановіть місцеве вікно 17:00–19:00 і натисніть «Аналізувати міста».
+Відкрийте «Температура», оберіть потрібний місяць на верхній панелі та встановіть рідне місто як Базу.
+Перегляньте декадну таблицю Δ відносно бази, щоб точно бачити, на скільки °C теплішим чи холоднішим є кожен напрямок увечері.</value>
+  </data>
+  <data name="HelpGuideTravelSteps" xml:space="preserve">
+    <value>Переконайтеся, що міста-кандидати проаналізовано (із увімкненими додатковими групами «Вологість і вітер» / «Сонце і хмарність» для повного оцінювання).
+Відкрийте Подорожі та Комфорт → Профіль комфорту та налаштуйте бажаний діапазон температур.
+Перейдіть до «Планувальника подорожей», задайте тривалість поїздки (напр., 7 днів) і сезон подорожі, потім запустіть пошук.
+Перегляньте матрицю Дата × Місто: найяскравіші зелені клітинки вказують на найвищу ймовірність комфортної подорожі.</value>
+  </data>
+  <data name="HelpGuideDelaySteps" xml:space="preserve">
+    <value>Виберіть 2–4 міста вздовж коридору із заходу на схід (наприклад, Мадрид, Париж, Берлін, Варшава) та натисніть «Аналізувати міста».
+Відкрийте Статистика → Кореляція та Зсув і залиште Охоплення «Весь рік (аномалії)».
+Встановіть найзахідніше місто як Опорне та перегляньте криву зсуву: додатні піки (від +1д до +3д) виявляють синоптичні фронти, що рухаються на схід.
+Пересувайте повзунок зсуву поруч із діаграмою розсіювання, щоб бачити, як кореляція аномалій посилюється на піковій затримці.</value>
+  </data>
+  <data name="AxisDays" xml:space="preserve">
+    <value>Дні</value>
+  </data>
+  <data name="AxisTempC" xml:space="preserve">
+    <value>Температура (°C)</value>
+  </data>
+  <data name="AllCountries" xml:space="preserve">
+    <value>Усі країни</value>
+  </data>
+  <data name="RankInitialStatus" xml:space="preserve">
+    <value>Оберіть місяць і запустіть рейтинг, щоб порівняти та відобразити міста з кешу на карті.</value>
+  </data>
+  <data name="RankMetricMinTemp" xml:space="preserve">
+    <value>Добовий мінімум (°C)</value>
+  </data>
+  <data name="RankMetricMeanTemp" xml:space="preserve">
+    <value>Добова середня (°C)</value>
+  </data>
+  <data name="RankMetricMaxTemp" xml:space="preserve">
+    <value>Добовий максимум (°C)</value>
+  </data>
+  <data name="RankMetricTempSd" xml:space="preserve">
+    <value>SD добової середньої (°C)</value>
+  </data>
+  <data name="RankMetricRain" xml:space="preserve">
+    <value>Дощ (мм)</value>
+  </data>
+  <data name="RankMetricSnow" xml:space="preserve">
+    <value>Сніг (см)</value>
+  </data>
+  <data name="RankMetricClear" xml:space="preserve">
+    <value>Ясні години (%)</value>
+  </data>
+  <data name="RankHeaderMinTemp" xml:space="preserve">
+    <value>Мін °C</value>
+  </data>
+  <data name="RankHeaderMeanTemp" xml:space="preserve">
+    <value>Сер. °C</value>
+  </data>
+  <data name="RankHeaderMaxTemp" xml:space="preserve">
+    <value>Макс °C</value>
+  </data>
+  <data name="RankHeaderTempSd" xml:space="preserve">
+    <value>SD °C</value>
+  </data>
+  <data name="RankHeaderRain" xml:space="preserve">
+    <value>Дощ мм</value>
+  </data>
+  <data name="RankHeaderSnow" xml:space="preserve">
+    <value>Сніг см</value>
+  </data>
+  <data name="RankHeaderClear" xml:space="preserve">
+    <value>Ясно %</value>
+  </data>
+  <data name="EventAtLeastOneDay" xml:space="preserve">
+    <value>Щонайменше один день</value>
+  </data>
+  <data name="ColHistoricalPct" xml:space="preserve">
+    <value>Історично (%)</value>
+  </data>
+  <data name="ColNormalPct" xml:space="preserve">
+    <value>Нормальна (%)</value>
+  </data>
+  <data name="ColInterval95" xml:space="preserve">
+    <value>95% інтервал (%)</value>
+  </data>
+  <data name="ColEvents" xml:space="preserve">
+    <value>Події</value>
+  </data>
+  <data name="ColModel" xml:space="preserve">
+    <value>Модель</value>
+  </data>
+  <data name="ColOutcomes" xml:space="preserve">
+    <value>Результати</value>
+  </data>
+  <data name="ColYears" xml:space="preserve">
+    <value>Роки</value>
+  </data>
+  <data name="ColBrier" xml:space="preserve">
+    <value>Браєр</value>
+  </data>
+  <data name="ColNormalBrier" xml:space="preserve">
+    <value>Браєр (норм.)</value>
+  </data>
+  <data name="ColLogLoss" xml:space="preserve">
+    <value>Лог-втрати</value>
+  </data>
+  <data name="ColNormalLogLoss" xml:space="preserve">
+    <value>Лог-втрати (норм.)</value>
+  </data>
+  <data name="ColPredictedRange" xml:space="preserve">
+    <value>Прогнозний діапазон</value>
+  </data>
+  <data name="ColMeanPredictedPct" xml:space="preserve">
+    <value>Сер. прогноз (%)</value>
+  </data>
+  <data name="ColObservedPct" xml:space="preserve">
+    <value>Фактично (%)</value>
+  </data>
+  <data name="ColPredictedPct" xml:space="preserve">
+    <value>Прогнозовано (%)</value>
+  </data>
+  <data name="AdvProbEmptyStatus" xml:space="preserve">
+    <value>Проаналізуйте міста або відкрийте збережений аналіз, щоб порівняти ймовірності.</value>
+  </data>
+  <data name="BacktestTrainingInfo" xml:space="preserve">
+    <value>Використовує {0} початкових років навчання та послідовно оцінює кожен наступний рік.</value>
+  </data>
+  <data name="BacktestMinYearsRequired" xml:space="preserve">
+    <value>Бектестинг потребує щонайменше {0} доступних років.</value>
+  </data>
+  <data name="UnitDaysLower" xml:space="preserve">
+    <value>днів</value>
+  </data>
+  <data name="UnitYearSegments" xml:space="preserve">
+    <value>рік-декад</value>
+  </data>
+  <data name="EmpiricalInsufficient" xml:space="preserve">
+    <value>Недостатньо спостережень. Кожен сегмент потребує {0} придатних років.</value>
+  </data>
+  <data name="EmpiricalSampleNote" xml:space="preserve">
+    <value>Чисельність вибірки — це валідні / очікувані {0}. Інтервали потребують {1} придатних років зі змінними результатами.</value>
+  </data>
+  <data name="BacktestNoOutcomes" xml:space="preserve">
+    <value>Не вдалося оцінити відкладені результати. Оберіть аналіз із більшою кількістю валідних спостережень.</value>
+  </data>
+  <data name="BacktestContextLine" xml:space="preserve">
+    <value>Початкове навчання {0}–{1}. Моделі використовували лише попередні роки для кожної оцінки. Вкладка «Ймовірності» зберігає нормальну базу.</value>
+  </data>
+  <data name="BacktestDecisionNormal" xml:space="preserve">
+    <value>Нормальна база.</value>
+  </data>
+  <data name="BacktestDecisionImproved" xml:space="preserve">
+    <value>Кандидат покращив обидві оцінки загалом і в більшості відкладених років.</value>
+  </data>
+  <data name="BacktestDecisionTooFewYears" xml:space="preserve">
+    <value>Менше п'яти оцінених років. Доказів недостатньо, щоб віддати перевагу цьому кандидату.</value>
+  </data>
+  <data name="BacktestDecisionNotMet" xml:space="preserve">
+    <value>Кандидат не відповідав обом критеріям покращення.</value>
+  </data>
+  <data name="BacktestDetailsFormat" xml:space="preserve">
+    <value>{0} · {1} · Відкладені роки: {2}. {3}</value>
+  </data>
+  <data name="BacktestCalibrationLegend" xml:space="preserve">
+    <value>Калібрування показує кандидата суцільною лінією, а нормальну модель — пунктиром.</value>
+  </data>
+  <data name="ModelNormal" xml:space="preserve">
+    <value>Нормальна</value>
+  </data>
+  <data name="ModelEmpirical" xml:space="preserve">
+    <value>Емпірична</value>
+  </data>
+  <data name="ModelSkewNormal" xml:space="preserve">
+    <value>Асиметрична нормальна</value>
+  </data>
+</root>

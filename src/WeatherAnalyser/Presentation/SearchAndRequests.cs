@@ -29,7 +29,7 @@ public partial class MainWindow
     private void ApplyAppearance()
     {
         ((App)Application.Current).ApplyAppearance(preferences.Dark);
-        ThemeButton.Content = preferences.Dark ? "Switch to light" : "Switch to dark";
+        ThemeButton.Content = UiText.Get(preferences.Dark ? "SwitchToLight" : "SwitchToDark");
     }
 
     private void SavePreferences()
@@ -37,7 +37,7 @@ public partial class MainWindow
         try { preferencesStore.Save(preferences); }
         catch (Exception exception) when (IsCacheError(exception))
         {
-            Status.Text = $"Preferences could not be saved. {exception.Message}";
+            Status.Text = UiText.Format("PreferencesSaveFailed", exception.Message);
         }
     }
 
@@ -73,31 +73,72 @@ public partial class MainWindow
     {
         var (term, country) = SearchInput();
         var parts = term.Split(',', 2, StringSplitOptions.TrimEntries);
-        var comparer = CultureInfo.InvariantCulture.CompareInfo;
-        const CompareOptions options = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+        var secondPart = parts.Length >= 2 ? parts[1] : null;
 
-        bool Matches(City city) =>
-            city.CountryCode.StartsWith(country, StringComparison.OrdinalIgnoreCase) &&
-            (parts[0].Length == 0 || comparer.IsPrefix(city.Name, parts[0], options)) &&
-            (parts.Length < 2 || parts[1].Length == 0 || comparer.IsPrefix(city.Country, parts[1], options) ||
-                comparer.IsPrefix(city.CountryCode, parts[1], options) || comparer.IsPrefix(city.Region ?? "", parts[1], options));
+        bool Matches(City city) => CityLocalizer.MatchesQuery(city, parts[0], secondPart, country);
 
         var cachedIds = cachedCities.Select(city => city.Id).ToHashSet();
         var previousId = (SearchResults.SelectedItem as CityResult)?.City.Id;
-        var rows = preferences.RecentCities.Concat(cachedCities).Where(Matches)
-            .Concat(onlineCities).DistinctBy(city => city.Id)
-            .Select(city => new CityResult(city, cachedIds.Contains(city.Id) ? "Cached" :
-                preferences.RecentCities.Any(item => item.Id == city.Id) ? "Recent" : "Online"))
-            .OrderBy(row => row.Country.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        var cachedOnly = CachedOnlyFilter?.IsChecked == true;
+        var local = (cachedOnly ? cachedCities : preferences.RecentCities.Concat(cachedCities)).Where(Matches);
+        var hasOnline = onlineCities.Length > 0 && !cachedOnly;
+        var combined = hasOnline
+            ? onlineCities.Concat(local).DistinctBy(city => city.Id)
+            : local.DistinctBy(city => city.Id);
+        var mapped = combined.Select(city => new CityResult(city, cachedIds.Contains(city.Id) ? UiText.Get("SourceCached") :
+            preferences.RecentCities.Any(item => item.Id == city.Id) ? UiText.Get("SourceRecent") : UiText.Get("SourceOnline")));
+        var rows = hasOnline
+            ? mapped.ToArray()
+            : mapped.OrderBy(row => row.Country.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(row => row.City.LocalizedName, StringComparer.CurrentCultureIgnoreCase).ToArray();
         var view = new ListCollectionView(rows);
-        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(CityResult.Country)));
+        if (!hasOnline) view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(CityResult.Country)));
         SearchResults.ItemsSource = view;
-        var visible = string.IsNullOrEmpty(term) && string.IsNullOrEmpty(country)
+        var visible = !hasOnline && string.IsNullOrEmpty(term) && string.IsNullOrEmpty(country)
             ? rows.Where(row => !(preferences.CollapsedCountries ?? []).Contains(row.Country.Code))
             : rows.AsEnumerable();
-        SearchResults.SelectedItem = visible.FirstOrDefault(row => row.City.Id == previousId) ?? visible.FirstOrDefault();
-        SearchStatus.Text = status ?? (rows.Length > 0 ? "Recent and cached cities are selectable offline."
-            : "Search for a new city, or filter by name to find a saved one.");
+        SearchResults.SelectedItem = hasOnline
+            ? rows.FirstOrDefault()
+            : visible.FirstOrDefault(row => row.City.Id == previousId) ?? visible.FirstOrDefault();
+        SearchStatus.Text = status ?? (rows.Length > 0 ? UiText.Get("SearchOfflineHint") : UiText.Get("SearchEmptyHint"));
+        UpdateSidebarSummary();
+    }
+
+    private void SidebarModeChanged(object sender, RoutedEventArgs e)
+    {
+        if (!ready || SidebarCitiesPanel is null || SidebarSettingsPanel is null) return;
+        var showCities = SidebarCitiesMode.IsChecked == true;
+        SidebarCitiesPanel.Visibility = showCities ? Visibility.Visible : Visibility.Collapsed;
+        SidebarSettingsPanel.Visibility = showCities ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void CachedOnlyFilterChanged(object sender, RoutedEventArgs e)
+    {
+        if (ready) ShowCityResults();
+    }
+
+    private void ToggleAllCountriesClicked(object sender, RoutedEventArgs e)
+    {
+        var allCodes = preferences.RecentCities.Concat(cachedCities).Select(c => c.CountryCode).Distinct(StringComparer.Ordinal).ToArray();
+        var collapsed = (preferences.CollapsedCountries ?? []).ToHashSet(StringComparer.Ordinal);
+        var anyCollapsed = allCodes.Any(code => collapsed.Contains(code));
+        preferences = preferences with { CollapsedCountries = anyCollapsed ? [] : allCodes.Order(StringComparer.Ordinal).ToArray() };
+        SavePreferences();
+        ShowCityResults();
+    }
+
+    private void UpdateSidebarSummary()
+    {
+        if (SidebarCitiesMode is not null)
+            SidebarCitiesMode.Content = cachedCities.Length > 0
+                ? UiText.Format("SidebarCitiesCount", cachedCities.Length)
+                : UiText.Get("Cities");
+        if (SidebarActiveSummary is not null)
+        {
+            var periodText = TryRequestedPeriod(out var range) ? $"{range.First}–{range.Last}" : "";
+            var winText = FormatWindow(window);
+            SidebarActiveSummary.Text = string.IsNullOrEmpty(periodText) ? winText : $"{periodText} · {winText}";
+        }
     }
 
     private async Task SearchAsync()
@@ -106,22 +147,25 @@ public partial class MainWindow
         var input = SearchInput();
         if (input.Term.Length < 2)
         {
-            SearchStatus.Text = "Enter at least two characters to search online.";
+            SearchStatus.Text = UiText.Get("SearchEnterTwoChars");
             return;
         }
         if (input.Country.Length != 0 && (input.Country.Length != 2 || input.Country.Any(character => character is < 'A' or > 'Z')))
         {
-            SearchStatus.Text = "Enter a two-letter country code, such as PL.";
+            SearchStatus.Text = UiText.Get("SearchInvalidCountryCode");
             return;
         }
         SearchButton.IsEnabled = false;
-        SearchStatus.Text = "Searching Open-Meteo…";
+        SearchStatus.Text = UiText.Get("SearchSearching");
         try
         {
-            var matches = await client.SearchAsync(input.Term, input.Country, lifetime.Token);
+            var (resolvedQuery, resolvedCountry) = CityLocalizer.ResolveSearchQuery(input.Term, string.IsNullOrEmpty(input.Country) ? null : input.Country);
+            var matches = await client.SearchAsync(resolvedQuery, resolvedCountry ?? input.Country, lifetime.Token);
+            if (matches.Length == 0 && !resolvedQuery.Equals(input.Term, StringComparison.OrdinalIgnoreCase))
+                matches = await client.SearchAsync(input.Term, input.Country, lifetime.Token);
             if (input != SearchInput()) return;
             onlineCities = matches;
-            ShowCityResults(matches.Length > 0 ? "Select a city to add." : "No new cities found. Saved matches remain available.");
+            ShowCityResults(matches.Length > 0 ? UiText.Get("SearchSelectCity") : UiText.Get("SearchNoNewCities"));
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException or
@@ -129,7 +173,7 @@ public partial class MainWindow
         {
             logger.RecordFailure("City search", exception);
             if (input == SearchInput() && !lifetime.IsCancellationRequested)
-                ShowCityResults("Online search unavailable. Try again.");
+                ShowCityResults(UiText.Get("SearchUnavailable"));
         }
         finally
         {
@@ -192,14 +236,14 @@ public partial class MainWindow
 
     private void RefreshQuotaNote()
     {
-        var caps = $"Published free limits · {OpenMeteoClient.FreeCallsPerMinute:N0}/min · {OpenMeteoClient.FreeCallsPerHour:N0}/hour · " +
-            $"{OpenMeteoClient.FreeCallsPerDay:N0}/day · {OpenMeteoClient.FreeCallsPerMonth:N0}/month";
+        var caps = UiText.Format("QuotaLimitsLine", OpenMeteoClient.FreeCallsPerMinute, OpenMeteoClient.FreeCallsPerHour,
+            OpenMeteoClient.FreeCallsPerDay, OpenMeteoClient.FreeCallsPerMonth);
         var now = DateTimeOffset.UtcNow;
         var observed = client.LastArchiveQuota;
         QuotaNote.Text = observed is not null && observed.ResetsUtc > now
-            ? $"{caps}\nLast reported by the archive · {observed.Remaining:#,0.#}/{observed.Limit:#,0.#} calls left " +
-                $"in its {observed.Window.TotalSeconds:0}s window · resets in {Math.Ceiling((observed.ResetsUtc - now).TotalSeconds):0}s"
-            : $"{caps} · no current usage reading";
+            ? UiText.Format("QuotaObservedLine", caps, observed.Remaining, observed.Limit,
+                observed.Window.TotalSeconds, Math.Ceiling((observed.ResetsUtc - now).TotalSeconds))
+            : UiText.Format("QuotaNoReading", caps);
     }
 
     private async Task RefreshPlanAsync()
@@ -221,16 +265,17 @@ public partial class MainWindow
         var recentSession = session;
         var groups = SelectedOptionalGroups();
         var optionalSession = downloadedOptional;
-        ArchiveEstimate.Text = UiText.Format("ArchiveChecking", range);
+        ArchiveEstimate.Text = UiText.Format("ArchiveChecking", FormatYearRange(range));
         try
         {
             var plan = await workflows.PrepareComparisonAsync(cities, range, recentSession, groups, optionalSession, operation.Token);
             if (!checkingPlan.CanPublish(operation)) return;
             preparedPlan = plan;
             var quotaShare = plan.EstimatedCalls / OpenMeteoClient.FreeCallsPerDay;
+            var rangeLabel = FormatYearRange(range);
             ArchiveEstimate.Text = plan.HttpRequests == 0
-                ? UiText.Format(plan.Base.CachedRange is null ? "ArchiveEstimateEmpty" : "ArchiveEstimateReady", range)
-                : UiText.Format("ArchiveEstimateDownload", range, plan.HttpRequests, plan.Optional.Requests.Count,
+                ? UiText.Format(plan.Base.CachedRange is null ? "ArchiveEstimateEmpty" : "ArchiveEstimateReady", rangeLabel)
+                : UiText.Format("ArchiveEstimateDownload", rangeLabel, plan.HttpRequests, plan.Optional.Requests.Count,
                     plan.EstimatedCalls, quotaShare);
             UpdateAvailability();
             UpdateActionBanner();
@@ -265,8 +310,8 @@ public partial class MainWindow
 
     internal sealed record CityResult(City City, string Source)
     {
-        public string AccessibleName => $"{City.Location}, {Source}";
-        public CountryGroup Country => new(City.CountryCode, City.Country);
+        public string AccessibleName => $"{City.LocalizedLocation}, {Source}";
+        public CountryGroup Country => new(City.CountryCode, City.LocalizedCountry);
     }
 
     internal sealed record CountryGroup(string Code, string Name);

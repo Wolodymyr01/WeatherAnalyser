@@ -24,23 +24,22 @@ public partial class MainWindow
 
     private void ConfigureTables()
     {
-        Configure(TemperatureTable, TemperatureStatsFields, null, (nameof(StatsRow.City), "City", 1.6), (nameof(StatsRow.Measure), "Daily statistic", 1.2),
-            (nameof(StatsRow.Average), "Mean", .65), (nameof(StatsRow.Sd), "SD", .55), (nameof(StatsRow.Median), "Median", .65),
-            (nameof(StatsRow.P10), "P10", .55), (nameof(StatsRow.P90), "P90", .55), (nameof(StatsRow.Delta), "Δ (matched n)", 1.1));
-        Configure(PrecipitationTable, (nameof(StatsRow.City), "City", 1.6), (nameof(StatsRow.Measure), "Measure", 1.5),
-            (nameof(StatsRow.Average), "Mean", .65), (nameof(StatsRow.Sd), "SD", .55), (nameof(StatsRow.Median), "Median", .65),
-            (nameof(StatsRow.P10), "P10", .55), (nameof(StatsRow.P90), "P90", .55),
-            (nameof(StatsRow.Coverage), "Valid years", .85), (nameof(StatsRow.Delta), "Δ (matched n)", 1.1));
+        Configure(TemperatureTable, TemperatureStatsFields, null, (nameof(StatsRow.City), "City", 1.6), (nameof(StatsRow.Measure), "DailyStatistic", 1.2),
+            (nameof(StatsRow.Average), "ColMean", .65), (nameof(StatsRow.Sd), "ColSd", .55), (nameof(StatsRow.Median), "ColMedian", .65),
+            (nameof(StatsRow.P10), "ColP10", .55), (nameof(StatsRow.P90), "ColP90", .55), (nameof(StatsRow.Delta), "ColDeltaMatched", 1.1));
+        Configure(PrecipitationTable, (nameof(StatsRow.City), "City", 1.8),
+            (nameof(StatsRow.Average), "ColMean", .75), (nameof(StatsRow.Sd), "ColSd", .65), (nameof(StatsRow.Median), "ColMedian", .75),
+            (nameof(StatsRow.P10), "ColP10", .65), (nameof(StatsRow.P90), "ColP90", .65), (nameof(StatsRow.Delta), "ColDeltaMatched", 1.15));
         Configure(DistributionTable, DistributionTempFields, null, (nameof(NormalRow.City), "City", 1.6),
-            (nameof(NormalRow.Mean), "Mean °C", .7), (nameof(NormalRow.Sd), "SD °C", .6),
-            (nameof(NormalRow.P10), "P10 °C", .65), (nameof(NormalRow.Median), "Median °C", .75), (nameof(NormalRow.P90), "P90 °C", .65),
-            (nameof(NormalRow.Skew), "Skew", .65), (nameof(NormalRow.Correlation), "Q–Q r", .65),
-            (nameof(NormalRow.Shape), "Shape", 1.4));
-        Configure(WetTable, null, [nameof(WetRow.Zero)], (nameof(WetRow.City), "City", 1.4), (nameof(WetRow.Measure), "Measure", 1.2),
-            (nameof(WetRow.Zero), "Zero totals", .9), (nameof(WetRow.Positive), "Positive n", .9),
-            (nameof(WetRow.Median), "Positive median", 1), (nameof(WetRow.P10), "Positive P10", 1), (nameof(WetRow.P90), "Positive P90", 1));
+            (nameof(NormalRow.Mean), "ColMeanC", .7), (nameof(NormalRow.Sd), "ColSdC", .6),
+            (nameof(NormalRow.P10), "ColP10C", .65), (nameof(NormalRow.Median), "ColMedianC", .75), (nameof(NormalRow.P90), "ColP90C", .65),
+            (nameof(NormalRow.Skew), "ColSkew", .65), (nameof(NormalRow.Correlation), "ColQqR", .65),
+            (nameof(NormalRow.Shape), "ColShape", 1.4));
+        Configure(WetTable, null, [nameof(WetRow.Zero)], (nameof(WetRow.City), "City", 1.8),
+            (nameof(WetRow.Zero), "ColZeroTotals", .95), (nameof(WetRow.Positive), "ColPositiveN", .95),
+            (nameof(WetRow.Median), "ColPositiveMedian", 1), (nameof(WetRow.P10), "ColPositiveP10", 1), (nameof(WetRow.P90), "ColPositiveP90", 1));
         Configure(ThresholdTable, (nameof(ThresholdRow.City), "City", 2.2),
-            (nameof(ThresholdRow.Below), "Below", .9), (nameof(ThresholdRow.Above), "Above", .9));
+            (nameof(ThresholdRow.Below), "ColBelow", .9), (nameof(ThresholdRow.Above), "ColAbove", .9));
         foreach (var col in ThresholdTable.Columns.OfType<DataGridTextColumn>())
         {
             var style = new Style(typeof(TextBlock), col.ElementStyle);
@@ -51,9 +50,9 @@ public partial class MainWindow
         ConfigureSegmentDifferenceTable(MeanDifferenceFirstHalf, 0);
         ConfigureSegmentDifferenceTable(MeanDifferenceSecondHalf, 18);
         Configure(ProbabilityTable, ProbabilityTempFields, ProbabilityBoundedFields, (nameof(ProbabilityRow.Period), "Period", 1.15),
-            (nameof(ProbabilityRow.Mean), "Mean °C", .8), (nameof(ProbabilityRow.Sd), "SD °C", .7),
-            (nameof(ProbabilityRow.Day), "Single day", .9), (nameof(ProbabilityRow.Any), "At least one", 1),
-            (nameof(ProbabilityRow.All), "Every day", .9));
+            (nameof(ProbabilityRow.Mean), "ColMeanC", .8), (nameof(ProbabilityRow.Sd), "ColSdC", .7),
+            (nameof(ProbabilityRow.Day), "ColSingleDay", .9), (nameof(ProbabilityRow.Any), "ColAtLeastOne", 1),
+            (nameof(ProbabilityRow.All), "ColEveryDay", .9));
         TemperatureTable.CanUserSortColumns = true;
         TemperatureTable.Sorting += (_, e) =>
         {
@@ -79,7 +78,7 @@ public partial class MainWindow
         Configure(grid, null, null, columns);
 
     private static void Configure(DataGrid grid, HashSet<string>? temperatureFields, HashSet<string>? boundedFields,
-        params (string Field, string Header, double Width)[] columns)
+        params (string Field, string HeaderKey, double Width)[] columns)
     {
         grid.CanUserSortColumns = false;
         foreach (var column in columns)
@@ -87,12 +86,13 @@ public partial class MainWindow
             var isText = NonMetricColumns.Contains(column.Field);
             var cell = new DataGridTextColumn
             {
-                Header = column.Header,
+                Header = UiText.Get(column.HeaderKey),
                 Binding = new Binding(column.Field),
                 SortMemberPath = column.Field,
                 Width = new DataGridLength(column.Width, DataGridLengthUnitType.Star),
                 MinWidth = 45
             };
+            cell.SetValue(FrameworkElement.TagProperty, column.HeaderKey);
             var textStyle = new Style(typeof(TextBlock));
             textStyle.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(nameof(TextBlock.Text)) { RelativeSource = RelativeSource.Self }));
             if (!isText)
@@ -105,6 +105,31 @@ public partial class MainWindow
             else if (boundedFields?.Contains(column.Field) == true) NumericCells.AttachBounded(cell, column.Field, 0, 100);
             else if (!isText) NumericCells.Attach(cell, column.Field);
             grid.Columns.Add(cell);
+        }
+    }
+
+    private void RefreshLocalizedTableHeaders()
+    {
+        foreach (var grid in new[] { TemperatureTable, PrecipitationTable, DistributionTable, WetTable, ThresholdTable, ProbabilityTable })
+        {
+            foreach (var col in grid.Columns)
+            {
+                if (col.GetValue(FrameworkElement.TagProperty) is string key)
+                    col.Header = UiText.Get(key);
+            }
+        }
+        RefreshSegmentDifferenceHeaders(MeanDifferenceFirstHalf, 0);
+        RefreshSegmentDifferenceHeaders(MeanDifferenceSecondHalf, 18);
+    }
+
+    private static void RefreshSegmentDifferenceHeaders(DataGrid grid, int start)
+    {
+        if (grid.Columns.Count > 0) grid.Columns[0].Header = UiText.Get("City");
+        for (var i = 1; i < grid.Columns.Count && i <= 18; i++)
+        {
+            var segIndex = start + i - 1;
+            if (grid.Columns[i].Header is TextBlock tb)
+                tb.Text = $"{ShortMonths[segIndex / 3]}\n{SegmentLabels[segIndex % 3]}";
         }
     }
 
@@ -146,7 +171,7 @@ public partial class MainWindow
                 Margin = new Thickness(0, 0, 12, 0),
                 Cursor = Cursors.Hand,
                 Opacity = highlightedCityIndex is null || highlightedCityIndex == cityIndex ? 1 : .4,
-                ToolTip = $"{city.Display}\nClick to highlight or restore all cities"
+                ToolTip = UiText.Format("LegendCityTooltip", city.LocalizedDisplay)
             };
             entry.MouseLeftButtonUp += (_, _) =>
             {
@@ -162,7 +187,7 @@ public partial class MainWindow
             });
             entry.Children.Add(new TextBlock
             {
-                Text = city.Location, FontSize = 12, VerticalAlignment = VerticalAlignment.Center
+                Text = city.LocalizedLocation, FontSize = 12, VerticalAlignment = VerticalAlignment.Center
             });
             Legend.Children.Add(entry);
         }
@@ -174,44 +199,25 @@ public partial class MainWindow
         if (comfortResult is not null) SetComfortResultStatus();
         UpdateContextBar();
         ShowObservationCoverage(index);
-        GridDetails.Text = climate.Length == 0 ? "Load a city to see its reported archive grid location."
+        GridDetails.Text = climate.Length == 0 ? UiText.Get("GridDetailsEmpty")
             : string.Join("\n", climate.Select(city =>
-                $"{city.City.Display} · {city.Grid}" + (city.Dataset is { } data ? $" · {data.Provider} {data.Model}, {data.ResolutionDegrees:G}°" : "")));
+                $"{city.City.LocalizedDisplay} · {city.Grid}" + (city.Dataset is { } data ? $" · {data.Provider} {data.Model}, {data.ResolutionDegrees:G}°" : "")));
 
-        TemperatureNote.Text = $"Hourly readings in {(displayedRange.HasValue ? displayedWindow : window)}. " +
-            "Each month has three points for days 1–10, 11–20 and 21–end. Whiskers show the 10th–90th percentiles. Drag across a chart to zoom.";
-        TemperatureTableTitle.Text = $"{monthName} temperature statistics · °C";
-        PrecipitationTableTitle.Text = $"{monthName} precipitation statistics";
-        ConditionsTitle.Text = $"{monthName} weather types";
+        TemperatureNote.Text = UiText.Format("TemperatureNoteText", FormatWindow(displayedRange.HasValue ? displayedWindow : window));
+        TemperatureTableTitle.Text = UiText.Format("TempTableTitleFormat", monthName);
+        PrecipitationTableTitle.Text = UiText.Format("PrecipTableTitleFormat", monthName);
+        ConditionsTitle.Text = UiText.Format("ConditionsTitleFormat", monthName);
         var tableMeasure = SelectedTemperature(TemperatureTableMeasure.SelectedIndex);
         TemperatureTable.ItemsSource = climate.Select(city =>
         {
             var month = city.Months[index];
             var stats = month.Temperature(tableMeasure);
             var delta = baseline is null || city.City.Id == baselineId ? null : FormatDifference(month.TemperatureDifference(baseline, tableMeasure));
-            return StatsRow.From(city.City.Location, TemperatureLabels[(int)tableMeasure], stats,
+            return StatsRow.From(city.City.LocalizedLocation, TemperatureLabels[(int)tableMeasure], stats,
                 $"{stats.Count} / {month.TemperatureWindows}", delta);
         }).ToArray();
         ApplyTemperatureSort();
-        PrecipitationTable.ItemsSource = climate.SelectMany(city =>
-        {
-            var month = city.Months[index];
-            return Enum.GetValues<PrecipitationMeasure>().Select(measure =>
-            {
-                var stats = month.PrecipitationStats(measure);
-                var delta = baseline is null || city.City.Id == baselineId ? null : FormatDifference(month.PrecipitationDifference(baseline, measure));
-                return StatsRow.From(city.City.Location, $"{PrecipitationLabels[(int)measure]} ({PrecipitationUnits[(int)measure]})",
-                    stats, $"{stats.Count} / {month.Precipitation.Length}", delta);
-            });
-        }).ToArray();
-        WetTable.ItemsSource = climate.SelectMany(city => new[] { PrecipitationMeasure.Rain, PrecipitationMeasure.Snowfall }.Select(metric =>
-        {
-            var values = city.Months[index].Precipitation.Select(row => row.Get(metric)).Where(double.IsFinite).ToArray();
-            var positive = Summary.From(values.Where(value => value > 0));
-            var zero = values.Length > 0 ? Percent(100d * (values.Length - positive.Count) / values.Length) : "—";
-            return new WetRow(city.City.Location, $"{PrecipitationLabels[(int)metric]} ({PrecipitationUnits[(int)metric]})",
-                zero, positive.Count.ToString("N0"), Format(positive.Median), Format(positive.P10), Format(positive.P90));
-        })).ToArray();
+        UpdatePrecipitationTables(index, baseline, baselineId);
 
         SetTemperatureCharts(index);
         SetSegmentDifferences(baselineId);
@@ -232,6 +238,42 @@ public partial class MainWindow
         UpdateAnalysisButtons();
     }
 
+    private void PrecipTableMetricChanged(object sender, RoutedEventArgs e)
+    {
+        if (!ready) return;
+        var index = Math.Max(0, MonthPicker.SelectedIndex);
+        var baselineId = (Baseline.SelectedItem as City)?.Id;
+        var baseline = climate.FirstOrDefault(city => city.City.Id == baselineId)?.Months[index];
+        UpdatePrecipitationTables(index, baseline, baselineId);
+    }
+
+    private void UpdatePrecipitationTables(int index, ClimateMonth? baseline, int? baselineId)
+    {
+        var measure = PrecipMetricSnow?.IsChecked == true ? PrecipitationMeasure.Snowfall
+            : PrecipMetricTotal?.IsChecked == true ? PrecipitationMeasure.Total
+            : PrecipitationMeasure.Rain;
+        var unit = PrecipitationUnits[(int)measure];
+        PrecipitationTableTitle.Text = $"{MonthNames[index]} · {PrecipitationLabels[(int)measure]} ({unit})";
+        PrecipitationTable.ItemsSource = climate.Select(city =>
+        {
+            var month = city.Months[index];
+            var stats = month.PrecipitationStats(measure);
+            var delta = baseline is null || city.City.Id == baselineId ? null : FormatDifference(month.PrecipitationDifference(baseline, measure));
+            return StatsRow.From(city.City.LocalizedLocation, $"{PrecipitationLabels[(int)measure]} ({unit})",
+                stats, $"{stats.Count} / {month.Precipitation.Length}", delta);
+        }).ToArray();
+
+        var wetMetric = measure == PrecipitationMeasure.Snowfall ? PrecipitationMeasure.Snowfall : PrecipitationMeasure.Rain;
+        WetTable.ItemsSource = climate.Select(city =>
+        {
+            var values = city.Months[index].Precipitation.Select(row => row.Get(wetMetric)).Where(double.IsFinite).ToArray();
+            var positive = Summary.From(values.Where(value => value > 0));
+            var zero = values.Length > 0 ? Percent(100d * (values.Length - positive.Count) / values.Length) : "—";
+            return new WetRow(city.City.LocalizedLocation, $"{PrecipitationLabels[(int)wetMetric]} ({PrecipitationUnits[(int)wetMetric]})",
+                zero, positive.Count.ToString("N0"), Format(positive.Median), Format(positive.P10), Format(positive.P90));
+        }).ToArray();
+    }
+
     private void RefreshLegendOpacity()
     {
         for (var i = 0; i < Legend.Children.Count; i++)
@@ -245,9 +287,9 @@ public partial class MainWindow
             var points = city.Months.Select(month =>
             {
                 var stats = summarize(month);
-                var tooltip = $"{city.City.Location} · {MonthNames[month.Month - 1]}\n" +
-                    $"Mean {Format(stats.Mean)} {unit} · SD {Format(stats.StandardDeviation)} · " +
-                    $"P10–P90 {Format(stats.P10)} to {Format(stats.P90)} · {stats.Count} {samples}";
+                var tooltip = $"{city.City.LocalizedLocation} · {MonthNames[month.Month - 1]}\n" +
+                    UiText.Format("SeasonalTooltipStats", Format(stats.Mean), unit, Format(stats.StandardDeviation),
+                        Format(stats.P10), Format(stats.P90), stats.Count, samples);
                 return new ChartPoint(month.Month + offset, stats.Mean, tooltip, stats.P10, stats.P90);
             }).ToArray();
             return new ChartSeries(CityColors[cityIndex], cityIndex, ChartKind.Line, points);
@@ -269,7 +311,8 @@ public partial class MainWindow
                 var month = city.Months[index];
                 var share = month.WeatherShare(type);
                 var count = month.Weather.Sum(row => row.Counts[(int)type]);
-                return new ChartPoint(cityIndex + 1, share, $"{city.City.Location} · {label} · {Percent(share)} · {count:N0} hours");
+                return new ChartPoint(cityIndex + 1, share,
+                    UiText.Format("ConditionPointTooltip", city.City.LocalizedLocation, label, Percent(share), count));
             }).ToArray();
             if (points.Any(point => point.Y > 0))
             {
@@ -289,7 +332,7 @@ public partial class MainWindow
         ConditionsTable.CanUserSortColumns = false;
         ConditionsTable.Columns.Add(new DataGridTextColumn
         {
-            Header = "Weather type",
+            Header = UiText.Get("ColWeatherType"),
             Binding = new Binding(nameof(ConditionMatrixRow.Type)),
             Width = new DataGridLength(1.5, DataGridLengthUnitType.Star),
             MinWidth = 130
@@ -303,7 +346,7 @@ public partial class MainWindow
             textStyle.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding($"{path}.Detail")));
             var column = new DataGridTextColumn
             {
-                Header = climate[cityIndex].City.Name,
+                Header = climate[cityIndex].City.LocalizedName,
                 Binding = new Binding($"{path}.Text"),
                 ElementStyle = textStyle,
                 Width = new DataGridLength(1, DataGridLengthUnitType.Star),
@@ -320,17 +363,17 @@ public partial class MainWindow
                 var share = month.WeatherShare(type);
                 var hours = month.Weather.Sum(row => row.Counts[(int)type]);
                 var delta = baseline is null || city.City.Id == baselineId ? null : FormatDifference(month.WeatherDifference(baseline, type));
-                var detail = $"{city.City.Location} · {WeatherLabels[(int)type]}\n{Percent(share)} ({hours:N0} hours)" +
-                    (delta is null ? "" : $"\nΔ vs baseline: {delta} pp");
+                var detail = UiText.Format("ConditionCellTooltip", city.City.LocalizedLocation, WeatherLabels[(int)type], Percent(share), hours) +
+                    (delta is null ? "" : "\n" + UiText.Format("ConditionCellDelta", delta));
                 return new MatrixCell(double.IsFinite(share) ? share : null, Percent(share), detail);
             }).ToArray())).ToArray();
 
         ConditionsChart.Model = new(.5, Math.Max(1, climate.Length) + .5, 0, 100, series,
-            "%", climate.Select(city => city.City.Name).ToArray());
+            "%", climate.Select(city => city.City.LocalizedName).ToArray());
         ConditionsCoverage.Text = string.Join("  •  ", climate.Select(city =>
         {
             var month = city.Months[index];
-            return $"{city.City.Name} · {month.Weather.Sum(row => row.Valid):N0}/{month.Weather.Sum(row => row.Expected):N0} valid hours";
+            return UiText.Format("ConditionsValidHours", city.City.LocalizedName, month.Weather.Sum(row => row.Valid), month.Weather.Sum(row => row.Expected));
         }));
     }
 

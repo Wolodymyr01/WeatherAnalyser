@@ -28,3 +28,16 @@ jobs:
 
       - name: Run checks
         run: dotnet run --project tests/WeatherAnalyser.Checks --configuration Release --no-build
+
+      - name: Setup Python for Parquet interoperability check
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PyArrow
+        run: python -m pip install --upgrade pip pyarrow
+
+      - name: Verify Parquet interoperability with PyArrow
+        run: |
+          dotnet run --project tests/WeatherAnalyser.Checks --configuration Release --no-build -- --export-parquet-fixture artifacts/interop-check.parquet
+          python tests/verify_parquet_pyarrow.py artifacts/interop-check.parquet

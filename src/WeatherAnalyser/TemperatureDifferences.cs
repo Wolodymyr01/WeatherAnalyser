@@ -14,7 +14,7 @@ public partial class MainWindow
         cityStyle.Setters.Add(new Setter(ToolTipProperty, new Binding(nameof(SegmentDifferenceRow.City))));
         grid.Columns.Add(new DataGridTextColumn
         {
-            Header = "City",
+            Header = UiText.Get("City"),
             Binding = new Binding(nameof(SegmentDifferenceRow.City)),
             ElementStyle = cityStyle,
             MinWidth = 180,
@@ -49,7 +49,7 @@ public partial class MainWindow
         if (baseline is null)
         {
             MeanDifferenceFirstHalf.ItemsSource = MeanDifferenceSecondHalf.ItemsSource = null;
-            MeanDifferenceBaseline.Text = "Analyse cities and select a baseline to compare their mean temperatures.";
+            MeanDifferenceBaseline.Text = UiText.Get("MeanDiffEmpty");
             return;
         }
 
@@ -58,7 +58,8 @@ public partial class MainWindow
         {
             var isBaseline = city.City.Id == baseline.City.Id;
             var segments = isBaseline ? baselineSegments : SummarizeTemperatureSegments(city, TemperatureMeasure.Mean);
-            return new SegmentDifferenceRow(isBaseline ? $"{city.City.Location} (baseline)" : city.City.Location,
+            return new SegmentDifferenceRow(
+                isBaseline ? UiText.Format("CityBaselineSuffix", city.City.LocalizedLocation) : city.City.LocalizedLocation,
                 segments.Select((segment, index) => CompareSegmentMeans(segment, baselineSegments[index], index)).ToArray());
         }).ToArray();
         var limit = rows.SelectMany(row => row.Segments).Where(segment => segment.Value.HasValue)
@@ -66,7 +67,7 @@ public partial class MainWindow
         MeanDifferenceFirstHalf.Tag = MeanDifferenceSecondHalf.Tag = limit;
         DeltaLegend.Magnitude = limit;
         MeanDifferenceFirstHalf.ItemsSource = MeanDifferenceSecondHalf.ItemsSource = rows;
-        MeanDifferenceBaseline.Text = $"Baseline · {baseline.City.Location}. Values are city mean minus baseline mean, in °C.";
+        MeanDifferenceBaseline.Text = UiText.Format("MeanDiffBaselineNote", baseline.City.LocalizedLocation);
     }
 
     private static SegmentDifference CompareSegmentMeans(Summary city, Summary baseline, int index)

@@ -33,8 +33,9 @@ public partial class MainWindow
             var offset = (cityIndex - (climate.Length - 1) / 2d) * .075;
             var points = SummarizeTemperatureSegments(city, measure).Select((stats, segment) =>
                 new ChartPoint(segment + 1 + offset, stats.Mean,
-                    $"{city.City.Location} · {MonthNames[segment / 3]} {SegmentLabels[segment % 3]}\n" +
-                    $"Mean {Format(stats.Mean)} °C · P10–P90 {Format(stats.P10)} to {Format(stats.P90)} · {stats.Count} days",
+                    $"{city.City.LocalizedLocation} · {MonthNames[segment / 3]} {SegmentLabels[segment % 3]}\n" +
+                    UiText.Format("SeasonalTooltipStats", Format(stats.Mean), "°C", Format(stats.StandardDeviation),
+                        Format(stats.P10), Format(stats.P90), stats.Count, UiText.Get("AxisDays").ToLowerInvariant()),
                     stats.P10, stats.P90))
                 .Where(point => point.X >= firstSegment - .5 && point.X <= lastSegment + .5).ToArray();
             return new ChartSeries(CityColors[cityIndex], cityIndex, ChartKind.Line, points);
@@ -54,7 +55,7 @@ public partial class MainWindow
             charts[i].Model = new(firstSegment - .5, lastSegment + .5, axis.Min, axis.Max, series[i], "°C",
                 Highlight: monthIndex + 1, SelectMonth: true, YIntervals: axis.Intervals, Ticks: ticks, PointsPerMonth: 3);
         ResetTemperatureRange.IsEnabled = count < 36;
-        TemperatureRangeLabel.Text = count == 36 ? "January–December"
-            : $"{ShortMonths[Month(firstSegment)]} {SegmentLabels[Part(firstSegment)]} to {ShortMonths[Month(lastSegment)]} {SegmentLabels[Part(lastSegment)]}";
+        TemperatureRangeLabel.Text = count == 36 ? $"{MonthNames[0]}–{MonthNames[11]}"
+            : $"{ShortMonths[Month(firstSegment)]} {SegmentLabels[Part(firstSegment)]} – {ShortMonths[Month(lastSegment)]} {SegmentLabels[Part(lastSegment)]}";
     }
 }

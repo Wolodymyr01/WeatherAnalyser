@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace WeatherAnalyser.Core;
 
 public sealed record City(int Id, string Name, string? Region, string Country, string CountryCode,
@@ -8,6 +10,11 @@ public sealed record City(int Id, string Name, string? Region, string Country, s
         : $"{Name}, {Region}, {Country}";
 
     public string Display => $"{Location}  ·  {TimeZone}";
+
+    [JsonIgnore] public string LocalizedName => CityLocalizer.LocalizeName(this);
+    [JsonIgnore] public string LocalizedCountry => CityLocalizer.LocalizeCountry(CountryCode, Country);
+    [JsonIgnore] public string LocalizedLocation => CityLocalizer.LocalizeLocation(this);
+    [JsonIgnore] public string LocalizedDisplay => CityLocalizer.LocalizeDisplay(this);
 }
 
 public readonly record struct Hour(float Temperature, float Precipitation, float Rain, float Snow, short Code);

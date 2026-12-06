@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
 using WeatherAnalyser.Core;
 
 namespace WeatherAnalyser;
@@ -8,29 +10,58 @@ public partial class MainWindow
     private void ShowObservationCoverage(int month)
     {
         ObservationCoverage.Visibility = climate.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        ObservationCoverageNote.Text = $"{MonthNames[month]} across {displayedRange}. Temperature uses the selected local window. " +
-            "Other variables use all local hours. A dash means the saved analysis has no coverage counts.";
-        ObservationTable.ItemsSource = climate.SelectMany(city =>
+        ObservationCoverageNote.Text = $"{MonthNames[month]} · {displayedRange}. {UiText.Get("ObservationCoverageNote")}";
+        ObservationTable.Columns.Clear();
+        ObservationTable.CanUserSortColumns = false;
+        ObservationTable.Columns.Add(new DataGridTextColumn
         {
-            var years = city.Months[month].Coverage;
-            return new[]
+            Header = UiText.Get("Variable"),
+            Binding = new Binding(nameof(ObservationMatrixRow.Variable)),
+            Width = new DataGridLength(1.5, DataGridLengthUnitType.Star),
+            MinWidth = 135
+        });
+        for (var cityIndex = 0; cityIndex < climate.Length; cityIndex++)
+        {
+            var path = $"Cells[{cityIndex}]";
+            var textStyle = new Style(typeof(TextBlock));
+            textStyle.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
+            textStyle.Setters.Add(new Setter(TextBlock.PaddingProperty, new Thickness(0, 0, 8, 0)));
+            textStyle.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding($"{path}.Detail")));
+            var column = new DataGridTextColumn
             {
-                MakeRow("Temperature", coverage => coverage.Temperature),
-                MakeRow("Total precipitation", coverage => coverage.TotalPrecipitation),
-                MakeRow("Rain", coverage => coverage.Rain),
-                MakeRow("Snowfall", coverage => coverage.Snowfall),
-                MakeRow("Weather code", coverage => coverage.WeatherCode)
+                Header = climate[cityIndex].City.Name,
+                Binding = new Binding($"{path}.Text"),
+                ElementStyle = textStyle,
+                Width = new DataGridLength(1, DataGridLengthUnitType.Star),
+                MinWidth = 85
             };
+            NumericCells.AttachBoundedPath(column, $"{path}.Value", 0, 100);
+            ObservationTable.Columns.Add(column);
+        }
 
-            ObservationRow MakeRow(string variable, Func<ObservationCoverage, ObservationCount> pick)
+        var specs = new (string Label, Func<ObservationCoverage, ObservationCount> Pick)[]
+        {
+            (UiText.Get("TabTemperature"), c => c.Temperature),
+            (UiText.Get("TotalPrecipLabel"), c => c.TotalPrecipitation),
+            (UiText.Get("RainLabel"), c => c.Rain),
+            (UiText.Get("SnowLabel"), c => c.Snowfall),
+            (UiText.Get("SubWeatherTypes"), c => c.WeatherCode)
+        };
+        ObservationTable.ItemsSource = specs.Select(spec => new ObservationMatrixRow(
+            spec.Label,
+            climate.Select(city =>
             {
-                if (years is null) return new(city.City.Location, variable, null, null, null);
-                var counts = years.Select(year => pick(year.Observations)).ToArray();
-                return new(city.City.Location, variable, counts.Sum(count => count.Expected),
-                    counts.Sum(count => count.Present), counts.Sum(count => count.Valid));
-            }
-        }).ToArray();
+                var years = city.Months[month].Coverage;
+                if (years is null) return new MatrixCell(null, "—", $"{city.City.Location} · {spec.Label}: —");
+                var counts = years.Select(y => spec.Pick(y.Observations)).ToArray();
+                var expected = counts.Sum(c => c.Expected);
+                var present = counts.Sum(c => c.Present);
+                var valid = counts.Sum(c => c.Valid);
+                var pct = expected > 0 ? 100d * valid / expected : double.NaN;
+                var detail = $"{city.City.Location} · {spec.Label}\nValid: {valid:N0} · Present: {present:N0} · Expected: {expected:N0}";
+                return new MatrixCell(double.IsFinite(pct) ? pct : null, Percent(pct), detail);
+            }).ToArray())).ToArray();
     }
 
-    private sealed record ObservationRow(string City, string Variable, int? Expected, int? Present, int? Valid);
+    internal sealed record ObservationMatrixRow(string Variable, MatrixCell[] Cells);
 }

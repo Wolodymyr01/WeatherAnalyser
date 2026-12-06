@@ -16,15 +16,28 @@ public partial class MainWindow
     private sealed record MetricChoice(WeatherMetric Id, string Label);
     private sealed record OptionalCell(double? Value, string Detail);
     private sealed record OptionalRow(string Month, OptionalCell[] Cells);
-    private sealed record OptionalView(TabItem Tab, ComboBox Picker, ChartView Chart, Button Reset, TextBlock Note, DataGrid Table);
+    private sealed record OptionalView(RadioButton Pill, StackPanel Body, ComboBox Picker, ChartView Chart, Button Reset, TextBlock Note, DataGrid Table);
+
+    private WeatherGroup? ActiveOptionalGroup =>
+        ReferenceEquals(DashboardTabs.SelectedItem, PrecipitationTab)
+            ? optionalViews.Where(pair => pair.Value.Pill.IsChecked == true).Select(pair => (WeatherGroup?)pair.Key).FirstOrDefault()
+            : null;
+
+    internal void SelectOptionalGroup(WeatherGroup group)
+    {
+        if (!optionalViews.TryGetValue(group, out var view)) return;
+        DashboardTabs.SelectedItem = PrecipitationTab;
+        view.Pill.IsChecked = true;
+    }
 
     private void RefreshOptionalDashboard()
     {
         foreach (var group in optionalViews.Keys.Except(optionalClimate.Select(item => item.Group)).ToArray())
         {
-            var tab = optionalViews[group].Tab;
-            if (ReferenceEquals(DashboardTabs.SelectedItem, tab)) DashboardTabs.SelectedItem = TemperatureTab;
-            DashboardTabs.Items.Remove(tab);
+            var view = optionalViews[group];
+            if (view.Pill.IsChecked == true) PrecipitationModeButton.IsChecked = true;
+            OptionalGroupPills.Children.Remove(view.Pill);
+            if (ReferenceEquals(OptionalGroupHost.Content, view.Body)) OptionalGroupHost.Content = null;
             optionalViews.Remove(group);
         }
         foreach (var analysis in optionalClimate)
@@ -33,9 +46,7 @@ public partial class MainWindow
             {
                 view = CreateOptionalView(analysis.Group);
                 optionalViews.Add(analysis.Group, view);
-                var next = optionalViews.Where(pair => pair.Key > analysis.Group).OrderBy(pair => pair.Key).FirstOrDefault().Value;
-                var index = next is not null ? DashboardTabs.Items.IndexOf(next.Tab) : DashboardTabs.Items.Count;
-                DashboardTabs.Items.Insert(index, view.Tab);
+                OptionalGroupPills.Children.Add(view.Pill);
             }
             var choices = analysis.Series.Select(item => item.Metric).Distinct().Select(id =>
                 new MetricChoice(id, UiText.Get(id.ToString()))).ToArray();
@@ -68,13 +79,20 @@ public partial class MainWindow
             AutoGenerateColumns = false, IsReadOnly = true, CanUserSortColumns = false,
             CanUserAddRows = false, HeadersVisibility = DataGridHeadersVisibility.Column
         };
-        var body = new StackPanel { Margin = new(15), Children = { controls, note, chart, table } };
-        var tab = new TabItem
+        var body = new StackPanel { Children = { controls, note, chart, table } };
+        var pill = new RadioButton
         {
-            Header = UiText.Get(group.ToString()),
-            Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = body }
+            Content = UiText.Get(group.ToString()),
+            GroupName = "PrecipSkyMode",
+            Style = (Style)FindResource("SegmentedRadio"),
+            Margin = new(0, 0, 6, 4)
         };
-        var view = new OptionalView(tab, picker, chart, reset, note, table);
+        var view = new OptionalView(pill, body, picker, chart, reset, note, table);
+        pill.Checked += (_, _) =>
+        {
+            OptionalGroupHost.Content = view.Body;
+            PrecipSkyModeChanged(pill, new RoutedEventArgs());
+        };
         picker.SelectionChanged += (_, _) =>
         {
             if (refreshingOptionalViews || picker.SelectedValue is not WeatherMetric metric) return;
@@ -137,6 +155,7 @@ public partial class MainWindow
             var path = $"Cells[{index}]";
             var textStyle = new Style(typeof(TextBlock));
             textStyle.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
+            textStyle.Setters.Add(new Setter(TextBlock.PaddingProperty, new Thickness(0, 0, 8, 0)));
             var city = climate[index].City;
             var column = new DataGridTextColumn
             {

@@ -27,7 +27,7 @@ public partial class MainWindow
         if ((!double.TryParse(text, style, CultureInfo.CurrentCulture, out var value) &&
              !double.TryParse(text, style, CultureInfo.InvariantCulture, out value)) || !double.IsFinite(value))
         {
-            ThresholdError.Text = "Enter a temperature in °C, such as 20 or -5.";
+            ThresholdError.Text = UiText.Get("ThresholdErrInvalid");
             return;
         }
         threshold = value;
@@ -39,9 +39,8 @@ public partial class MainWindow
     {
         var measure = (TemperatureMeasure)Math.Max(0, ThresholdMeasure.SelectedIndex);
         var thresholdLabel = threshold.ToString("0.##########", CultureInfo.CurrentCulture);
-        ThresholdTitle.Text = $"{WholeMonthLabel(monthIndex)} · {TemperatureLabels[(int)measure].ToLowerInvariant()} vs {thresholdLabel} °C";
-        ThresholdDescription.Text = $"Counts use {(displayedRange.HasValue ? displayedWindow : window)}. Days equal to the threshold appear separately. " +
-            "The histograms pool all years and use the same temperature bins and day scale.";
+        ThresholdTitle.Text = $"{WholeMonthLabel(monthIndex)} · {TemperatureLabels[(int)measure]} · {thresholdLabel} °C";
+        ThresholdDescription.Text = UiText.Format("ThresholdDescFormat", FormatWindow(displayedRange.HasValue ? displayedWindow : window));
         if (climate.Length == 0 || displayedRange is not { } range)
         {
             ThresholdTable.ItemsSource = MonthlyThresholdTable.ItemsSource = null;
@@ -103,9 +102,9 @@ public partial class MainWindow
         }
         var countsAxis = CountAxis(below.Concat(above).SelectMany(series => series.Points).Select(point => point.Y)
             .Where(double.IsFinite).DefaultIfEmpty().Max());
-        BelowThresholdChart.Model = new(first, last, 0, countsAxis.Max, below, "Days", XTitle: "Temperature (°C)",
+        BelowThresholdChart.Model = new(first, last, 0, countsAxis.Max, below, UiText.Get("AxisDays"), XTitle: UiText.Get("AxisTempC"),
             YIntervals: countsAxis.Intervals, VerticalGuide: threshold);
-        AboveThresholdChart.Model = new(first, last, 0, countsAxis.Max, above, "Days", XTitle: "Temperature (°C)",
+        AboveThresholdChart.Model = new(first, last, 0, countsAxis.Max, above, UiText.Get("AxisDays"), XTitle: UiText.Get("AxisTempC"),
             YIntervals: countsAxis.Intervals, VerticalGuide: threshold);
     }
 
@@ -122,12 +121,12 @@ public partial class MainWindow
                 stats.Minimum, stats.Maximum)).ToArray();
             return new ChartSeries(CityColors[cityIndex], cityIndex, ChartKind.Line, points);
         }).ToArray();
-        SetSeasonal(MonthlyThresholdChart, series, CountAxis(31), "Days", monthIndex);
+        SetSeasonal(MonthlyThresholdChart, series, CountAxis(31), UiText.Get("AxisDays"), monthIndex);
         MonthlyThresholdTable.Columns.Clear();
         MonthlyThresholdTable.CanUserSortColumns = false;
         MonthlyThresholdTable.Columns.Add(new DataGridTextColumn
         {
-            Header = "Calendar month",
+            Header = UiText.Get("ColCalendarMonth"),
             Binding = new Binding(nameof(MonthlyMatrixRow.Month)),
             Width = new DataGridLength(1.4, DataGridLengthUnitType.Star),
             MinWidth = 120
@@ -141,7 +140,7 @@ public partial class MainWindow
             textStyle.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding($"{path}.Detail")));
             var column = new DataGridTextColumn
             {
-                Header = climate[cityIndex].City.Name,
+                Header = climate[cityIndex].City.LocalizedName,
                 Binding = new Binding($"{path}.Text"),
                 ElementStyle = textStyle,
                 Width = new DataGridLength(1, DataGridLengthUnitType.Star),
@@ -176,8 +175,8 @@ public partial class MainWindow
     private sealed record ThresholdRow(string City, int Below, int Above, string Detail)
     {
         public static ThresholdRow From(City city, ThresholdYear year) =>
-            new(city.Location, year.Below, year.Above,
-                $"{city.Location} · Below: {year.Below:N0} · Equal: {year.Equal:N0} · Above: {year.Above:N0} · {year.Valid:N0}/{year.Sampled:N0} valid days");
+            new(city.LocalizedLocation, year.Below, year.Above,
+                $"{city.LocalizedLocation} · {UiText.Get("ColBelow")}: {year.Below:N0} · =: {year.Equal:N0} · {UiText.Get("ColAbove")}: {year.Above:N0} · {year.Valid:N0}/{year.Sampled:N0}");
     }
 
     internal sealed record MonthlyMatrixRow(string Month, MatrixCell[] Cells);

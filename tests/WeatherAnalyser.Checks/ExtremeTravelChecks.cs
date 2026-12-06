@@ -209,7 +209,8 @@ internal static partial class Program
             Control<TextBox>(window, "LastYear").Text = "2024";
             RaiseApplyYears(window);
             var tabs = Control<TabControl>(window, "DashboardTabs");
-            tabs.SelectedItem = Control<TabItem>(window, "ExtremesTab");
+            tabs.SelectedItem = Control<TabItem>(window, "RiskTab");
+            Control<RadioButton>(window, "RiskExtremesMode").IsChecked = true;
             Click(window, "ExtremeRunButton");
             var chart = Control<ChartView>(window, "ExtremeChart");
             Pump(() => chart.Model?.Series.Count == 4, () => Control<TextBlock>(window, "ExtremeStatus").Text);
@@ -226,7 +227,8 @@ internal static partial class Program
             Click(window, "ThemeButton");
             Snapshot(window, Path.Combine(screenshots, "extremes-dark.png"));
             window.SetComfortProfile(ComfortFixtureProfile());
-            tabs.SelectedItem = Control<TabItem>(window, "TravelPlannerTab");
+            tabs.SelectedItem = Control<TabItem>(window, "TravelComfortTab");
+            Control<RadioButton>(window, "TravelPlannerMode").IsChecked = true;
             Click(window, "TravelUseComfortButton");
             Control<TextBox>(window, "TravelFirstStart").Text = "06-01";
             Control<TextBox>(window, "TravelLastStart").Text = "06-10";

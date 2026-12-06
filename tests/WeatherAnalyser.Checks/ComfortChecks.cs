@@ -206,7 +206,8 @@ internal static partial class Program
             Pump(() => Control<Button>(window, "AnalyseButton").IsEnabled);
             Click(window, "AnalyseButton");
             Pump(() => Control<Button>(window, "SaveAnalysisButton").IsEnabled);
-            Control<TabControl>(window, "DashboardTabs").SelectedItem = Control<TabItem>(window, "ComfortTab");
+            Control<TabControl>(window, "DashboardTabs").SelectedItem = Control<TabItem>(window, "TravelComfortTab");
+            Control<RadioButton>(window, "ComfortComparisonMode").IsChecked = true;
             window.SetComfortProfile(ComfortFixtureProfile());
             var editor = new ComfortProfileEditor(window, ComfortFixtureProfile());
             editor.Show();
@@ -224,6 +225,7 @@ internal static partial class Program
             darkEditor.Show();
             Snapshot(darkEditor, Path.Combine(screenshots, "comfort-profile-editor-dark.png"));
             darkEditor.Close();
+            Control<TabControl>(window, "DashboardTabs").SelectedItem = Control<TabItem>(window, "RankingsTab");
             Control<RadioButton>(window, "ComfortRankingMode").IsChecked = true;
             var criteria = Control<DataGrid>(window, "ComfortCriteriaTable");
             var item = criteria.Items[0];

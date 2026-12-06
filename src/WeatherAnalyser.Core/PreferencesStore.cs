@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace WeatherAnalyser.Core;
 
-public sealed record UserPreferences(bool Dark, City[] RecentCities, string[]? CollapsedCountries = null);
+public sealed record UserPreferences(bool Dark, City[] RecentCities, string[]? CollapsedCountries = null, string? Language = null);
 
 public sealed class PreferencesStore(string root)
 {

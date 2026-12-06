@@ -123,9 +123,11 @@ internal static partial class Program
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pl-PL");
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("pl-PL");
-            Equal("Humidity & wind", UiText.Get(nameof(WeatherGroup.HumidityAndWind)), "English catalogue fallback");
+            Equal("Wilgotność i wiatr", UiText.Get(nameof(WeatherGroup.HumidityAndWind)), "Polish catalogue loads translated string");
             True(UiText.Format("ArchiveEstimateDownload", 2024, 3, 0, 1.5, .15).Contains("1,5"),
                 "Message formats numeric values with the current culture");
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ja-JP");
+            Equal("Humidity & wind", UiText.Get(nameof(WeatherGroup.HumidityAndWind)), "Unsupported language falls back to English");
         }
         finally
         {
@@ -238,10 +240,11 @@ internal static partial class Program
             Click(window, "ThemeButton");
             Snapshot(window, Path.Combine(screenshots, "cached-analysis-during-download-dark.png"));
             Click(window, "ThemeButton");
-            Equal(baseTabCount, tabs.Items.Count, "A different cached city still has no optional tab");
+            var optionalPills = Control<WrapPanel>(window, "OptionalGroupPills");
+            Equal(0, optionalPills.Children.Count, "A different cached city still has no optional sub-view");
             release.SetResult();
             Pump(() => progress.Visibility == Visibility.Collapsed && cached.IsEnabled);
-            Equal(baseTabCount, tabs.Items.Count, "Completing the old download does not replace newer results");
+            Equal(0, optionalPills.Children.Count, "Completing the old download does not replace newer results");
             Equal(0, archive.BaseCalls, "Only missing optional data is requested for cached cities");
 
             Control<ListBox>(window, "SelectedCities").SelectedIndex = 0;
@@ -249,21 +252,16 @@ internal static partial class Program
             Select(Warsaw);
             Pump(() => analyse.IsEnabled && Equals(analyse.Content, UiText.Get("AnalyseCities")));
             Click(window, "AnalyseButton");
-            Pump(() => tabs.Items.Count == baseTabCount + 1);
-            tabs.SelectedIndex = baseTabCount;
+            Pump(() => optionalPills.Children.Count == 1);
+            window.SelectOptionalGroup(WeatherGroup.HumidityAndWind);
             window.Width = 1000;
             window.Height = 720;
             Snapshot(window, Path.Combine(screenshots, "optional-humidity-light.png"));
-            var tabHeader = (TabItem)tabs.SelectedItem;
-            var headerEnd = tabHeader.TranslatePoint(new Point(tabHeader.ActualWidth, 0), tabs);
-            True(headerEnd.X <= tabs.ActualWidth + 1, "Selected optional tab scrolls fully into view");
-            var lightChart = FindVisual<ChartView>(tabs);
+            var lightChart = FindVisual<ChartView>(Control<ContentControl>(window, "OptionalGroupHost"));
             var lightColor = ((SolidColorBrush)lightChart.Model!.Series[0].Color).Color;
             Click(window, "ThemeButton");
             Snapshot(window, Path.Combine(screenshots, "optional-humidity-dark.png"));
-            var darkChart = FindVisual<ChartView>(tabs);
-            headerEnd = tabHeader.TranslatePoint(new Point(tabHeader.ActualWidth, 0), tabs);
-            True(headerEnd.X <= tabs.ActualWidth + 1, "The selected tab stays visible after switching themes");
+            var darkChart = FindVisual<ChartView>(Control<ContentControl>(window, "OptionalGroupHost"));
             True(lightColor != ((SolidColorBrush)darkChart.Model!.Series[0].Color).Color,
                 "Optional chart picks up the shared city palette on a theme change");
 
@@ -273,9 +271,9 @@ internal static partial class Program
             solar.IsChecked = true;
             Pump(() => analyse.IsEnabled && !cached.IsEnabled);
             Click(window, "AnalyseButton");
-            Pump(() => tabs.Items.Count == baseTabCount + 2 && progress.Visibility == Visibility.Collapsed);
+            Pump(() => optionalPills.Children.Count == 2 && progress.Visibility == Visibility.Collapsed);
             Equal(3, archive.BaseCalls, "Cold city downloads its base and selected optional groups in one operation");
-            tabs.SelectedIndex = baseTabCount + 1;
+            window.SelectOptionalGroup(WeatherGroup.SolarAndCloud);
             window.Width = 1270;
             window.Height = 900;
             Snapshot(window, Path.Combine(screenshots, "optional-solar-dark.png"));
@@ -285,7 +283,7 @@ internal static partial class Program
         finally { window.Close(); }
 
         var saved = AnalysisStore.Read(Path.Combine(root, "last-analysis.weatheranalysis"));
-        Equal(WeatherGroup.SolarAndCloud, saved.OptionalTab, "Selected tab persists by group ID");
+        Equal(WeatherGroup.SolarAndCloud, saved.OptionalTab, "Selected optional view persists by group ID");
         True(saved.Optional?.Length == 2 && saved.OptionalMetrics?.Contains(WeatherMetric.CloudCover) == true,
             "Optional data and metric IDs are saved for offline restoration");
         var requests = archive.OptionalCalls.Count;
@@ -293,8 +291,8 @@ internal static partial class Program
         reopened.Show();
         try
         {
-            var tabs = Control<TabControl>(reopened, "DashboardTabs");
-            Pump(() => tabs.SelectedItem is TabItem tab && Equals(tab.Header, UiText.Get(nameof(WeatherGroup.SolarAndCloud))));
+            var pills = Control<WrapPanel>(reopened, "OptionalGroupPills");
+            Pump(() => pills.Children.OfType<RadioButton>().Any(r => r.IsChecked == true && Equals(r.Content, UiText.Get(nameof(WeatherGroup.SolarAndCloud)))));
             Equal(requests, archive.OptionalCalls.Count, "Restoration uses saved optional results without downloading");
         }
         finally { reopened.Close(); }

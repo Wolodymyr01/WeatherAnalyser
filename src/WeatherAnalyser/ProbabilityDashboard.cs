@@ -65,13 +65,13 @@ public partial class MainWindow
             if ((!double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out var value) &&
                  !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)) || !double.IsFinite(value))
             {
-                ProbabilityError.Text = "Enter a temperature in °C or leave the field blank.";
+                ProbabilityError.Text = UiText.Get("ProbErrInvalidTemp");
                 input.Focus();
                 return;
             }
             if (thresholds.Contains(value))
             {
-                ProbabilityError.Text = "Enter a different value for each threshold.";
+                ProbabilityError.Text = UiText.Get("ProbErrDuplicate");
                 input.Focus();
                 return;
             }
@@ -79,7 +79,7 @@ public partial class MainWindow
         }
         if (thresholds.Count == 0)
         {
-            ProbabilityError.Text = "Enter at least one threshold.";
+            ProbabilityError.Text = UiText.Get("ProbErrAtLeastOne");
             return;
         }
         probabilityThresholds = thresholds.ToArray();
@@ -124,7 +124,7 @@ public partial class MainWindow
         if (city is null || displayedRange is not { } range)
         {
             probabilityResults = [];
-            ProbabilityContext.Text = "Analyse cities or open a saved analysis to view threshold probabilities.";
+            ProbabilityContext.Text = UiText.Get("ProbContextEmpty");
             ProbabilityTableNote.Text = "";
             ProbabilityTable.ItemsSource = null;
             ProbabilityDayChart.Model = ProbabilityAnyChart.Model = ProbabilityAllChart.Model = null;
@@ -134,9 +134,9 @@ public partial class MainWindow
         probabilityCityId = city.Id;
         var settings = CurrentProbabilitySettings();
         var sign = settings.Direction == ThresholdDirection.AtOrAbove ? "≥" : "≤";
-        var direction = settings.Direction == ThresholdDirection.AtOrAbove ? "at or above" : "at or below";
-        ProbabilityContext.Text = $"{city.Location} · {range} · {TemperatureLabels[(int)settings.Measure]} · {displayedWindow}";
-        ProbabilityTableNote.Text = $"{city.Name} · {direction} threshold ({sign})";
+        var direction = UiText.Get(settings.Direction == ThresholdDirection.AtOrAbove ? "AtOrAbove" : "AtOrBelow");
+        ProbabilityContext.Text = $"{city.LocalizedLocation} · {FormatYearRange(range)} · {TemperatureLabels[(int)settings.Measure]} · {FormatWindow(displayedWindow)}";
+        ProbabilityTableNote.Text = $"{city.LocalizedName} · {direction} ({sign})";
         var results = TemperatureProbability.Calculate(climate.Single(item => item.City.Id == city.Id), range, settings);
         probabilityResults = results;
         var selectedThreshold = probabilityTableThreshold is { } current && settings.Thresholds.Contains(current)

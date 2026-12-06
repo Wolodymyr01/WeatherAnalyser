@@ -7,7 +7,9 @@ public sealed record ComfortSnapshot(City[] Cities, ComfortResult Result);
 public static class ComfortStore
 {
     private const int Version = 1;
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    public const long MaxProfileBytes = 2L * 1024 * 1024;
+    public const long MaxSnapshotBytes = 16L * 1024 * 1024;
+    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true, MaxDepth = 64 };
     private sealed record FileContents(int Version, ComfortProfile Profile);
     private sealed record SnapshotFile(int Version, ComfortSnapshot Snapshot);
 
@@ -20,9 +22,10 @@ public static class ComfortStore
     public static ComfortProfile Read(string path)
     {
         using var file = File.OpenRead(path);
+        using var bounded = new BoundedReadStream(file, MaxProfileBytes);
         try
         {
-            var stored = JsonSerializer.Deserialize<FileContents>(file, Options);
+            var stored = JsonSerializer.Deserialize<FileContents>(bounded, Options);
             if (stored is { Version: Version, Profile: { } profile } && profile.IsValid()) return profile;
             throw new InvalidDataException("Unsupported or invalid comfort profile.");
         }
@@ -38,9 +41,10 @@ public static class ComfortStore
     public static ComfortSnapshot ReadSnapshot(string path)
     {
         using var file = File.OpenRead(path);
+        using var bounded = new BoundedReadStream(file, MaxSnapshotBytes);
         try
         {
-            var value = JsonSerializer.Deserialize<SnapshotFile>(file);
+            var value = JsonSerializer.Deserialize<SnapshotFile>(bounded, Options);
             if (value is { Version: Version, Snapshot: { } snapshot } && ValidSnapshot(snapshot)) return snapshot;
             throw new InvalidDataException("Unsupported or invalid comfort results.");
         }

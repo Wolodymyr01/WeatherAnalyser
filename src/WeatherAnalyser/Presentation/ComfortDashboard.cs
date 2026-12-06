@@ -91,18 +91,9 @@ public partial class MainWindow
         }
     }
 
-    private void ComfortModeChanged(object sender, RoutedEventArgs e)
-    {
-        if (ComfortComparisonPanel is null || ComfortRankingPanel is null) return;
-        var isRanking = ComfortRankingMode.IsChecked == true;
-        ComfortComparisonPanel.Visibility = isRanking ? Visibility.Collapsed : Visibility.Visible;
-        ComfortRankingPanel.Visibility = isRanking ? Visibility.Visible : Visibility.Collapsed;
-        if (isRanking) RefreshComfortReference();
-    }
-
     private void OpenComfortRanking(object sender, RoutedEventArgs e)
     {
-        DashboardTabs.SelectedItem = ComfortTab;
+        DashboardTabs.SelectedItem = RankingsTab;
         ComfortRankingMode.IsChecked = true;
     }
 
@@ -253,11 +244,11 @@ public partial class MainWindow
     {
         var text = DashboardTabs.SelectedItem switch
         {
-            var tab when ReferenceEquals(tab, ComfortTab) && comfortResult is { } comfort =>
+            var tab when ReferenceEquals(tab, TravelComfortTab) && ComfortComparisonMode.IsChecked == true && comfortResult is { } comfort =>
                 UiText.Format("ComfortWindowSummary", comfort.Range, comfort.Profile.Window),
-            var tab when ReferenceEquals(tab, ExtremesTab) && extremeResults.Length > 0 =>
+            var tab when ReferenceEquals(tab, RiskTab) && RiskExtremesMode.IsChecked == true && extremeResults.Length > 0 =>
                 UiText.Format("ExtremeHeader", extremePeriod),
-            var tab when ReferenceEquals(tab, TravelPlannerTab) && travelResult is { } travel =>
+            var tab when ReferenceEquals(tab, TravelComfortTab) && TravelPlannerMode.IsChecked == true && travelResult is { } travel =>
                 UiText.Format("TravelHeader", travel.StartYears, travel.Settings.Length),
             _ => null
         };
