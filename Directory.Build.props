@@ -3,5 +3,22 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+
+    <!-- Single SemVer source of truth for WeatherAnalyser (Issue #44) -->
+    <ProductPublicVersion>1.0.0</ProductPublicVersion>
+    <!-- Monotonic MSI ProductVersion = (Major+1).Minor.Patch to upgrade cleanly over legacy dev MSI 1.5.0 -->
+    <MsiProductVersion>2.0.0</MsiProductVersion>
+    <ProductPrereleaseLabel Condition="'$(ProductPrereleaseLabel)' == ''"></ProductPrereleaseLabel>
+    <ProductCommitSha Condition="'$(ProductCommitSha)' == ''"></ProductCommitSha>
+
+    <VersionPrefix>$(ProductPublicVersion)</VersionPrefix>
+    <VersionSuffix>$(ProductPrereleaseLabel)</VersionSuffix>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>$(ProductPublicVersion).0</FileVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <InformationalVersion Condition="'$(ProductPrereleaseLabel)' == '' and '$(ProductCommitSha)' == ''">$(ProductPublicVersion)</InformationalVersion>
+    <InformationalVersion Condition="'$(ProductPrereleaseLabel)' != '' and '$(ProductCommitSha)' == ''">$(ProductPublicVersion)-$(ProductPrereleaseLabel)</InformationalVersion>
+    <InformationalVersion Condition="'$(ProductPrereleaseLabel)' == '' and '$(ProductCommitSha)' != ''">$(ProductPublicVersion)+$(ProductCommitSha)</InformationalVersion>
+    <InformationalVersion Condition="'$(ProductPrereleaseLabel)' != '' and '$(ProductCommitSha)' != ''">$(ProductPublicVersion)-$(ProductPrereleaseLabel)+$(ProductCommitSha)</InformationalVersion>
   </PropertyGroup>
 </Project>

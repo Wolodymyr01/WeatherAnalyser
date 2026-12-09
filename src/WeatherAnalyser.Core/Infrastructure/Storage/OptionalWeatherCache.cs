@@ -16,6 +16,7 @@ public sealed partial class WeatherCache
 
     public OptionalChunk? ReadOptional(City city, int year, WeatherGroup group)
     {
+        if (!ArchiveProviderSpec.For(provider).SupportsOptionalGroup(group)) return null;
         try
         {
             using var file = OpenFile(OptionalPath(city.Id, year, group));
@@ -24,8 +25,8 @@ public sealed partial class WeatherCache
                 throw new InvalidDataException("Unknown optional archive format or variable group.");
             var start = reader.ReadInt64();
             var count = reader.ReadInt32();
-            var identity = OptionalWeather.Identity(group, reader.ReadDouble(), reader.ReadDouble(), reader.ReadDouble());
-            ValidateHeader(year, start, count, DatasetIdentity.OpenMeteoEra5(identity.Latitude, identity.Longitude, identity.Elevation));
+            var identity = OptionalWeather.Identity(group, reader.ReadDouble(), reader.ReadDouble(), reader.ReadDouble(), provider);
+            ValidateHeader(year, start, count, DatasetIdentity.ForProvider(provider, identity.Latitude, identity.Longitude, identity.Elevation));
             ReadField(reader, identity.Provider);
             ReadField(reader, identity.Model);
             ReadField(reader, identity.VariablesAndUnits);
@@ -72,7 +73,9 @@ public sealed partial class WeatherCache
     internal void StoreOptional(City city, int year, OptionalChunk chunk, bool retain)
     {
         var identity = chunk.Dataset;
-        var baseline = DatasetIdentity.OpenMeteoEra5(identity.Latitude, identity.Longitude, identity.Elevation);
+        if (identity.ProviderId != provider || !ArchiveProviderSpec.For(provider).SupportsOptionalGroup(chunk.Group))
+            throw new InvalidDataException($"Optional group {chunk.Group} is not supported for {expectedModel} cache.");
+        var baseline = DatasetIdentity.ForProvider(provider, identity.Latitude, identity.Longitude, identity.Elevation);
         if (!chunk.MatchesBase(baseline) || chunk.Columns.Length != OptionalWeather.Fields(chunk.Group).Count ||
             chunk.Columns.Any(column => column.Length != chunk.Columns[0].Length))
             throw new InvalidDataException("Invalid optional archive identity or shape.");

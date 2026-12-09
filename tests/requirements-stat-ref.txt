@@ -1,0 +1,4 @@
+# Pinned test-only Python dependencies for independent statistical reference verification (Issue #53).
+# Never shipped as a runtime dependency of WeatherAnalyser.
+numpy==2.2.3
+scipy==1.15.2

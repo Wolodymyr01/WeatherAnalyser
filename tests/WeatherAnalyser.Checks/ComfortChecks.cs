@@ -46,14 +46,20 @@ internal static partial class Program
         var and = new ComfortClause([new(ComfortVariable.Temperature, null, 20), new(ComfortVariable.Humidity, 70, null)]);
         var dry = new ComfortClause([new(ComfortVariable.Rain, 0, 0)]);
         var joint = profile with { Mode = ComfortWindowMode.AnyHour, Levels = [profile.Levels[0] with { Alternatives = [and] }] };
-        ComfortCity Joint(ComfortProfile value, bool wrongGrid = false) => Comfort.Evaluate(history, range, value, (group, year) =>
+        ComfortCity Joint(ComfortProfile value, bool wrongGrid = false, float humidity = 80) => Comfort.Evaluate(history, range, value, (group, year) =>
         {
             var chunk = history.Chunks[year];
             var optional = OptionalFixture(history.City, group, chunk.StartUtc, chunk.EndUtc,
-                (metric, time) => metric == WeatherMetric.Humidity && time == Utc(2024, 1, 1, 13) ? 80 : 30);
+                (metric, time) => metric == WeatherMetric.Humidity && time == Utc(2024, 1, 1, 13) ? humidity : 30);
             return wrongGrid ? optional with { Dataset = optional.Dataset with { Latitude = 0 } } : optional;
         });
-        Equal<int?>(0, Joint(joint).Days[0].LevelNumber, "Matches at separate hours do not satisfy AND");
+        var jointResult = Joint(joint);
+        Equal<int?>(0, jointResult.Days[0].LevelNumber, "Matches at separate hours do not satisfy AND");
+        var changedOptional = Joint(joint, humidity: 90);
+        Equal(jointResult.SourceFingerprint, changedOptional.SourceFingerprint, "Changing humidity does not change the base source");
+        True(jointResult.OptionalSources!.Single(source => source.UtcYear == 2024).Sha256 !=
+            changedOptional.OptionalSources!.Single(source => source.UtcYear == 2024).Sha256,
+            "Optional provenance identifies changed data even if the derived comfort result is unchanged");
         var dryHistory = Fixture(London, range, utc => Sample(utc) with { Rain = 0 });
         var or = joint with { Levels = [joint.Levels[0] with { Alternatives = [and, dry] }] };
         Equal<int?>(null, Comfort.Evaluate(dryHistory, range, or, (_, _) => null).Days[0].LevelNumber,

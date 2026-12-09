@@ -36,7 +36,8 @@ public sealed record ComfortProfile(Guid Id, string Name, LocalWindow Window, Co
 
 // LevelNumber is one-based, in preference order. Zero means no match and null means unavailable.
 public sealed record ComfortDay(DateOnly Date, int? LevelNumber, int ExpectedHours, int ValidHours);
-public sealed record ComfortCity(int CityId, ComfortDay[] Days, DatasetIdentity? Dataset = null);
+public sealed record ComfortCity(int CityId, ComfortDay[] Days, DatasetIdentity? Dataset = null,
+    string? SourceFingerprint = null, OptionalSourceFingerprint[]? OptionalSources = null);
 public sealed record ComfortResult(ComfortProfile Profile, YearRange Range, ComfortCity[] Cities);
 
 public static class Comfort
@@ -81,16 +82,21 @@ public static class Comfort
         var values = new double[variables.Length];
         var groups = RequiredGroups(profile);
         var identity = history.Chunks.GetValueOrDefault(range.Last)?.Dataset ?? history.Chunks.Values.FirstOrDefault()?.Dataset;
+        var sourceChunks = new Dictionary<int, ArchiveChunk>();
+        var optionalSources = new List<OptionalSourceFingerprint>();
         using var clock = new CityClock(history.City.TimeZone);
         for (var year = range.First - 1; year <= range.Last + 1; year++)
         {
             token.ThrowIfCancellationRequested();
             var chunk = history.Chunks.GetValueOrDefault(year);
             if (identity?.IsSupported != true || chunk?.Dataset != identity) chunk = null;
+            if (chunk is not null) sourceChunks.Add(year, chunk);
             var optional = groups.ToDictionary(group => group, group =>
             {
                 var data = readOptional(group, year);
-                return identity is not null && data?.Group == group && data.MatchesBase(identity) ? data : null;
+                if (identity is null || data?.Group != group || !data.MatchesBase(identity)) return null;
+                if (chunk is not null) optionalSources.Add(new(group, year, SourceFingerprint.ForOptionalChunk(data, token)));
+                return data;
             });
             var (first, end) = HistoryLoader.RequestedUtcRange(range, year);
             for (var utc = first; utc < end; utc += 3600)
@@ -134,7 +140,10 @@ public static class Comfort
             }
             days[day] = new(firstDate.AddDays(day), best, expected[day], valid[day]);
         }
-        return new(history.City.Id, days, identity?.IsSupported == true ? identity : null);
+        return new(history.City.Id, days, identity?.IsSupported == true ? identity : null,
+            sourceChunks.Count == 0 ? null : SourceFingerprint.ForHistory(history with { Chunks = sourceChunks },
+                range, includeBoundaryYears: true, token),
+            optionalSources.Count == 0 ? null : optionalSources.ToArray());
     }
 
     private static double Read(ComfortVariable variable, Hour hour, long utc, Dictionary<WeatherGroup, OptionalChunk?> optional)

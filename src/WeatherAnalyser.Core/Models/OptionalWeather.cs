@@ -41,8 +41,9 @@ public static class OptionalWeather
         _ => throw new ArgumentOutOfRangeException(nameof(group))
     };
 
-    public static DatasetIdentity Identity(WeatherGroup group, double latitude, double longitude, double elevation) =>
-        DatasetIdentity.OpenMeteoEra5(latitude, longitude, elevation) with
+    public static DatasetIdentity Identity(WeatherGroup group, double latitude, double longitude, double elevation,
+        ArchiveProviderId provider = ArchiveProviderId.OpenMeteoEra5) =>
+        DatasetIdentity.ForProvider(provider, latitude, longitude, elevation) with
         {
             VariablesAndUnits = string.Join(';', Fields(group).Select(field => $"{field.ProviderField}:{field.SourceUnit}"))
         };
@@ -53,8 +54,9 @@ public sealed record OptionalChunk(WeatherGroup Group, DatasetIdentity Dataset, 
     public long EndUtc => StartUtc + Columns[0].Length * 3600L;
 
     public bool MatchesBase(DatasetIdentity baseline) =>
-        Dataset == OptionalWeather.Identity(Group, baseline.Latitude, baseline.Longitude, baseline.Elevation) &&
-        baseline.IsSupported;
+        Dataset == OptionalWeather.Identity(Group, baseline.Latitude, baseline.Longitude, baseline.Elevation, baseline.ProviderId) &&
+        baseline.IsSupported &&
+        ArchiveProviderSpec.For(baseline.ProviderId).SupportsOptionalGroup(Group);
 }
 
 public sealed record OptionalMonth(int Month, double? Value, int ComparableDays, int EligibleDays,

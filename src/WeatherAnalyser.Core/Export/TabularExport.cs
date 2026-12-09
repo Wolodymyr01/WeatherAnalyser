@@ -60,6 +60,9 @@ public static class TabularExport
         return new ExportTable("Monthly Summary", columns, rows);
     }
 
+    public static ExportTable BuildRankingTable(RankingSnapshot snapshot) =>
+        BuildRankingTable(snapshot.Cities, snapshot.MonthIndex);
+
     public static ExportTable BuildRankingTable(IReadOnlyList<BulkRankingCity> cities, int monthIndex)
     {
         ExportColumn[] columns =
@@ -102,7 +105,63 @@ public static class TabularExport
         return new ExportTable("Rankings", columns, rows);
     }
 
+    public static ExportTable BuildTravelPairwiseTable(
+        IReadOnlyList<TravelPairwiseComparison> comparisons,
+        IReadOnlyDictionary<int, string> cityNames)
+    {
+        ExportColumn[] columns =
+        [
+            new("Reference City"),
+            new("Reference Start"),
+            new("Candidate City"),
+            new("Candidate Start"),
+            new("Shared Years", "years", true),
+            new("Reference Eligible", "years", true),
+            new("Candidate Eligible", "years", true),
+            new("Reference Share", "%", true),
+            new("Candidate Share", "%", true),
+            new("Difference", "pp", true),
+            new("CI Low 95%", "pp", true),
+            new("CI High 95%", "pp", true),
+            new("Block Years", "years", true),
+            new("Bootstrap Seed", IsNumeric: true),
+            new("Bootstrap Draws", IsNumeric: true),
+            new("Assessment")
+        ];
+
+        var rows = comparisons.Select(c => new object?[]
+        {
+            cityNames.GetValueOrDefault(c.ReferenceCityId, c.ReferenceCityId.ToString(CultureInfo.InvariantCulture)),
+            c.ReferenceStart.ToString("MM-dd", CultureInfo.InvariantCulture),
+            cityNames.GetValueOrDefault(c.CandidateCityId, c.CandidateCityId.ToString(CultureInfo.InvariantCulture)),
+            c.CandidateStart.ToString("MM-dd", CultureInfo.InvariantCulture),
+            c.SharedYears,
+            c.ReferenceEligibleYears,
+            c.CandidateEligibleYears,
+            c.ReferencePercent,
+            c.CandidatePercent,
+            c.DifferencePercent,
+            c.Low95,
+            c.High95,
+            c.BlockYears,
+            c.BootstrapSeed,
+            c.BootstrapDraws,
+            c.Status.ToString()
+        }).ToArray();
+
+        return new ExportTable("Travel Pairwise", columns, rows);
+    }
+
     public static void WriteCsv(string path, ExportTable table, AnalysisManifest? manifest = null)
+    {
+        WeatherCache.WriteAtomically(path, stream =>
+        {
+            using var writer = new StreamWriter(stream, Utf8Bom, leaveOpen: true);
+            WriteCsvTo(writer, table, manifest);
+        });
+    }
+
+    public static void WriteCsv(string path, ExportTable table, RankingManifest? manifest)
     {
         WeatherCache.WriteAtomically(path, stream =>
         {
@@ -127,6 +186,37 @@ public static class TabularExport
             }
         }
 
+        WriteCsvRows(writer, table);
+    }
+
+    public static void WriteCsvTo(TextWriter writer, ExportTable table, RankingManifest? manifest)
+    {
+        if (manifest is not null)
+        {
+            var direction = manifest.SortAscending ? "Ascending" : "Descending";
+            writer.WriteLine($"# WeatherAnalyser Ranking Export | Schema v{manifest.SchemaVersion} | App {manifest.AppVersion} | Created {manifest.CreatedUtc:O}");
+            writer.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                $"# Period: {manifest.Range.First}-{manifest.Range.Last} | Window: {manifest.Window} | Month: {manifest.Month} | Sort: {manifest.SortMetric} ({direction}) | Stale: {(manifest.Stale ? "true" : "false")}"));
+            if (manifest.Filter is { HasActiveFilter: true } filter)
+            {
+                writer.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                    $"# Filter: Search={filter.SearchText ?? ""} | Country={filter.Country ?? ""} | CompleteOnly={filter.CompleteOnly} | Min={filter.MinMetricValue?.ToString("G", CultureInfo.InvariantCulture) ?? ""} | Max={filter.MaxMetricValue?.ToString("G", CultureInfo.InvariantCulture) ?? ""}"));
+            }
+            foreach (var city in manifest.Cities)
+            {
+                var ds = city.Dataset is { } d
+                    ? $"{d.Provider}/{d.Model} ({d.ResolutionDegrees:0.##} deg, {d.Latitude:0.00},{d.Longitude:0.00}, {d.Elevation:0}m)"
+                    : "Unknown dataset";
+                writer.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                    $"# City: {city.Location} | Complete: {(city.Complete ? "true" : "false")} | Dataset: {ds} | ValidTempDays: {city.ValidTemperatureDays}/{city.ExpectedTemperatureDays}"));
+            }
+        }
+
+        WriteCsvRows(writer, table);
+    }
+
+    private static void WriteCsvRows(TextWriter writer, ExportTable table)
+    {
         writer.WriteLine(string.Join(',', table.Columns.Select(c => EscapeCsv(c.FullHeader))));
         foreach (var row in table.Rows)
         {
@@ -156,7 +246,36 @@ public static class TabularExport
         if (tables.Count == 0) throw new ArgumentException("At least one table is required.", nameof(tables));
         var allSheets = new List<ExportTable>(tables);
         if (manifest is not null) allSheets.Add(BuildMetadataSheet(manifest));
+        WriteXlsxSheets(path, allSheets);
+    }
 
+    public static void WriteXlsx(string path, IReadOnlyList<ExportTable> tables, RankingManifest? manifest)
+    {
+        if (tables.Count == 0) throw new ArgumentException("At least one table is required.", nameof(tables));
+        var allSheets = new List<ExportTable>(tables);
+        if (manifest is not null) allSheets.Add(BuildRankingMetadataSheet(manifest));
+        WriteXlsxSheets(path, allSheets);
+    }
+
+    public static void ExportRankingSnapshot(string path, RankingSnapshot snapshot, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var manifest = RankingManifest.From(snapshot);
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        if (path.EndsWith(".manifest.json", StringComparison.OrdinalIgnoreCase) || ext == ".json")
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            manifest.SaveJson(path);
+            return;
+        }
+        var table = BuildRankingTable(snapshot);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (ext == ".xlsx") WriteXlsx(path, [table], manifest);
+        else WriteCsv(path, table, manifest);
+    }
+
+    private static void WriteXlsxSheets(string path, IReadOnlyList<ExportTable> allSheets)
+    {
         WeatherCache.WriteAtomically(path, stream =>
         {
             using var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
@@ -237,6 +356,39 @@ public static class TabularExport
                 ? $"{d.Provider} {d.Model} ({d.ResolutionDegrees:0.##} deg, {d.Latitude:0.00}, {d.Longitude:0.00}, {d.Elevation:0} m)"
                 : "Unavailable";
             rows.Add([$"City: {city.Location}", $"{ds} | Valid temp days: {city.ValidTemperatureDays}/{city.ExpectedTemperatureDays}"]);
+        }
+        return new ExportTable("Metadata", [new("Field"), new("Value")], rows);
+    }
+
+    private static ExportTable BuildRankingMetadataSheet(RankingManifest manifest)
+    {
+        var direction = manifest.SortAscending ? "Ascending" : "Descending";
+        var rows = new List<object?[]>
+        {
+            new object?[] { "Manifest Kind", manifest.ManifestKind },
+            new object?[] { "Manifest Schema", manifest.SchemaVersion },
+            new object?[] { "App Version", manifest.AppVersion },
+            new object?[] { "Created UTC", manifest.CreatedUtc.ToString("O", CultureInfo.InvariantCulture) },
+            new object?[] { "Period", $"{manifest.Range.First}-{manifest.Range.Last}" },
+            new object?[] { "Local Window", manifest.Window.ToString() },
+            new object?[] { "Month", manifest.Month },
+            new object?[] { "Sort Metric", manifest.SortMetric },
+            new object?[] { "Sort Direction", direction },
+            new object?[] { "Stale Settings", manifest.Stale ? "Yes" : "No" },
+            new object?[] { "Algorithms", $"Climate=v{manifest.Algorithms.Climate}; Ranking=v{manifest.Algorithms.Ranking}" }
+        };
+        if (manifest.Filter is { HasActiveFilter: true } filter)
+        {
+            rows.Add(["Filter", string.Create(CultureInfo.InvariantCulture,
+                $"Search={filter.SearchText ?? ""}; Country={filter.Country ?? ""}; CompleteOnly={filter.CompleteOnly}; Min={filter.MinMetricValue?.ToString("G", CultureInfo.InvariantCulture) ?? ""}; Max={filter.MaxMetricValue?.ToString("G", CultureInfo.InvariantCulture) ?? ""}")]);
+        }
+        foreach (var city in manifest.Cities)
+        {
+            var ds = city.Dataset is { } d
+                ? $"{d.Provider} {d.Model} ({d.ResolutionDegrees:0.##} deg, {d.Latitude:0.00}, {d.Longitude:0.00}, {d.Elevation:0} m)"
+                : "Unavailable";
+            var status = city.Complete ? "Complete" : "Incomplete period";
+            rows.Add([$"City: {city.Location}", $"{status} | {ds} | Valid temp days: {city.ValidTemperatureDays}/{city.ExpectedTemperatureDays}"]);
         }
         return new ExportTable("Metadata", [new("Field"), new("Value")], rows);
     }

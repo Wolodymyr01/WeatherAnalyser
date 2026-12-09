@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using WeatherAnalyser.Core;
 
 namespace WeatherAnalyser;
 
@@ -328,5 +329,34 @@ public partial class MainWindow
                 Child = stack
             });
         }
+
+        if (query.Length == 0)
+        {
+            var aboutStack = new StackPanel();
+            aboutStack.Children.Add(new TextBlock
+            {
+                Text = $"About WeatherAnalyser {ProductVersion.PublicVersion}",
+                FontSize = 14,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 4)
+            });
+            aboutStack.Children.Add(new TextBlock
+            {
+                Text = FormatAboutVersionSummary(),
+                Style = (Style)FindResource("Note"),
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 18
+            });
+            HelpContentPanel.Children.Add(new Border
+            {
+                Style = (Style)FindResource("KpiCard"),
+                Margin = new Thickness(0, 2, 0, 10),
+                Child = aboutStack
+            });
+        }
     }
+
+    internal static string FormatAboutVersionSummary() =>
+        $"Version {ProductVersion.InformationalVersion} · Assembly {ProductVersion.AssemblyVersion} · " +
+        $"Manifest schema v{AnalysisManifest.CurrentSchemaVersion} · Ranking algorithm v{AnalyticalCache.RankingAlgorithmVersion}";
 }

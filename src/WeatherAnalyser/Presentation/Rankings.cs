@@ -23,15 +23,16 @@ public partial class MainWindow
 
     private sealed record CountryFilterOption(string? CanonicalCountry, string Label);
 
-    private readonly LatestRequest rankingRequest = new();
-    private bool rankingBusy;
-    private bool rankingStale;
+    private bool rankingBusy => rankingsViewModel.IsBusy;
+    private bool rankingStale => rankingsViewModel.IsStale;
     private bool syncingRankingSelection;
-    private BulkRankingCity[] bulkRankingCities = [];
+    private BulkRankingCity[] bulkRankingCities => rankingsViewModel.Cities;
     private RankingRow[] rankingRows = [];
     private RankingRow[] displayedRankingRows = [];
-    private YearRange? rankingRange;
-    private LocalWindow? rankingWindow;
+    private RankingCohortResult? latestRankingCohort => rankingsViewModel.Cohort;
+    private RankingSnapshot? renderedRanking;
+    private YearRange? rankingRange => rankingsViewModel.Range;
+    private LocalWindow? rankingWindow => rankingsViewModel.Window;
     private int rankingMonth;
     private int? selectedRankingCityId;
     private string? rankingCaption;
@@ -109,10 +110,9 @@ public partial class MainWindow
 
     private void RankingParametersChanged()
     {
-        rankingRequest.Cancel();
+        rankingsViewModel.MarkStale();
         if (bulkRankingCities.Length > 0)
         {
-            rankingStale = true;
             UpdateRankingCaption();
             BulkStatus.Text = rankingCaption;
         }
@@ -140,8 +140,6 @@ public partial class MainWindow
             return;
         }
         var month = Math.Max(0, MonthPicker.SelectedIndex);
-        using var request = rankingRequest.Start(lifetime.Token);
-        rankingBusy = true;
         try
         {
             BulkRunButton.IsEnabled = false;
@@ -150,45 +148,48 @@ public partial class MainWindow
             var reported = 0;
             var progress = new Progress<int>(count =>
             {
-                if (!rankingRequest.CanPublish(request) || count <= reported) return;
+                if (!rankingsViewModel.IsBusy || rankingsViewModel.IsStale || count <= reported) return;
                 reported = count;
                 BulkStatus.Text = $"Calculated {count} of {cities.Length} cached cities.";
             });
             var started = Stopwatch.GetTimestamp();
-            var allMonths = await workflows.RankAllMonthsAsync(cities, range, localWindow, progress, request.Token);
-            if (!rankingRequest.CanPublish(request)) return;
+            if (!await rankingsViewModel.RunAsync(cities, range, localWindow, month,
+                workflows.RankAllMonthsAsync, progress))
+            {
+                if (!lifetime.IsCancellationRequested)
+                    BulkStatus.Text = "Ranking cancelled." + (rankingCaption is null ? "" : $" Showing {rankingCaption}");
+                return;
+            }
             var elapsedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            var cacheHits = allMonths.Count(item => item.FromCache);
+            var cacheHits = bulkRankingCities.Count(item => item.FromCache);
             logger.LogInformation(
                 "Ranking completed for {Range} and {CityCount} cities ({CacheHits} from analytical cache) in {ElapsedMs:0.0} ms",
                 range, cities.Length, cacheHits, elapsedMs);
-            bulkRankingCities = allMonths;
-            rankingRange = range;
-            rankingWindow = localWindow;
             rankingMonth = month;
-            rankingStale = false;
-            rankingRows = allMonths.Select(item => RankingRow.FromBulk(item, month)).ToArray();
             UpdateRankingCaption();
             RenderRankings(autoFitMap: true);
-        }
-        catch (OperationCanceledException) when (request.IsCancellationRequested)
-        {
-            logger.LogInformation("Ranking cancelled for {Range}", range);
-            if (lifetime.IsCancellationRequested) return;
-            BulkStatus.Text = "Ranking cancelled." + (rankingCaption is null ? "" : $" Showing {rankingCaption}");
+            UpdateAnalysisButtons();
         }
         catch (Exception exception)
         {
             logger.RecordFailure("Rank cached cities", exception);
-            if (rankingRequest.CanPublish(request)) BulkStatus.Text = "Could not rank the cached cities. Try again.";
+            if (!lifetime.IsCancellationRequested) BulkStatus.Text = "Could not rank the cached cities. Try again.";
         }
         finally
         {
-            rankingRequest.Finish(request);
-            rankingBusy = false;
             BulkRunButton.IsEnabled = true;
             BulkCancelButton.Visibility = Visibility.Collapsed;
         }
+    }
+
+    internal RankingSnapshot? CaptureRankingSnapshot()
+    {
+        return bulkRankingCities.Length > 0 && renderedRanking is { } rendered
+            ? rendered with
+            {
+                IsStale = rankingStale || rendered.ComputedUtc != rankingsViewModel.CaptureSnapshot()?.ComputedUtc
+            }
+            : null;
     }
 
     private void UpdateRankingCaption()
@@ -198,13 +199,23 @@ public partial class MainWindow
             rankingCaption = null;
             return;
         }
-        var missing = rankingRows.Count(row => !row.IsComplete);
         var stalePrefix = rankingStale ? "Outdated settings — run again to refresh · " : "";
+        if (latestRankingCohort is { } cohort)
+        {
+            var unranked = cohort.Cities.Length - cohort.CohortSize;
+            var cohortDetail = cohort.CohortSize > 0 && cohort.ExpectedYears > 0
+                ? $" · Cohort: {cohort.CohortSize}/{cohort.Cities.Length} comparable ({cohort.MatchedYears}/{cohort.ExpectedYears} shared years)"
+                : $" · {cohort.Cities.Length} cached cities";
+            var unrankedDetail = unranked > 0 ? $" · {unranked} unranked (insufficient or noncomparable coverage)" : "";
+            rankingCaption = $"{stalePrefix}{MonthNames[rankingMonth]} · {range} · Temperature {localWindow}{cohortDetail}.{unrankedDetail}";
+            return;
+        }
+        var missing = rankingRows.Count(row => !row.IsComplete);
         rankingCaption = $"{stalePrefix}{MonthNames[rankingMonth]} · {range} · Temperature {localWindow} · {rankingRows.Length} cached cities." +
             (missing > 0 ? $" {missing} with incomplete period coverage are listed without a rank." : "");
     }
 
-    private void BulkCancelClicked(object sender, RoutedEventArgs e) => rankingRequest.Cancel();
+    private void BulkCancelClicked(object sender, RoutedEventArgs e) => rankingsViewModel.Cancel();
 
     private void BulkDisplayChanged(object sender, RoutedEventArgs e)
     {
@@ -365,11 +376,13 @@ public partial class MainWindow
         BulkFilterError.Text = "";
         BulkFilterError.Visibility = Visibility.Collapsed;
 
-        // Compute ranks across the full cached cohort before filtering so rank numbers remain meaningful.
-        var rankedAll = RankingRow.Order(rankingRows, row => row.MetricValue(sort.Field), BulkDirection.SelectedIndex == 1);
-        var filtered = rankedAll
-            .Where(row => filter.Matches(row.City, row.Country, row.IsComplete, row.MetricValue(sort.Field)))
-            .ToArray();
+        // Compute metric-specific coverage, common cohort, and ranks in Core so table and map stay identical.
+        var metricKind = ParseRankingMetricKind(sort.Field);
+        rankingsViewModel.ApplyDisplay(rankingMonth, metricKind, BulkDirection.SelectedIndex == 1, filter);
+        var rankedAll = rankingsViewModel.AllRows;
+        rankingRows = rankedAll;
+        UpdateRankingCaption();
+        var filtered = rankingsViewModel.DisplayedRows;
         displayedRankingRows = filtered;
 
         BulkFilterCount.Text = rankingRows.Length == 0
@@ -414,6 +427,7 @@ public partial class MainWindow
         {
             syncingRankingSelection = false;
         }
+        renderedRanking = rankingsViewModel.CaptureSnapshot();
 
         // Compute scale domain for legend & map markers
         var validValues = rankedAll.Select(row => row.MetricValue(sort.Field))
@@ -463,7 +477,8 @@ public partial class MainWindow
                 row.GridLatitude,
                 row.GridLongitude,
                 row.Elevation,
-                dsLabel);
+                dsLabel,
+                row.CoverageDetail);
         }).ToArray();
 
         BulkMap.SetData(mapPoints, sort.Field, sort.Label, sort.Unit, scaleMin, scaleMax, shortContext, selectedRankingCityId, autoFitMap, datasetSummary);
@@ -533,9 +548,9 @@ public partial class MainWindow
 
         var sort = BulkRankMetric.SelectedItem as RankingMetric;
         var val = sort is not null ? row.MetricValue(sort.Field) : null;
-        var metricSummary = sort is not null && val.HasValue
+        var metricSummary = sort is not null && row.IsComplete && val.HasValue
             ? $"{val.Value.ToString("0.00", CultureInfo.CurrentCulture)} {sort.Unit}" + (row.Rank.HasValue ? $" (#{row.Rank.Value})" : "")
-            : row.Coverage;
+            : (!string.IsNullOrWhiteSpace(row.CoverageDetail) ? row.CoverageDetail : row.Coverage);
         var elevText = row.Elevation.HasValue
             ? string.Create(CultureInfo.CurrentCulture, $", {row.Elevation.Value:0} m")
             : "";
@@ -582,6 +597,17 @@ public partial class MainWindow
         try { await AddCityAsync(city); }
         catch (Exception exception) { EventFailed("BulkAddCompareClicked", exception, BulkStatus); }
     }
+
+    private static RankingMetricKind ParseRankingMetricKind(string field) => field switch
+    {
+        nameof(RankingRow.MinTemp) => RankingMetricKind.MinTemp,
+        nameof(RankingRow.MaxTemp) => RankingMetricKind.MaxTemp,
+        nameof(RankingRow.TempSpread) => RankingMetricKind.TempSpread,
+        nameof(RankingRow.Rain) => RankingMetricKind.Rain,
+        nameof(RankingRow.Snow) => RankingMetricKind.Snow,
+        nameof(RankingRow.Clear) => RankingMetricKind.Clear,
+        _ => RankingMetricKind.MeanTemp
+    };
 
     private sealed record RankingMetric(string Field, string LabelKey, string HeadingKey, string Unit)
     {

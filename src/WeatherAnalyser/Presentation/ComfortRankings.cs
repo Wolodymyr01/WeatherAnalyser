@@ -13,6 +13,7 @@ public partial class MainWindow
     private bool comfortRankingStale;
     private ComfortRankDisplay[] comfortRankRows = [];
     private ComfortProfile? comfortRankProfile;
+    private AnalysisManifest? comfortRankManifest;
     private YearRange? comfortRankPeriod;
     private bool comfortSortByDistance;
     private bool comfortSortAscending;
@@ -133,7 +134,7 @@ public partial class MainWindow
         ComfortRankRun.IsEnabled = false;
         ComfortCriteriaTable.IsEnabled = ComfortRankReference.IsEnabled = false;
         ComfortRankCancel.Visibility = Visibility.Visible;
-        var progress = ComfortProgress(cities.Length, ComfortRankNotice, comfortRankRequest, request);
+        var progress = ComfortProgress(cities.Length, ComfortRankNotice, () => comfortRankRequest.CanPublish(request));
         try
         {
             var result = await workflows.ComfortAsync(cities, period, profile, [], null, progress, request.Token);
@@ -142,6 +143,13 @@ public partial class MainWindow
             var labels = cities.ToDictionary(city => city.Id, city => city.Location);
             comfortRankProfile = profile;
             comfortRankPeriod = period;
+            comfortRankManifest = AnalysisManifest.ForResult("comfort-rankings", period, profile.Window,
+                cities.Zip(result.Cities, (city, data) => new AnalysisDataSource(city, data.Dataset,
+                    data.SourceFingerprint, data.OptionalSources))) with
+            {
+                Comfort = new(profile.Name, profile.Levels.Length, false, Profile: profile,
+                    Criteria: criteria, ReferenceCityId: reference)
+            };
             int rank = 0;
             double? previous = null;
             comfortRankRows = rows.Select((row, index) =>
@@ -155,6 +163,7 @@ public partial class MainWindow
             RenderComfortRanking();
             SetComfortRankingStale((ComfortRankReference.SelectedItem as City)?.Id != reference);
             UpdateComfortRankingStatus();
+            UpdateAnalysisButtons();
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception exception)

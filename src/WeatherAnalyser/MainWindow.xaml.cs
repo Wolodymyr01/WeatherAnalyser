@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Navigation;
 using System.Windows.Threading;
@@ -38,8 +39,11 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<City> selected = [];
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(40) };
     private readonly OpenMeteoClient client;
-    private readonly WeatherCache cache;
-    private readonly WeatherWorkflows workflows;
+    private readonly string cacheDirectory;
+    private readonly IWeatherArchive? customArchive;
+    private ArchiveProviderId activeProvider = ArchiveProviderId.OpenMeteoEra5;
+    private WeatherCache cache;
+    private WeatherWorkflows workflows;
     private readonly ILogger<MainWindow> logger;
     private readonly PreferencesStore preferencesStore;
     private readonly DispatcherTimer quotaTimer = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -49,6 +53,10 @@ public partial class MainWindow : Window
     private OptionalLoadResult? downloadedOptional;
     private readonly LatestRequest calculating = new();
     private readonly CancellationTokenSource lifetime = new();
+    internal readonly AnalysisSessionStore sessionStore = new();
+    internal readonly RankingsViewModel rankingsViewModel = new();
+    internal readonly TravelViewModel travelViewModel = new();
+    internal readonly ComfortViewModel comfortViewModel = new();
     private IReadOnlyList<CityHistory> session = [];
     private ClimateCity[] climate = [];
     private HistoryResult? history;
@@ -58,7 +66,7 @@ public partial class MainWindow : Window
     private int limit = 100;
     private bool ready;
     private bool cacheLimitBusy;
-    private System.Windows.Media.Brush[] CityColors => preferences.Dark ? DarkCityColors : LightCityColors;
+    internal System.Windows.Media.Brush[] CityColors => preferences.Dark ? DarkCityColors : LightCityColors;
 
     public MainWindow() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "WeatherAnalyser")) { }
@@ -70,23 +78,22 @@ public partial class MainWindow : Window
         SetCustomYears(HistoryLoader.RequestedRange(30, DateTimeOffset.UtcNow));
         SourceInitialized += (_, _) => FitStartupWindow();
         lastAnalysisPath = Path.Combine(cacheDirectory, "last-analysis.weatheranalysis");
-        cache = new WeatherCache(cacheDirectory, (cityId, year, exception) =>
-            logger.RecordFailure("Cache chunk validation", exception, LogLevel.Warning, year, cityId));
+        this.cacheDirectory = cacheDirectory;
+        customArchive = archive;
         preferencesStore = new PreferencesStore(cacheDirectory);
         try { preferences = preferencesStore.Read(); }
         catch (Exception exception) when (IsCacheError(exception)) { preferences = new(false, []); }
+        ArchiveProviderSpec.TryParse(preferences.Provider, out activeProvider);
         Localizer.Instance.SetLanguage(preferences.Language);
         LanguagePicker.ItemsSource = Localizer.SupportedLanguages;
         LanguagePicker.SelectedItem = Localizer.SupportedLanguages.FirstOrDefault(l => l.Code == Localizer.Instance.CurrentCode)
             ?? Localizer.SupportedLanguages[0];
         ApplyAppearance();
         client = new OpenMeteoClient(http);
-        var historyLoader = new HistoryLoader(archive ?? client, cache,
-            (year, exception) => logger.RecordFailure("Archive download or cache write", exception, year: year));
-        workflows = new WeatherWorkflows(historyLoader,
-            new OptionalWeatherLoader(archive is null ? client : archive as IOptionalWeatherArchive, cache,
-                (city, group, exception) => logger.RecordFailure($"Download {group}", exception, cityId: city.Id)),
-            new RankingEngine(cache, historyLoader));
+        cache = null!;
+        workflows = null!;
+        ConfigureProvider(activeProvider);
+        ProviderPicker.SelectedIndex = activeProvider == ArchiveProviderId.OpenMeteoEra5Land ? 1 : 0;
         SelectedCities.ItemsSource = selected;
         MonthPicker.ItemsSource = MonthNames;
         MonthPicker.SelectedIndex = DateTime.Today.Month - 1;
@@ -113,6 +120,7 @@ public partial class MainWindow : Window
         LinkHoverGroup(ProbabilityDayChart, ProbabilityAnyChart, ProbabilityAllChart);
         LinkHoverGroup(RainChart, SnowChart, TotalChart);
         ConfigureTables();
+        InitializeClimateResearch();
         DashboardTabs.SizeChanged += (_, e) =>
         {
             if (e.WidthChanged) ScrollToSelectedTab();
@@ -124,6 +132,7 @@ public partial class MainWindow : Window
         UpdateActionBanner();
         ShowCityResults();
         UpdateSelection();
+        PreviewKeyDown += HandleNavigationShortcut;
         Loaded += WindowLoaded;
         Closing += (_, _) => PersistLastAnalysis();
         Closed += (_, _) =>
@@ -132,11 +141,16 @@ public partial class MainWindow : Window
             lifetime.Cancel();
             calculating.Cancel();
             checkingPlan.Cancel();
-            comfortRequest.Cancel();
+            comfortViewModel.Cancel();
             comfortSummaryRequest.Cancel();
             comfortRankRequest.Cancel();
-            rankingRequest.Cancel();
+            rankingsViewModel.Cancel();
             CancelExtremeTravel();
+            rankingsViewModel.Dispose();
+            travelViewModel.Dispose();
+            comfortViewModel.Dispose();
+            climateResearch.Dispose();
+            sessionStore.Dispose();
             http.Dispose();
         };
     }
@@ -203,10 +217,153 @@ public partial class MainWindow : Window
         await RefreshPlanAsync();
     }
 
+    private void ConfigureProvider(ArchiveProviderId provider)
+    {
+        activeProvider = provider;
+        var spec = ArchiveProviderSpec.For(provider);
+        cache = new WeatherCache(cacheDirectory, (cityId, year, exception) =>
+            logger.RecordFailure("Cache chunk validation", exception, LogLevel.Warning, year, cityId), provider);
+        var adapter = customArchive is null ? new OpenMeteoArchiveAdapter(client, provider) : null;
+        var historyLoader = new HistoryLoader(customArchive ?? (IWeatherArchive)adapter!, cache,
+            (year, exception) => logger.RecordFailure("Archive download or cache write", exception, year: year));
+        var optionalArchive = customArchive is null ? (IOptionalWeatherArchive)adapter! : customArchive as IOptionalWeatherArchive;
+        workflows = new WeatherWorkflows(historyLoader,
+            new OptionalWeatherLoader(optionalArchive, cache,
+                (city, group, exception) => logger.RecordFailure($"Download {group}", exception, cityId: city.Id)),
+            new RankingEngine(cache, historyLoader));
+        sessionStore.UpdateSelection(selected, provider);
+
+        var supportsHumidity = spec.SupportsOptionalGroup(WeatherGroup.HumidityAndWind);
+        var supportsSolar = spec.SupportsOptionalGroup(WeatherGroup.SolarAndCloud);
+        HumidityAndWindOption.IsEnabled = supportsHumidity;
+        SolarAndCloudOption.IsEnabled = supportsSolar;
+        if (!supportsHumidity) HumidityAndWindOption.IsChecked = false;
+        if (!supportsSolar) SolarAndCloudOption.IsChecked = false;
+        if (ProviderRestrictionNote is not null)
+        {
+            ProviderRestrictionNote.Text = provider == ArchiveProviderId.OpenMeteoEra5Land
+                ? "ERA5-Land: 1951+ · land-only mask · optional variable groups unavailable."
+                : "";
+            ProviderRestrictionNote.Visibility = provider == ArchiveProviderId.OpenMeteoEra5Land
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+
+    private async void ProviderChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ready || restoringAnalysis) return;
+        var selectedTag = (ProviderPicker.SelectedItem as ComboBoxItem)?.Tag as string;
+        if (!ArchiveProviderSpec.TryParse(selectedTag, out var nextProvider) || nextProvider == activeProvider) return;
+        try { await SwitchProviderAsync(nextProvider); }
+        catch (Exception exception) { EventFailed("ProviderChanged", exception, Status); }
+    }
+
+    internal async Task SwitchProviderAsync(ArchiveProviderId nextProvider)
+    {
+        calculating.Cancel();
+        checkingPlan.Cancel();
+        preparedPlan = null;
+        rankingsViewModel.Clear();
+        comfortViewModel.Cancel();
+        comfortSummaryRequest.Cancel();
+        comfortRankRequest.Cancel();
+        CancelExtremeTravel();
+        loading?.Cancel();
+
+        analysisRevision++;
+        session = [];
+        history = null;
+        cachedCities = [];
+        CacheTable.ItemsSource = null;
+        displayedHistory = null;
+        downloadedOptional = null;
+        climate = [];
+        optionalClimate = [];
+        displayedRange = null;
+        rankingRows = [];
+        displayedRankingRows = [];
+        renderedRanking = null;
+        rankingCaption = null;
+        ResetComfortComparison();
+        InvalidateExtremeTravel();
+        InvalidateResearch();
+
+        ConfigureProvider(nextProvider);
+        preferences = preferences with { Provider = ArchiveProviderSpec.ToCliKey(nextProvider) };
+        SavePreferences();
+        var spec = ArchiveProviderSpec.For(nextProvider);
+        CoverageStatus.Text = $"{spec.Model} · {UiText.Get("CoverageClickAnalyse")}";
+        Status.Text = $"Switched archive source to {spec.Model} ({spec.ResolutionDegrees:0.##}°).";
+        RefreshDashboard();
+        UpdateAnalysisButtons();
+        await RefreshCacheAsync();
+        await RefreshPlanAsync();
+    }
+
+    private void HandleNavigationShortcut(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.Control) return;
+        NavigationTask? targetTask = e.Key switch
+        {
+            Key.D1 => NavigationTask.Overview,
+            Key.D2 => NavigationTask.Compare,
+            Key.D3 => NavigationTask.Explore,
+            Key.D4 => NavigationTask.Plan,
+            Key.D5 => NavigationTask.Research,
+            _ => null
+        };
+        if (targetTask is not { } task) return;
+        NavigateToTask(task);
+        e.Handled = true;
+    }
+
+    internal void NavigateToTask(NavigationTask task)
+    {
+        var slot = NavigationCatalog.Default.PrimarySlotForTask(task);
+        if (slot is null) return;
+        NavigateToSlot(slot);
+    }
+
+    private void NavigateToSlot(NavigationSlot slot)
+    {
+        SetCacheViewOpen(false);
+        if (slot.Id == "research.cache")
+        {
+            SetCacheViewOpen(true);
+            return;
+        }
+        if (FindName(slot.TargetTabName) is TabItem tab)
+            DashboardTabs.SelectedItem = tab;
+        if (slot.SubModeControlName is not null && FindName(slot.SubModeControlName) is RadioButton mode)
+            mode.IsChecked = true;
+        if (slot.SubModeControlName == nameof(ClimateResearchMode) && slot.ExporterViewId is { } view)
+            ResearchView.Open(view);
+    }
+
+    private void OpenTaskNavigation(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = TaskNavigationButton, Placement = PlacementMode.Bottom };
+        foreach (var task in Enum.GetValues<NavigationTask>())
+        {
+            var group = new MenuItem { Header = task.ToString() };
+            foreach (var slot in NavigationCatalog.Default.SlotsForTask(task))
+            {
+                var target = new MenuItem { Header = slot.Label, InputGestureText = slot.Shortcut ?? "" };
+                target.Click += (_, _) => NavigateToSlot(slot);
+                group.Items.Add(target);
+            }
+            menu.Items.Add(group);
+        }
+        TaskNavigationButton.ContextMenu = menu;
+        menu.IsOpen = true;
+    }
+
     private void UpdateSelection()
     {
         RememberAnalysis();
         analysisRevision++;
+        sessionStore.UpdateSelection(selected);
         calculating.Cancel();
         history = null;
         displayedHistory = null;
@@ -520,7 +677,7 @@ public partial class MainWindow : Window
             displayedRequested = current.Requested;
             displayedCustomPeriod = historyCustomPeriod;
             displayedWindow = localWindow;
-            CoverageStatus.Text = $"ERA5 · {FormatYearRange(range)} · {UiText.Get("TabTemperature")} {FormatWindow(localWindow)}";
+            CoverageStatus.Text = ComparisonCoverage(range, localWindow);
             if (climate.All(city => city.Months.All(month => month.TemperatureWindows == 0)))
                 notices.Add("The selected time window contains no hourly samples. Try a wider window.");
             Status.Text = string.Join("  ", notices);
@@ -588,24 +745,41 @@ public partial class MainWindow : Window
 
     private async Task RefreshCacheAsync()
     {
+        var source = cache;
+        var workflow = workflows;
         try
         {
-            var rows = await Task.Run(() => cache.List().Select(city => new CacheRow(city.City, city.FromUtc,
+            var rows = await Task.Run(() => source.List().Select(city => new CacheRow(city.City, city.FromUtc,
                 city.ToUtc, city.Bytes / 1048576d)).ToArray());
-            if (lifetime.IsCancellationRequested) return;
+            if (lifetime.IsCancellationRequested || !ReferenceEquals(source, cache)) return;
             CacheTable.ItemsSource = rows;
             cachedCities = rows.Select(row => row.City).ToArray();
-            _ = Task.Run(() => workflows.PruneAnalyticalCache(cachedCities));
+            var activeCities = cachedCities;
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    var otherProvider = source.Provider == ArchiveProviderId.OpenMeteoEra5
+                        ? ArchiveProviderId.OpenMeteoEra5Land : ArchiveProviderId.OpenMeteoEra5;
+                    var otherCities = new WeatherCache(source.Root, provider: otherProvider).List().Select(item => item.City);
+                    workflow.PruneAnalyticalCache(activeCities.Concat(otherCities).ToArray());
+                }
+                catch (Exception exception) when (IsCacheError(exception))
+                {
+                    logger.RecordFailure("Prune cached ranking aggregates", exception);
+                }
+            });
             RefreshComfortReference();
             RefreshRankingCountries();
             CacheViewButton.Content = rows.Length > 0 ? UiText.Format("DataAndCacheCount", rows.Length) : UiText.Get("DataAndCache");
             ShowCityResults();
             CacheStatus.Text = UiText.Format("CacheSlotsUsed", rows.Length, limit, rows.Sum(row => row.MiB));
+            RefreshResearchInputs();
         }
         catch (Exception exception) when (IsCacheError(exception))
         {
             logger.RecordFailure("List city cache", exception);
-            if (!lifetime.IsCancellationRequested) CacheStatus.Text = UiText.Get("CacheReadError");
+            if (!lifetime.IsCancellationRequested && ReferenceEquals(source, cache)) CacheStatus.Text = UiText.Get("CacheReadError");
         }
     }
 
@@ -660,7 +834,7 @@ public partial class MainWindow : Window
         SelectedLabel.Text = UiText.Format("SelectedCitiesCount", selected.Count, 4);
         CacheViewButton.Content = cachedCities.Length > 0 ? UiText.Format("DataAndCacheCount", cachedCities.Length) : UiText.Get("DataAndCache");
         if (displayedRange is { } activeRange)
-            CoverageStatus.Text = $"ERA5 · {FormatYearRange(activeRange)} · {UiText.Get("TabTemperature")} {FormatWindow(displayedWindow)}";
+            CoverageStatus.Text = ComparisonCoverage(activeRange, displayedWindow);
         UpdateAvailability();
         SelectedCities.Items.Refresh();
         Baseline.Items.Refresh();
@@ -731,6 +905,13 @@ public partial class MainWindow : Window
         UpdateContextBar();
     }
 
+    private string ComparisonCoverage(YearRange range, LocalWindow window)
+    {
+        var models = climate.Select(city => city.Dataset?.Model).OfType<string>().Distinct().ToArray();
+        var archive = models.Length > 0 ? string.Join(" / ", models) : "Historical archive";
+        return $"{archive} · {FormatYearRange(range)} · {UiText.Get("TabTemperature")} {FormatWindow(window)}";
+    }
+
     private void ScrollToSelectedTab()
     {
         if (DashboardTabs.SelectedItem is not TabItem tab) return;
@@ -764,11 +945,11 @@ public partial class MainWindow : Window
 
     private void ExploreModeChanged(object sender, RoutedEventArgs e)
     {
-        if (!ready || ExploreMetricsPanel is null || ComfortRankingPanel is null) return;
-        var metrics = ExploreMetricsMode.IsChecked == true;
-        ExploreMetricsPanel.Visibility = metrics ? Visibility.Visible : Visibility.Collapsed;
-        ComfortRankingPanel.Visibility = metrics ? Visibility.Collapsed : Visibility.Visible;
-        if (!metrics) RefreshComfortReference();
+        if (!ready || ExploreMetricsPanel is null || ComfortRankingPanel is null || ResearchView is null) return;
+        ExploreMetricsPanel.Visibility = ExploreMetricsMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ComfortRankingPanel.Visibility = ComfortRankingMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ResearchView.Visibility = ClimateResearchMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (ComfortRankingMode.IsChecked == true) RefreshComfortReference();
         UpdateContextBar();
     }
 
@@ -785,6 +966,8 @@ public partial class MainWindow : Window
     private void UpdateContextBar()
     {
         if (!ready || ContextBar is null) return;
+        RefreshResearchInputs();
+        UpdateAnalysisButtons();
         if (CachePanel.Visibility == Visibility.Visible)
         {
             ContextBar.Visibility = Visibility.Collapsed;

@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
 using Microsoft.Win32;
 using Microsoft.Extensions.Logging;
 using WeatherAnalyser.Core;
@@ -53,6 +55,8 @@ public partial class MainWindow
             CurrentProbabilitySettings(), displayedCustomPeriod, trendSettings.IsValid(range) ? trendSettings : null,
             optionalClimate, activeGroup, optionalSelection.Values.ToArray(),
             comfort, ComfortSharesBaseSnapshot: comfort is not null);
+        sessionStore.PublishComparison(displayedRequested, range, displayedWindow, MonthPicker.SelectedIndex,
+            climate, optionalClimate);
     }
 
     private static TemperatureMeasure SelectedTemperature(int index) =>
@@ -61,8 +65,25 @@ public partial class MainWindow
     private void UpdateAnalysisButtons()
     {
         SaveAnalysisButton.IsEnabled = climate.Length > 0 && !analysisFileBusy;
-        ExportAnalysisButton.IsEnabled = (climate.Length > 0 || bulkRankingCities.Length > 0) && !analysisFileBusy;
+        ExportAnalysisButton.IsEnabled = !analysisFileBusy && HasActiveExport();
         LoadAnalysisButton.IsEnabled = !analysisFileBusy;
+    }
+
+    private bool HasActiveExport()
+    {
+        var tab = DashboardTabs.SelectedItem;
+        if (CachePanel.Visibility == Visibility.Visible || ReferenceEquals(tab, HelpTab)) return false;
+        if (ReferenceEquals(tab, RankingsTab) && ClimateResearchMode.IsChecked == true)
+            return ResearchView.HasResult;
+        if (ReferenceEquals(tab, RankingsTab))
+            return ExploreMetricsMode.IsChecked == true
+                ? CaptureRankingSnapshot() is not null
+                : ComfortRankTable.Items.Count > 0;
+        if (ReferenceEquals(tab, TravelComfortTab))
+            return TravelPlannerMode.IsChecked == true ? travelResult is not null : comfortResult is not null;
+        if (ReferenceEquals(tab, RiskTab) && RiskExtremesMode.IsChecked == true)
+            return extremeResults.Length > 0;
+        return climate.Length > 0;
     }
 
     private async void ExportAnalysisClicked(object sender, RoutedEventArgs e)
@@ -130,14 +151,19 @@ public partial class MainWindow
         return (null, null, "", subtitle);
     }
 
-    private static string BuildExportFilter(bool hasTable, bool hasManifest, bool hasPng, bool hasSvg)
+    private static string BuildExportFilter(bool hasTable, bool multiTable, bool hasManifest, bool hasPackage, bool hasPng, bool hasSvg)
     {
         var parts = new List<string>();
         if (hasTable)
         {
-            parts.Add("Excel workbook (*.xlsx)|*.xlsx");
-            parts.Add("CSV table (*.csv)|*.csv");
+            parts.Add("Current view — Excel workbook (*.xlsx)|*.xlsx");
+            var flatScope = multiTable ? "Primary table" : "Current view";
+            parts.Add($"{flatScope} — CSV table (*.csv)|*.csv");
+            parts.Add($"{flatScope} — Parquet table (*.parquet)|*.parquet");
+            parts.Add("Full dataset — Excel workbook (*.xlsx)|*.xlsx");
         }
+        if (hasPackage)
+            parts.Add("Reproducible research package (*.zip)|*.zip");
         if (hasManifest)
             parts.Add("Analysis manifest (*.manifest.json)|*.manifest.json");
         if (hasPng)
@@ -147,16 +173,193 @@ public partial class MainWindow
         return string.Join("|", parts);
     }
 
+    internal ExportContext CaptureExportContext()
+    {
+        var tab = DashboardTabs.SelectedItem;
+        if (ReferenceEquals(tab, RankingsTab) && ClimateResearchMode.IsChecked == true)
+            return ResearchView.CaptureExport() ?? new ExportContext(ResearchView.ViewId);
+        string activeView = "temperature";
+        IReadOnlyList<string>? visibleColumns = null;
+        if (ReferenceEquals(tab, RankingsTab) && ExploreMetricsMode.IsChecked == true)
+        {
+            activeView = "rankings";
+            visibleColumns = BulkTable.Columns.Where(column => column.Visibility == Visibility.Visible)
+                .OrderBy(column => column.DisplayIndex).Select(column => column.SortMemberPath).ToArray();
+        }
+        else if (ReferenceEquals(tab, StatisticsTab) && TrendsModeButton.IsChecked == true)
+            activeView = "trends";
+        else if (ReferenceEquals(tab, RiskTab) && RiskProbabilitiesMode.IsChecked == true)
+            activeView = "probabilities";
+        else if (ReferenceEquals(tab, RiskTab) && RiskExtremesMode.IsChecked == true)
+            activeView = "extremes";
+        else if (ReferenceEquals(tab, TravelComfortTab) && TravelPlannerMode.IsChecked == true)
+            activeView = "travel";
+        else if (ReferenceEquals(tab, TravelComfortTab) && ComfortComparisonMode.IsChecked == true)
+            activeView = "comfort";
+        else if (ReferenceEquals(tab, PrecipitationTab) && ActiveOptionalGroup is not null)
+            activeView = "optional";
+        else if (ReferenceEquals(tab, RankingsTab) && ComfortRankingMode.IsChecked == true)
+            activeView = "comfort-rankings";
+        else if (ReferenceEquals(tab, PrecipitationTab))
+            activeView = PrecipitationModeButton.IsChecked == true ? "precipitation" : "weather-types";
+        else if (ReferenceEquals(tab, StatisticsTab))
+            activeView = CorrelationModeButton.IsChecked == true ? "correlation" : "distributions";
+        else if (ReferenceEquals(tab, RiskTab) && RiskThresholdsMode.IsChecked == true)
+            activeView = "thresholds";
+
+        var rankingSnapshot = activeView == "rankings" ? CaptureRankingSnapshot() : null;
+        var standalone = activeView is "rankings" or "travel" or "comfort" or "extremes" or "comfort-rankings";
+        var analysisSnapshot = !standalone && climate.Length > 0 ? latestAnalysis : null;
+        var cityNames = new Dictionary<int, string>();
+        foreach (var c in selected) cityNames.TryAdd(c.Id, c.Location);
+        foreach (var c in travelCities) cityNames.TryAdd(c.Id, c.Location);
+        foreach (var c in comfortCities) cityNames.TryAdd(c.Id, c.Location);
+
+        foreach (var item in extremeResults) cityNames.TryAdd(item.Daily.City.Id, item.Daily.City.Location);
+        return new ExportContext(
+            ActiveViewId: activeView,
+            Analysis: analysisSnapshot,
+            Ranking: rankingSnapshot,
+            Histories: standalone ? null : displayedHistory?.Histories.ToArray(),
+            Trends: trendResults.Length > 0 ? trendResults.ToArray() : null,
+            Empirical: empiricalResults.Length > 0 ? empiricalResults.ToArray() : null,
+            Backtest: backtestResult,
+            Extremes: activeView == "extremes" ? extremeResults.ToDictionary(item => item.Daily.City.Id, item => item.Summary) : null,
+            Travel: travelResult,
+            Comfort: comfortResult,
+            VisibleColumns: visibleColumns,
+            CityNames: cityNames,
+            DisplayedRankingCityIds: rankingSnapshot is null ? null : BulkTable.Items.OfType<RankingRow>().Select(row => row.CityId).ToArray(),
+            ResultManifest: CaptureResultManifest(activeView, analysisSnapshot),
+            DisplayedTables: CaptureDisplayedTables(activeView));
+    }
+
+    private ExportTable[] CaptureDisplayedTables(string view)
+    {
+        (DataGrid Grid, string Name)[] candidates = view switch
+        {
+            "temperature" => [(TemperatureTable, "Monthly temperature"), (MeanDifferenceFirstHalf, "Differences Jan-Jun"),
+                (MeanDifferenceSecondHalf, "Differences Jul-Dec")],
+            "precipitation" => [(PrecipitationTable, "Precipitation"), (WetTable, "Rain and snow distributions")],
+            "weather-types" => [(ConditionsTable, "Weather types")],
+            "optional" when ActiveOptionalGroup is { } group && optionalViews.TryGetValue(group, out var optional) =>
+                [(optional.Table, "Optional observations")],
+            "thresholds" => [(MonthlyThresholdTable, "Monthly thresholds"), (ThresholdTable, "Threshold counts")],
+            "probabilities" when BacktestProbabilityMode.IsChecked == true => [(BacktestTable, "Backtest"), (CalibrationTable, "Calibration")],
+            "probabilities" when EmpiricalProbabilityMode.IsChecked == true => [(EmpiricalProbabilityTable, "Empirical probability")],
+            "probabilities" => [(ProbabilityTable, "Normal probability")],
+            "extremes" => [(ExtremeTable, "Annual extremes"), (ExtremeEventTable, "Extreme events"),
+                (ExtremeReturnTable, "Return levels"), (ExtremeThresholdTable, "Threshold sensitivity")],
+            "trends" => [(TrendTable, "Temperature trend"), (TrendSummary, "Trend slopes")],
+            "correlation" => [(CorrelationMatrix, "Correlation")],
+            "distributions" => [(DistributionTable, "Temperature distributions")],
+            "rankings" => [(BulkTable, "Rankings")],
+            "travel" when TravelCalendarView.IsChecked == true => [(TravelMatrixTable, "Travel calendar")],
+            "travel" => [(TravelRankTable, "Ranked departures")],
+            "comfort" => [(ComfortCalendarTable, "Comfort calendar"), (ComfortDailyTable, "Comfort days")],
+            "comfort-rankings" => [(ComfortRankTable, "Comfort rankings"), (ComfortScoreTable, "Criterion scores"),
+                (ComfortDistanceTable, "Comfort similarity")],
+            _ => []
+        };
+        return candidates.Where(item => item.Grid.IsVisible && item.Grid.Items.Count > 0)
+            .Select(item => CaptureGrid(item.Grid, item.Name)).Where(table => table.Columns.Count > 0).ToArray();
+    }
+
+    private static ExportTable CaptureGrid(DataGrid grid, string name)
+    {
+        var columns = grid.Columns.OfType<DataGridBoundColumn>()
+            .Where(column => column.Visibility == Visibility.Visible && column.Binding is Binding { Path.Path.Length: > 0 })
+            .OrderBy(column => column.DisplayIndex).ToArray();
+        var paths = columns.Select(column => ((Binding)column.Binding).Path.Path.Split('.')).ToArray();
+        var rows = grid.Items.Cast<object>().Select(item => paths.Select(path => ReadValue(item, path)).ToArray()).ToArray();
+        return new ExportTable(name, columns.Select((column, i) => new ExportColumn(
+            column.Header is TextBlock heading ? heading.Text : Convert.ToString(column.Header, CultureInfo.CurrentCulture) ?? "",
+            IsNumeric: rows.Any(row => row[i] is byte or short or int or long or float or double or decimal))).ToArray(), rows);
+
+        static object? ReadValue(object? value, string[] path)
+        {
+            foreach (var member in path)
+            {
+                var indexAt = member.IndexOf('[');
+                if (indexAt < 0)
+                {
+                    if (member == "Text" && value is MatrixCell cell) return cell.Value;
+                    value = NumericCells.Field(value, member);
+                    continue;
+                }
+                var values = NumericCells.Field(value, member[..indexAt]) as System.Collections.IList;
+                value = values is not null && int.TryParse(member.AsSpan(indexAt + 1, member.Length - indexAt - 2), out var index) &&
+                    (uint)index < (uint)values.Count ? values[index] : null;
+            }
+            return value;
+        }
+    }
+
+    private AnalysisManifest? CaptureResultManifest(string view, SavedAnalysis? analysis)
+    {
+        switch (view)
+        {
+            case "travel" when travelResult is { } travel && travelResultProfile is { } profile:
+                return AnalysisManifest.ForResult(view, travel.StartYears, profile.Window,
+                    travel.Sources ?? travelCities.Select(city => new AnalysisDataSource(city, null)).ToArray(),
+                    !TravelResultsPanel.IsEnabled) with
+                {
+                    Travel = new(travel.StartYears, travel.Settings, profile.Name, Profile: profile)
+                };
+            case "comfort" when comfortResult is { } comfort:
+                var matchingBase = comfortBaseSnapshot;
+                return AnalysisManifest.ForResult(view, comfort.Range, comfort.Profile.Window,
+                    comfortCities.Select((city, index) => new AnalysisDataSource(city, comfort.Cities[index].Dataset,
+                        comfort.Cities[index].SourceFingerprint ??
+                        matchingBase?.FirstOrDefault(candidate => candidate.City.Id == city.Id)?.SourceFingerprint,
+                        comfort.Cities[index].OptionalSources)),
+                    comfortProfile != comfort.Profile || !TryRequestedPeriod(out var period) || period != comfort.Range ||
+                    !comfortCities.Select(city => city.Id).SequenceEqual(selected.Select(city => city.Id))) with
+                {
+                    Comfort = new(comfort.Profile.Name, comfort.Profile.Levels.Length, matchingBase is not null,
+                        Profile: comfort.Profile)
+                };
+            case "extremes" when extremeResults.Length > 0:
+                return AnalysisManifest.ForResult(view, extremePeriod, new(default, default, AllDay: true),
+                    extremeResults.Select(item => item.Source), !ExtremeResultsPanel.IsEnabled) with
+                {
+                    Extremes = new(extremeThreshold, extremeDuration)
+                };
+            case "trends" when analysis is not null:
+                return AnalysisManifest.From(analysis) with { ManifestKind = view };
+            case "comfort-rankings" when comfortRankManifest is { } ranking:
+                return ranking with { Stale = comfortRankingStale };
+            case "probabilities" when analysis is not null:
+                var manifest = AnalysisManifest.From(analysis);
+                var probability = (EmpiricalProbabilityMode.IsChecked == true || BacktestProbabilityMode.IsChecked == true) &&
+                    advancedInput is { } input ? input.Settings : analysis.Probability;
+                return manifest with
+                {
+                    ManifestKind = view,
+                    ProbabilityTrend = new(probability, null),
+                    Cities = probability?.CityId is { } selectedCity && manifest.Cities.Any(city => city.CityId == selectedCity)
+                        ? manifest.Cities.Where(city => city.CityId == selectedCity).ToArray() : manifest.Cities
+                };
+            default:
+                return null;
+        }
+    }
+
     private async Task ExportAnalysisAsync()
     {
         RememberAnalysis();
-        var onRankings = ReferenceEquals(DashboardTabs.SelectedItem, RankingsTab) && bulkRankingCities.Length > 0;
-        if (!onRankings && (climate.Length == 0 || latestAnalysis is null)) return;
-
+        var exportContext = CaptureExportContext();
+        var onRankings = exportContext.ActiveViewId == "rankings" && exportContext.Ranking is not null;
         var (activeVisual, activeChart, visualTitle, visualSubtitle) = ResolveActiveExportVisual();
+        var hasAnyData = exportContext.DisplayedTables is { Count: > 0 } || ExportPipeline.Default.FindExporter(exportContext.ActiveViewId)
+            ?.CanExport(exportContext, ExportScope.CurrentView) == true;
+        if (!hasAnyData && activeVisual is null && exportContext.Analysis is null && exportContext.ResultManifest is null) return;
+        var chartCities = climate.Select(c => c.City.LocalizedName).ToArray();
         var filter = BuildExportFilter(
-            hasTable: onRankings || latestAnalysis is not null,
-            hasManifest: latestAnalysis is not null,
+            hasTable: hasAnyData,
+            multiTable: exportContext.DisplayedTables is { Count: > 1 },
+            hasManifest: onRankings || exportContext.Analysis is not null || exportContext.ResultManifest is not null,
+            hasPackage: hasAnyData,
             hasPng: activeVisual is not null,
             hasSvg: activeChart is not null);
         if (string.IsNullOrEmpty(filter)) return;
@@ -171,6 +374,7 @@ public partial class MainWindow
 
         var target = dialog.FileName;
         var ext = Path.GetExtension(target).ToLowerInvariant();
+        var isFullDatasetFilter = hasAnyData && dialog.FilterIndex == 4;
         analysisFileBusy = true;
         try
         {
@@ -185,32 +389,27 @@ public partial class MainWindow
             {
                 if (activeChart is null)
                     throw new InvalidOperationException("Vector SVG export is only supported for chart views.");
-                VisualExport.SaveChartAsSvg(activeChart, target, visualTitle, visualSubtitle,
-                    climate.Select(c => c.City.LocalizedName).ToArray());
+                VisualExport.SaveChartAsSvg(activeChart, target, visualTitle, visualSubtitle, chartCities);
             }
             else
             {
-                var analysis = latestAnalysis;
-                var manifest = analysis is not null ? AnalysisManifest.From(analysis) : null;
-                await Task.Run(() =>
-                {
-                    if (target.EndsWith(".manifest.json", StringComparison.OrdinalIgnoreCase) || ext == ".json")
+                var scope = ext == ".zip"
+                    ? ExportScope.ResearchPackage
+                    : isFullDatasetFilter ? ExportScope.FullDataset : ExportScope.CurrentView;
+                var format = target.EndsWith(".manifest.json", StringComparison.OrdinalIgnoreCase) || ext == ".json"
+                    ? ExportFormat.ManifestJson
+                    : ext switch
                     {
-                        if (manifest is null) throw new InvalidOperationException("Analyse at least one city before exporting a manifest.");
-                        manifest.SaveJson(target);
-                    }
-                    else
-                    {
-                        var table = onRankings
-                            ? TabularExport.BuildRankingTable(bulkRankingCities, rankingMonth)
-                            : TabularExport.BuildMonthlySummaryTable(analysis!.Cities, analysis.Available, analysis.Window);
-                        if (ext == ".xlsx") TabularExport.WriteXlsx(target, [table], manifest);
-                        else TabularExport.WriteCsv(target, table, manifest);
-                    }
-                });
+                        ".zip" => ExportFormat.ResearchPackageZip,
+                        ".parquet" => ExportFormat.Parquet,
+                        ".csv" => ExportFormat.Csv,
+                        _ => ExportFormat.Xlsx
+                    };
+                await Task.Run(() => ExportPipeline.Default.Execute(target, scope, format, exportContext, lifetime.Token), lifetime.Token);
             }
             if (!lifetime.IsCancellationRequested) Status.Text = $"Exported {Path.GetFileName(target)}.";
         }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception exception) when (IsCacheError(exception) || exception is InvalidDataException or InvalidOperationException)
         {
             logger.RecordFailure("Export analysis", exception);
@@ -365,7 +564,7 @@ public partial class MainWindow
             foreach (var group in optionalClimate)
                 foreach (var metric in analysis.OptionalMetrics ?? [])
                     if (group.Series.Any(item => item.Metric == metric)) optionalSelection[group.Group] = metric;
-            CoverageStatus.Text = $"ERA5 · {FormatYearRange(analysis.Available)} · {UiText.Get("TabTemperature")} {FormatWindow(window)}";
+            CoverageStatus.Text = ComparisonCoverage(analysis.Available, window);
             if (analysis.Available != analysis.Requested) CoverageStatus.Text += $" · Requested {analysis.Requested}";
             Status.Text = "";
         }
@@ -377,14 +576,16 @@ public partial class MainWindow
         if (analysis.OptionalTab is { } tab && optionalViews.ContainsKey(tab))
             SelectOptionalGroup(tab);
         RememberAnalysis();
+        sessionStore.RestoreOffline(analysis);
     }
 
     private async Task RecalculateSavedWindowAsync(YearRange range, LocalWindow requestedWindow)
     {
         if (analysisFileBusy || lifetime.IsCancellationRequested) return;
-        if (range.First < HistoryLoader.FirstSupportedYear)
+        var firstSupported = ArchiveProviderSpec.For(activeProvider).FirstSupportedAnalysisYear;
+        if (range.First < firstSupported)
         {
-            Status.Text = "Choose a range from 1941 onward to recalculate with complete boundary coverage.";
+            Status.Text = $"Choose a range from {firstSupported} onward to recalculate with complete boundary coverage.";
             return;
         }
         var cities = selected.ToArray();

@@ -51,6 +51,9 @@ public static class AnalysisStore
         {
             throw new InvalidDataException("This file is not a valid WeatherAnalyser analysis.", exception);
         }
+        if (saved is { Version: > Version })
+            throw new InvalidDataException(
+                $"Unsupported future WeatherAnalyser analysis version {saved.Version} (maximum supported is {Version}).");
         if (saved is not { Version: 1 or 2 or Version, Analysis: { } analysis } ||
             analysis.Cities is not { Length: >= 1 and <= 4 } ||
             analysis.Cities.Any(city => city?.City is null || city.Months is not { Length: 12 } ||

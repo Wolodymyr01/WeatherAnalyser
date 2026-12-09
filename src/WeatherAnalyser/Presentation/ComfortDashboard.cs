@@ -10,15 +10,14 @@ namespace WeatherAnalyser;
 
 public partial class MainWindow
 {
-    private readonly LatestRequest comfortRequest = new();
     private readonly LatestRequest comfortSummaryRequest = new();
-    private ComfortProfile? comfortProfile;
-    private ComfortResult? comfortResult;
+    private ComfortProfile? comfortProfile => comfortViewModel.Profile;
+    private ComfortResult? comfortResult => comfortViewModel.Result;
     private ClimateCity[]? comfortBaseSnapshot;
-    private City[] comfortCities = [];
+    private City[] comfortCities => comfortViewModel.ResultCities;
     private ComfortPeriod[] comfortPeriods = [];
     private bool updatingComfort;
-    private bool comfortBusy;
+    private bool comfortBusy => comfortViewModel.IsBusy;
 
     private sealed record ComfortCell(double? Share, string Detail);
     private sealed record ComfortCalendarRow(string Period, ComfortCell[] Values);
@@ -35,9 +34,9 @@ public partial class MainWindow
 
     internal void SetComfortProfile(ComfortProfile? profile)
     {
-        comfortRequest.Cancel();
+        comfortViewModel.Cancel();
         comfortRankRequest.Cancel();
-        comfortProfile = profile;
+        comfortViewModel.Profile = profile;
         UpdateTravelComfortAvailability();
         ComfortEditButton.IsEnabled = ComfortCopyButton.IsEnabled = ComfortSaveButton.IsEnabled = profile is not null;
         ComfortRunButton.IsEnabled = profile is not null && !comfortBusy;
@@ -110,51 +109,52 @@ public partial class MainWindow
         var pinned = displayedHistory is { } source && displayedRange == period &&
             source.Histories.Select(item => item.City.Id).SequenceEqual(cities.Select(city => city.Id)) ? source.Histories : null;
         var baseSnapshot = pinned is null ? null : climate;
-        using var request = comfortRequest.Start(lifetime.Token);
-        comfortBusy = true;
+        var archive = session;
+        var extra = downloadedOptional;
+        var workflow = workflows;
         ComfortRunButton.IsEnabled = false;
         ComfortCancelButton.Visibility = Visibility.Visible;
-        var progress = ComfortProgress(cities.Length, ComfortStatus, comfortRequest, request);
         try
         {
-            var result = await workflows.ComfortAsync(cities, period, profile, session, downloadedOptional, progress, request.Token, pinned);
-            if (!comfortRequest.CanPublish(request) || revision != analysisRevision) return;
-            SetComfortResult(result, baseSnapshot: baseSnapshot);
+            if (!await comfortViewModel.RunAsync(cities, period, profile, baseSnapshot, revision, () => analysisRevision,
+                (chosen, range, activeProfile, token) => workflow.ComfortAsync(chosen, range, activeProfile, archive, extra,
+                    ComfortProgress(chosen.Length, ComfortStatus, () => !token.IsCancellationRequested), token, pinned)))
+            {
+                SetComfortResultStatus();
+                return;
+            }
+            SetComfortResult(comfortViewModel.Result, baseSnapshot: baseSnapshot);
             RememberAnalysis();
         }
-        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception exception)
         {
             logger.RecordFailure("Calculate comfort", exception);
-            if (comfortRequest.CanPublish(request)) ComfortStatus.Text = UiText.Get("ComfortRunError");
+            if (!lifetime.IsCancellationRequested) ComfortStatus.Text = UiText.Get("ComfortRunError");
         }
         finally
         {
-            comfortRequest.Finish(request);
-            comfortBusy = false;
             ComfortRunButton.IsEnabled = comfortProfile is not null;
             ComfortCancelButton.Visibility = Visibility.Collapsed;
-            if (request.IsCancellationRequested || revision != analysisRevision) SetComfortResultStatus();
         }
     }
 
-    private static IProgress<int> ComfortProgress(int total, TextBlock status, LatestRequest tracker, CancellationTokenSource request)
+    private static IProgress<int> ComfortProgress(int total, TextBlock status, Func<bool> canPublish)
     {
         var largest = 0;
         status.Text = UiText.Format("ComfortCalculating", 0, total);
         return new Progress<int>(count =>
         {
-            if (!tracker.CanPublish(request) || count <= largest) return;
+            if (!canPublish() || count <= largest) return;
             largest = count;
             status.Text = UiText.Format("ComfortCalculating", count, total);
         });
     }
 
-    private void CancelComfortClicked(object sender, RoutedEventArgs e) => comfortRequest.Cancel();
+    private void CancelComfortClicked(object sender, RoutedEventArgs e) => comfortViewModel.Cancel();
 
     private void ComfortPeriodChanged()
     {
-        comfortRequest.Cancel();
+        comfortViewModel.Invalidate();
         comfortRankRequest.Cancel();
         SetComfortResultStatus();
         UpdateComfortRankingStatus();
@@ -190,16 +190,18 @@ public partial class MainWindow
 
     private void ResetComfortComparison()
     {
-        comfortRequest.Cancel();
         SetComfortResult(null);
     }
 
     private void SetComfortResult(ComfortResult? result, IReadOnlyList<City>? cities = null, ClimateCity[]? baseSnapshot = null)
     {
         comfortSummaryRequest.Cancel();
-        comfortResult = result;
+        if (result is null)
+            comfortViewModel.ClearResult();
+        else if (!ReferenceEquals(result, comfortViewModel.Result))
+            comfortViewModel.RestoreOffline(result, result.Cities
+                .Select(city => (cities ?? selected).First(item => item.Id == city.CityId)).ToArray(), baseSnapshot);
         comfortBaseSnapshot = baseSnapshot;
-        comfortCities = result?.Cities.Select(city => (cities ?? selected).First(item => item.Id == city.CityId)).ToArray() ?? [];
         ComfortSaveResultsButton.IsEnabled = result is not null;
         comfortPeriods = [];
         updatingComfort = true;
@@ -215,6 +217,7 @@ public partial class MainWindow
         SetComfortResultStatus();
         ShowDailyComfort();
         _ = RefreshComfortCalendarAsync();
+        if (ready) UpdateAnalysisButtons();
     }
 
     private void SetComfortResultStatus()

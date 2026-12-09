@@ -14,17 +14,22 @@
 
 ## 2. Validated ERA5-Land Adapter & Cache Isolation
 
-- `OpenMeteoArchiveAdapter` queries `models=era5_land` and enforces ERA5-Land's `1950` start year (`FirstSupportedYearFor(ArchiveProviderId.OpenMeteoEra5Land) == 1950`) and rejects all-null sea-masked responses.
-- ERA5-Land chunks are stored under `%LOCALAPPDATA%\WeatherAnalyser\era5-land-v1\<cityId>\`, completely isolated from `era5-v2` and legacy `era5-v1`.
-- `DatasetIdentity` records `Model = "ERA5-Land"` and `ResolutionDegrees = 0.1`. `CityHistory.CoversYear` rejects any attempt to mix `ERA5` and `ERA5-Land` chunks in the same city series, and `AnalyticalCache` keys include `DatasetIdentity` so rankings never cross-contaminate across providers.
+- `ArchiveProviderSpec` defines authoritative per-provider capabilities:
+  - **ERA5** (`era5-v2`): `0.25°`, archive starts `1940`, earliest complete local-time analysis year `1941`, supports both optional groups (`HumidityAndWind`, `SolarAndCloud`).
+  - **ERA5-Land** (`era5-land-v1`): `0.1°`, archive starts `1950`, earliest complete local-time analysis year `1951` (requiring `1950` UTC boundary days), land-only mask (all-null sea-masked cells rejected), optional groups disabled until provider-specific partial-variable groups are supported (no silent fallback to ERA5).
+- `HistoryLoader`, `OptionalWeatherLoader`, `WeatherCache`, and `AnalyticalCache` all enforce explicit `ArchiveProviderId` isolation: in-memory sessions never leak across providers, mismatched downloads fail with `ArchiveDataMismatch`, and `AnalyticalCache` keys include `ProviderId` and `Model` so ERA5 and ERA5-Land aggregates coexist on disk without collisions.
+- `DatasetIdentity` records `Model = "ERA5-Land"` and `ResolutionDegrees = 0.1`. `CityHistory.CoversYear` and `ParquetExport.WriteHourlyHistory` reject any attempt to mix `ERA5` and `ERA5-Land` chunks in the same city series.
 
 ---
 
 ## 3. Matched-Observation Bias Diagnostics (`ProviderComparison`)
 
+Open **Go to → Compare → Provider comparison** to use the cached records for one city. The CLI's `compare-providers` command supports CSV, XLSX, ZIP and a standalone manifest. Neither path requires a network connection.
+
 When comparing `ERA5` (`0.25°`) and `ERA5-Land` (`0.1°`) for the same city, `ProviderComparison.Compare` aligns strictly on identical UTC timestamps and complete matched local days (never imputing missing values) and reports:
 - **Grid distance (km)** and **elevation difference (m)** between the two reported grid centers
 - **Hourly temperature**, **daily mean temperature**, and **daily precipitation** paired `Mean Bias (Candidate − Reference)`, `MAE`, `RMSE`, Pearson `r`, and `P10 / Median / P90` differences
+- **Coverage** uses expected UTC hours and local calendar days. Fewer than 80% matched observations for any reported measure is flagged. Bias intervals use 1,000 fixed-seed resamples of whole matched years. Consecutive years use circular two-year blocks, and an interval requires eight matched years.
 
 ### Expected Physical Bias Mechanisms
 1. **Orographic / elevation lapse-rate bias:** Because ERA5-Land's `0.1°` grid resolves valleys and foothills better than ERA5's `0.25°` grid, elevation differences of 100–400 m in mountainous or foothill cities commonly produce systematic temperature offsets of ~0.6–2.5 °C (standard environmental lapse rate ~6.5 °C/km).

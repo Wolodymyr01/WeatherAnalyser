@@ -331,6 +331,16 @@ public partial class MainWindow
         BacktestDetails.Text = UiText.Format("BacktestDetailsFormat", row.Model, row.Event,
             string.Join(", ", comparison.Years.Select(year => year.Year)), decision) +
             (comparison.Model == ProbabilityModel.Normal ? "" : " " + UiText.Get("BacktestCalibrationLegend"));
+        if (comparison.Model != ProbabilityModel.Empirical && comparison.MatchedEmpirical is { } empirical)
+        {
+            BacktestDetails.Text += $"\nMatched historical empirical baseline ({empirical.Count:N0} outcomes) · " +
+                $"Brier {empirical.Brier:0.0000} · log loss {empirical.LogLoss:0.0000}";
+            if (comparison.EmpiricalDifference is { } interval)
+                BacktestDetails.Text += $"\nCandidate minus empirical, 95% paired intervals · Brier [{interval.BrierLow:0.0000}, {interval.BrierHigh:0.0000}] · " +
+                    $"log loss [{interval.LogLossLow:0.0000}, {interval.LogLossHigh:0.0000}]";
+            if (backtestResult?.RecommendedFor(comparison.Event) is { } recommendation)
+                BacktestDetails.Text += $"\n{recommendation.Reason}";
+        }
         var diagonal = new ChartSeries((Brush)FindResource("Muted"), 1, ChartKind.Line,
             [new(0, 0, ""), new(100, 100, "")], Reference: true);
         var series = new List<ChartSeries> { diagonal, CalibrationSeries(row.Model, comparison.Candidate, 0) };
@@ -381,6 +391,12 @@ public partial class MainWindow
             ProbabilityModel.SkewNormal => UiText.Get("ModelSkewNormal"),
             ProbabilityModel.KernelDensity => "KDE",
             ProbabilityModel.Autoregressive => "AR(1)",
+            ProbabilityModel.RollingEmpirical5 => "Rolling 5y (empirical)",
+            ProbabilityModel.RollingEmpirical10 => "Rolling 10y (empirical)",
+            ProbabilityModel.RollingEmpirical15 => "Rolling 15y (empirical)",
+            ProbabilityModel.RecencyWeightedEmpirical => "Recency-weighted (10y HL)",
+            ProbabilityModel.TrendAdjustedNormal => "Trend-adjusted normal",
+            ProbabilityModel.ReferenceNormal30 => "Fixed 30-year reference normal",
             _ => Comparison.Model.ToString()
         };
         public int Count => Comparison.Candidate.Count;

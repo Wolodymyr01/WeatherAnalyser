@@ -1,3 +1,7 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Serialization;
 
 namespace WeatherAnalyser.Core;
@@ -70,4 +74,117 @@ public sealed record CityHistory(City City, IReadOnlyDictionary<int, ArchiveChun
     }
 
     public static long UtcJanuary(int year) => new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
+}
+
+/// <summary>
+/// Deterministic, filesystem-independent SHA-256 content fingerprints over canonical archive chunk payloads.
+/// </summary>
+public static class SourceFingerprint
+{
+    private const int CanonicalNaNBits = 0x7FC00000;
+
+    public static string ForChunk(ArchiveChunk chunk)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        AppendDataset(hash, chunk.Dataset);
+        AppendInt64(hash, chunk.StartUtc);
+        AppendInt32(hash, chunk.Hours.Length);
+
+        Span<byte> row = stackalloc byte[18];
+        foreach (var h in chunk.Hours)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(row[0..4], CanonicalFloatBits(h.Temperature));
+            BinaryPrimitives.WriteInt32LittleEndian(row[4..8], CanonicalFloatBits(h.Precipitation));
+            BinaryPrimitives.WriteInt32LittleEndian(row[8..12], CanonicalFloatBits(h.Rain));
+            BinaryPrimitives.WriteInt32LittleEndian(row[12..16], CanonicalFloatBits(h.Snow));
+            BinaryPrimitives.WriteInt16LittleEndian(row[16..18], h.Code);
+            hash.AppendData(row);
+        }
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
+    public static string ForOptionalChunk(OptionalChunk chunk, CancellationToken token = default)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        AppendDataset(hash, chunk.Dataset);
+        AppendInt32(hash, (int)chunk.Group);
+        AppendInt64(hash, chunk.StartUtc);
+        AppendInt32(hash, chunk.Columns.Length);
+        Span<byte> buffer = stackalloc byte[4096];
+        foreach (var column in chunk.Columns)
+        {
+            AppendInt32(hash, column.Length);
+            for (var start = 0; start < column.Length; start += buffer.Length / sizeof(float))
+            {
+                token.ThrowIfCancellationRequested();
+                var count = Math.Min(buffer.Length / sizeof(float), column.Length - start);
+                for (var i = 0; i < count; i++)
+                    BinaryPrimitives.WriteInt32LittleEndian(buffer[(i * sizeof(float))..], CanonicalFloatBits(column[start + i]));
+                hash.AppendData(buffer[..(count * sizeof(float))]);
+            }
+        }
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
+    private static void AppendDataset(IncrementalHash hash, DatasetIdentity ds)
+    {
+        AppendString(hash, ds.Provider);
+        AppendString(hash, ds.Model);
+        AppendDouble(hash, ds.ResolutionDegrees);
+        AppendDouble(hash, ds.Latitude);
+        AppendDouble(hash, ds.Longitude);
+        AppendDouble(hash, ds.Elevation);
+        AppendString(hash, ds.VariablesAndUnits);
+        AppendInt32(hash, ds.Schema);
+    }
+
+    public static string ForHistory(CityHistory history, YearRange range, bool includeBoundaryYears = false,
+        CancellationToken token = default)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        AppendInt32(hash, history.City.Id);
+        AppendString(hash, history.City.TimeZone);
+        var first = includeBoundaryYears ? range.First - 1 : range.First;
+        var last = includeBoundaryYears ? range.Last + 1 : range.Last;
+        for (var year = first; year <= last; year++)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!history.Chunks.TryGetValue(year, out var chunk)) continue;
+            AppendInt32(hash, year);
+            AppendString(hash, ForChunk(chunk));
+        }
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
+    private static int CanonicalFloatBits(float value) =>
+        float.IsNaN(value) ? CanonicalNaNBits : BitConverter.SingleToInt32Bits(value);
+
+    private static void AppendInt32(IncrementalHash hash, int value)
+    {
+        Span<byte> buf = stackalloc byte[4];
+        BinaryPrimitives.WriteInt32LittleEndian(buf, value);
+        hash.AppendData(buf);
+    }
+
+    private static void AppendInt64(IncrementalHash hash, long value)
+    {
+        Span<byte> buf = stackalloc byte[8];
+        BinaryPrimitives.WriteInt64LittleEndian(buf, value);
+        hash.AppendData(buf);
+    }
+
+    private static void AppendDouble(IncrementalHash hash, double value)
+    {
+        Span<byte> buf = stackalloc byte[8];
+        var bits = double.IsNaN(value) ? 0x7FF8000000000000L : BitConverter.DoubleToInt64Bits(value);
+        BinaryPrimitives.WriteInt64LittleEndian(buf, bits);
+        hash.AppendData(buf);
+    }
+
+    private static void AppendString(IncrementalHash hash, string value)
+    {
+        var bytes = Encoding.UTF8.GetBytes(value ?? string.Empty);
+        AppendInt32(hash, bytes.Length);
+        hash.AppendData(bytes);
+    }
 }
