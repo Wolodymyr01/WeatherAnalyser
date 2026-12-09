@@ -59,8 +59,10 @@ public sealed record OptionalChunk(WeatherGroup Group, DatasetIdentity Dataset, 
         ArchiveProviderSpec.For(baseline.ProviderId).SupportsOptionalGroup(Group);
 }
 
+public sealed record OptionalYearMonth(int Year, int Month, double Value, int ComparableDays);
+
 public sealed record OptionalMonth(int Month, double? Value, int ComparableDays, int EligibleDays,
-    ObservationCount Observations);
+    ObservationCount Observations, OptionalYearMonth[]? Years = null);
 
 public sealed record OptionalMetricSeries(int CityId, WeatherMetric Metric, OptionalMonth[] Months);
 

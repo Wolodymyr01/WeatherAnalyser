@@ -5,41 +5,41 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <WrapPanel Margin="0,0,0,6">
-                <Label Target="{Binding ElementName=ResearchMode}" Content="Analysis" Style="{StaticResource FormLabel}"/>
+                <Label Target="{Binding ElementName=ResearchMode}" Content="{local:UiText ResearchAnalysis}" Style="{StaticResource FormLabel}"/>
                 <ComboBox x:Name="ResearchMode" DisplayMemberPath="Label" MinWidth="156" SelectionChanged="ModeChanged" Margin="0,0,8,4"/>
                 <StackPanel x:Name="ResearchCityFields" Orientation="Horizontal" Margin="0,0,8,4">
-                    <Label x:Name="ResearchCityLabel" Target="{Binding ElementName=ResearchCity}" Content="City" Style="{StaticResource FormLabel}"/>
+                    <Label x:Name="ResearchCityLabel" Target="{Binding ElementName=ResearchCity}" Content="{local:UiText City}" Style="{StaticResource FormLabel}"/>
                     <ComboBox x:Name="ResearchCity" DisplayMemberPath="LocalizedLocation" Width="190" SelectionChanged="OptionChanged"/>
                 </StackPanel>
                 <StackPanel x:Name="ResearchSeasonFields" Orientation="Horizontal" Margin="0,0,8,4" Visibility="Collapsed">
-                    <Label Target="{Binding ElementName=ResearchSeason}" Content="Season" Style="{StaticResource FormLabel}"/>
-                    <ComboBox x:Name="ResearchSeason" MinWidth="105" SelectionChanged="OptionChanged"/>
+                    <Label Target="{Binding ElementName=ResearchSeason}" Content="{local:UiText ColSeason}" Style="{StaticResource FormLabel}"/>
+                    <ComboBox x:Name="ResearchSeason" DisplayMemberPath="Label" MinWidth="105" SelectionChanged="OptionChanged"/>
                 </StackPanel>
-                <Button x:Name="ResearchRun" Content="Calculate offline" Click="RunClicked" Margin="0,0,4,4"/>
+                <Button x:Name="ResearchRun" Content="{local:UiText ResearchCalculateOffline}" Click="RunClicked" Margin="0,0,4,4"/>
                 <Button x:Name="ResearchCancel" Content="{local:UiText Cancel}" Click="CancelClicked" Margin="0,0,4,4" Visibility="Collapsed"/>
             </WrapPanel>
             <TextBlock x:Name="ResearchInstructions" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-            <Expander x:Name="ResearchCriteria" Header="Weights and constraints" Visibility="Collapsed" Margin="0,0,0,6">
+            <Expander x:Name="ResearchCriteria" Header="{local:UiText ResearchWeightsAndConstraints}" Visibility="Collapsed" Margin="0,0,0,6">
                 <DataGrid x:Name="ResearchWeights" IsReadOnly="False" CanUserAddRows="False" CanUserDeleteRows="False"
                           AutoGenerateColumns="False" CanUserSortColumns="False" MaxHeight="240" CellEditEnding="WeightsChanged"
                           AutomationProperties.Name="Climate criteria and weights"/>
             </Expander>
             <TextBlock x:Name="ResearchStatus" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,0,0,6"/>
             <StackPanel x:Name="ResearchMetricFields" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,0,5">
-                <Label Target="{Binding ElementName=ResearchMetric}" Content="Measure" Style="{StaticResource FormLabel}"/>
-                <ComboBox x:Name="ResearchMetric" DisplayMemberPath="FullHeader" MinWidth="145" SelectionChanged="MetricChanged"/>
+                <Label Target="{Binding ElementName=ResearchMetric}" Content="{local:UiText Metric}" Style="{StaticResource FormLabel}"/>
+                <ComboBox x:Name="ResearchMetric" DisplayMemberPath="DisplayLabel" MinWidth="145" SelectionChanged="MetricChanged"/>
             </StackPanel>
             <DataGrid x:Name="ResearchResults" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                       CanUserSortColumns="False" SelectionMode="Single" SelectionChanged="ResultSelected"
                       MaxHeight="380" Visibility="Collapsed" AutomationProperties.Name="Climate research results"/>
-            <Expander x:Name="ResearchChartPanel" Header="Seasonal chart" Margin="0,6,0,0" Visibility="Collapsed">
+            <Expander x:Name="ResearchChartPanel" Header="{local:UiText ResearchSeasonalChart}" Margin="0,6,0,0" Visibility="Collapsed">
                 <local:ChartView x:Name="ResearchChart" Height="206" AutomationProperties.Name="Seasonal research chart"/>
             </Expander>
-            <Expander x:Name="ResearchMapPanel" Header="Cached-city map" Margin="0,6,0,0" Visibility="Collapsed">
+            <Expander x:Name="ResearchMapPanel" Header="{local:UiText ResearchCachedCityMap}" Margin="0,6,0,0" Visibility="Collapsed">
                 <DockPanel>
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <Button Content="Fit cities" Click="FitMapClicked" Margin="0,0,4,0"/>
-                        <Button x:Name="ResearchAddCity" Content="Add selected city to comparison" Click="AddCityClicked" IsEnabled="False"/>
+                        <Button Content="{local:UiText MapFit}" Click="FitMapClicked" Margin="0,0,4,0"/>
+                        <Button x:Name="ResearchAddCity" Content="{local:UiText ResearchAddCityToComparison}" Click="AddCityClicked" IsEnabled="False"/>
                     </WrapPanel>
                     <local:CachedCityMapView x:Name="ResearchMap" Height="220" AutomationProperties.Name="Climate research map"/>
                 </DockPanel>

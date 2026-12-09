@@ -47,7 +47,7 @@ public partial class MainWindow
         if (climateResearch.IsBusy) return;
         if (!TryRequestedPeriod(out var period) || !TryReadWindow(out var localWindow))
         {
-            ResearchView.SetResult(null, "Apply a valid historical period and local time window first.");
+            ResearchView.SetResult(null, UiText.Get("ResearchErrInvalidPeriodWindow"));
             return;
         }
 
@@ -55,14 +55,16 @@ public partial class MainWindow
         var available = displayedRange;
         var windowForComparison = displayedWindow;
         var optional = optionalClimate;
+        var optionalLoaded = downloadedOptional;
         var comfort = available is { } comfortRange ? ComfortForAnalysis(comfortRange) : null;
+        var activeComfortProfile = comfort?.Profile ?? comfortProfile;
         var matchingExtremes = ExtremeResultsPanel.IsEnabled && extremePeriod == available ? extremeResults : [];
         var comparisonHistory = displayedHistory?.Histories;
         var workflow = workflows;
         var cities = cachedCities.ToArray();
         var archiveModel = ArchiveProviderSpec.For(activeProvider).Model;
         ResearchView.SetBusy(true);
-        ResearchView.SetResult(null, "Calculating from cached data…");
+        ResearchView.SetResult(null, UiText.Get("ResearchCalculating"));
         UpdateAnalysisButtons();
         try
         {
@@ -71,7 +73,7 @@ public partial class MainWindow
                 if (query.View == "provider-diagnostics" && query.City is { } location)
                 {
                     if (period.First < ArchiveProviderSpec.Era5Land.FirstSupportedAnalysisYear)
-                        throw new InvalidDataException("Choose a period starting in 1951 or later for ERA5-Land.");
+                        throw new InvalidDataException(UiText.Get("ResearchErrEra5LandYear"));
                     var report = ProviderComparison.CompareCached(cacheDirectory, location, period, token);
                     return new ExportContext(query.View, ProviderDiagnostics: report,
                         ResultManifest: ProviderComparison.BuildManifest(report));
@@ -79,7 +81,7 @@ public partial class MainWindow
 
                 if (query.View is "analogues" or "discovery")
                 {
-                    if (cities.Length == 0) throw new InvalidDataException("Download or open a cached city before running this analysis.");
+                    if (cities.Length == 0) throw new InvalidDataException(UiText.Get("ResearchErrorNoCachedCity"));
                     var ranked = await workflow.RankAllMonthsAsync(cities, period, localWindow, null, token);
                     var manifest = AnalysisManifest.ForResult(query.View, period, localWindow,
                         ranked.Select(city => new AnalysisDataSource(city.City, city.Dataset, city.SourceFingerprint)));
@@ -88,16 +90,30 @@ public partial class MainWindow
                     var includeStability = query.Weights.Any(weight => weight.Weight > 0 &&
                         weight.Feature is SimilarityFeatureKind.InterannualSd or SimilarityFeatureKind.DayToDayChange) ||
                         query.Criteria.Any(item => IsStability(item.Criterion)) || query.Constraints.Any(item => IsStability(item.Criterion));
-                    var summaries = matchingComparison && includeStability
-                        ? ClimateStability.Calculate(comparison, period, token: token).ToDictionary(item => item.City.Id) : null;
-                    var optionalInputs = matchingComparison ? optional : [];
+                    var optionalGroups = new HashSet<WeatherGroup>();
+                    if (query.Weights.Any(w => w.Weight > 0 && w.Feature is SimilarityFeatureKind.Humidity or SimilarityFeatureKind.WindSpeed) ||
+                        query.Criteria.Any(c => c.Criterion == DiscoveryCriterionKind.AnnualHumidityPercent) ||
+                        query.Constraints.Any(c => c.Criterion == DiscoveryCriterionKind.AnnualHumidityPercent))
+                        optionalGroups.Add(WeatherGroup.HumidityAndWind);
+                    if (query.Weights.Any(w => w.Weight > 0 && w.Feature == SimilarityFeatureKind.Sunshine) ||
+                        query.Criteria.Any(c => c.Criterion == DiscoveryCriterionKind.AnnualSunshineHours) ||
+                        query.Constraints.Any(c => c.Criterion == DiscoveryCriterionKind.AnnualSunshineHours))
+                        optionalGroups.Add(WeatherGroup.SolarAndCloud);
+                    var includeComfort = query.View == "discovery" &&
+                        (query.Criteria.Any(item => item.Criterion == DiscoveryCriterionKind.AnnualComfortPercent) ||
+                         query.Constraints.Any(item => item.Criterion == DiscoveryCriterionKind.AnnualComfortPercent));
+                    var selectedComfortProfile = includeComfort ? activeComfortProfile : null;
+                    var (summaries, optionalInputs, comfortShares) = await workflow.PrepareResearchMetricsAsync(
+                        ranked, period, localWindow, includeStability, optionalGroups, selectedComfortProfile,
+                        matchingComparison ? comparison : [], matchingComparison ? optional : [],
+                        matchingComparison ? comfort : null, comparisonHistory, optionalLoaded, token);
                     static bool IsStability(DiscoveryCriterionKind kind) =>
                         kind is DiscoveryCriterionKind.AnnualInterannualSdC or DiscoveryCriterionKind.AnnualDayToDayChangeC;
                     if (query.View == "analogues")
                     {
                         var reference = ranked.FirstOrDefault(city => city.City.Id == query.City?.Id);
                         if (reference is not { Complete: true })
-                            throw new InvalidDataException("The reference city needs a complete cached archive for the selected period.");
+                            throw new InvalidDataException(UiText.Get("ResearchErrorReferenceIncomplete"));
                         var analogues = ClimateSimilarity.FindAnalogues(reference, ranked, period, query.Season, query.Weights,
                             summaries, optionalInputs);
                         return new ExportContext(query.View, Analogues: analogues, ResultManifest: manifest with
@@ -108,24 +124,20 @@ public partial class MainWindow
                         });
                     }
 
-                    var includeComfort = matchingComparison && comfort is not null &&
-                        (query.Criteria.Any(item => item.Criterion == DiscoveryCriterionKind.AnnualComfortPercent) ||
-                         query.Constraints.Any(item => item.Criterion == DiscoveryCriterionKind.AnnualComfortPercent));
-                    var comfortShares = includeComfort ? CompleteYearComfortShares(comfort!, token) : null;
                     var discovery = ClimateDiscovery.Rank(ranked, period, query.Constraints, query.Criteria,
                         summaries, optionalInputs, comfortShares);
                     return new ExportContext(query.View, Discovery: discovery, ResultManifest: manifest with
                     {
                         OptionalGroups = optionalInputs.Select(item => item.Group.ToString()).ToArray(),
-                        IncludesComfort = includeComfort,
-                        Comfort = includeComfort ? new(comfort!.Profile.Name, comfort.Profile.Levels.Length, true, Profile: comfort.Profile) : null,
+                        IncludesComfort = includeComfort && selectedComfortProfile is not null,
+                        Comfort = includeComfort && selectedComfortProfile is not null ? new(selectedComfortProfile.Name, selectedComfortProfile.Levels.Length, true, Profile: selectedComfortProfile) : null,
                         Research = new(Constraints: discovery.Constraints, Criteria: discovery.Criteria,
                             AlgorithmVersion: ClimateDiscovery.AlgorithmVersion, MatchedYears: discovery.MatchedYears)
                     });
                 }
 
                 if (available is not { } range || comparison.Length == 0)
-                    throw new InvalidDataException("Analyse your selected cities from cache or reopen a saved comparison first.");
+                    throw new InvalidDataException(UiText.Get("ResearchErrNoComparison"));
                 var stability = ClimateStability.Calculate(comparison, range, token: token);
                 var localManifest = AnalysisManifest.ForResult(query.View, range, windowForComparison,
                     comparison.Select(result => new AnalysisDataSource(result.City, result.Dataset, result.SourceFingerprint))) with
@@ -161,22 +173,11 @@ public partial class MainWindow
             if (!completed || climateResearch.Result is not { } result)
             {
                 if (!lifetime.IsCancellationRequested && ResearchView.ViewId == query.View)
-                    ResearchView.SetResult(null, "Calculation cancelled.");
+                    ResearchView.SetResult(null, UiText.Get("ResearchCancelled"));
                 return;
             }
 
-            var manifest = result.ResultManifest!;
-            var source = manifest.Cities.Select(city => city.Dataset?.Model).OfType<string>().Distinct().ToArray();
-            var caption = $"{(source.Length > 0 ? string.Join(" / ", source) : archiveModel)} · {manifest.AvailableRange} · {manifest.Window}";
-            var detail = result.ProviderDiagnostics is { } report
-                ? $"{report.City.Location} · {report.GridDistanceKm:0.0} km between grid centres · elevation difference {report.ElevationDeltaMeters:+0;-0;0} m. {report.InterpretationNote}"
-                :
-                (result.Discovery is { } discovery
-                    ? $"{discovery.EligibleCount} eligible cities · {discovery.ParetoCount} Pareto alternatives · {discovery.MatchedYears?.Length ?? 0} shared years"
-                    : result.Analogues is { } analogues
-                        ? $"{analogues.Season} · {analogues.Matches.Count(row => row.IsComparable)} comparable cities · {analogues.MatchedYears?.Length ?? 0} shared years"
-                        : null);
-            ResearchView.SetResult(result, detail is null ? caption : $"{caption} · {detail}");
+            ResearchView.SetResult(result, ClimateResearchView.FormatStatus(result, archiveModel) ?? "");
         }
         catch (InvalidDataException exception)
         {
@@ -185,25 +186,12 @@ public partial class MainWindow
         catch (Exception exception)
         {
             logger.RecordFailure("Calculate offline climate research", exception);
-            if (!lifetime.IsCancellationRequested) ResearchView.SetResult(null, "Could not complete the analysis. Retry from the cached data.");
+            if (!lifetime.IsCancellationRequested) ResearchView.SetResult(null, UiText.Get("ResearchErrFailed"));
         }
         finally
         {
             ResearchView.SetBusy(false);
             if (!lifetime.IsCancellationRequested) UpdateAnalysisButtons();
         }
-    }
-
-    private static Dictionary<int, double> CompleteYearComfortShares(ComfortResult comfort, CancellationToken token)
-    {
-        var months = ComfortComparison.Calendar(comfort, comfort.Profile.Levels.Length, cumulative: true, seasonal: false, token);
-        var result = new Dictionary<int, double>();
-        for (var index = 0; index < comfort.Cities.Length; index++)
-        {
-            var shares = months.Select(month => month.Cities[index]).ToArray();
-            if (shares.Any(share => share.Matched != share.Expected || share.Expected == 0)) continue;
-            result[comfort.Cities[index].CityId] = 100d * shares.Sum(share => share.Qualified) / shares.Sum(share => share.Matched);
-        }
-        return result;
     }
 }

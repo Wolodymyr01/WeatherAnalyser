@@ -84,12 +84,52 @@ internal static class ClimateSeasonSamples
         return shared?.Order().ToArray() ?? [];
     }
 
-    internal static double? OptionalValue(IReadOnlyList<OptionalAnalysis>? source, int cityId, WeatherMetric metric,
-        YearRange range, ClimateSeason season)
+    internal static Dictionary<int, double>? OptionalValues(IReadOnlyList<OptionalAnalysis>? source, int cityId,
+        WeatherMetric metric, YearRange range, ClimateSeason season)
     {
+        var series = source?.SelectMany(group => group.Series).FirstOrDefault(item => item.CityId == cityId && item.Metric == metric);
+        if (series is null) return null;
+        var seasonMonths = Months(season);
+        if (seasonMonths.Any(month => series.Months[month - 1].Years is null)) return null;
+        var yearly = seasonMonths.Select(month =>
+            (Month: month, ByYear: series.Months[month - 1].Years!.ToDictionary(item => item.Year))).ToArray();
+        var result = new Dictionary<int, double>();
+        for (var year = range.First + (season == ClimateSeason.Winter ? 1 : 0); year <= range.Last; year++)
+        {
+            var total = 0d;
+            var count = 0;
+            var complete = true;
+            foreach (var m in yearly)
+            {
+                var calendarYear = year - (season == ClimateSeason.Winter && m.Month == 12 ? 1 : 0);
+                var expected = DateTime.DaysInMonth(calendarYear, m.Month);
+                if (!m.ByYear.TryGetValue(calendarYear, out var bucket) || bucket.ComparableDays != expected || !double.IsFinite(bucket.Value))
+                {
+                    complete = false;
+                    break;
+                }
+                total += bucket.Value * expected;
+                count += expected;
+            }
+            if (complete && count > 0) result[year] = total / count;
+        }
+        return result;
+    }
+
+    internal static double? OptionalValue(IReadOnlyList<OptionalAnalysis>? source, int cityId, WeatherMetric metric,
+        YearRange range, ClimateSeason season, IReadOnlyList<int>? matchedYears = null)
+    {
+        if (OptionalValues(source, cityId, metric, range, season) is { } byYear)
+        {
+            if (matchedYears is { Count: > 0 })
+                return matchedYears.All(byYear.ContainsKey) ? matchedYears.Average(year => byYear[year]) : null;
+            var expectedSeasons = range.Count - (season == ClimateSeason.Winter ? 1 : 0);
+            return byYear.Count == expectedSeasons && expectedSeasons > 0 ? byYear.Values.Average() : null;
+        }
         if (season == ClimateSeason.Winter) return null;
         var series = source?.SelectMany(group => group.Series).FirstOrDefault(item => item.CityId == cityId && item.Metric == metric);
         if (series is null) return null;
+        if (matchedYears is { Count: > 0 } && matchedYears.Count != range.Count) return null;
         var total = 0d;
         var count = 0;
         foreach (var month in Months(season))

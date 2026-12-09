@@ -22,6 +22,7 @@ public static class OptionalClimate
             for (var month = 1; month <= 12; month++)
             {
                 var totals = new MonthTotal[cities.Length];
+                var yearTotals = Enumerable.Range(0, cities.Length).Select(_ => new List<OptionalYearMonth>()).ToArray();
                 for (var year = range.First; year <= range.Last; year++)
                 {
                     var first = new DateOnly(year, month, 1).DayNumber - firstDate.DayNumber;
@@ -34,15 +35,27 @@ public static class OptionalClimate
                 for (var year = range.First; year <= range.Last; year++)
                 {
                     var first = new DateOnly(year, month, 1).DayNumber - firstDate.DayNumber;
+                    var yearSum = new double[cities.Length];
+                    var yearDays = new int[cities.Length];
                     for (var day = first; day < first + DateTime.DaysInMonth(year, month); day++)
                     {
                         if (!compared.All(city => cities[city][field][day].Complete)) continue;
                         foreach (var city in compared)
-                            totals[city].AddValue(cities[city][field][day].Value(fields[field].Meaning));
+                        {
+                            var val = cities[city][field][day].Value(fields[field].Meaning);
+                            totals[city].AddValue(val);
+                            yearSum[city] += val;
+                            yearDays[city]++;
+                        }
+                    }
+                    foreach (var city in compared)
+                    {
+                        if (yearDays[city] > 0)
+                            yearTotals[city].Add(new(year, month, yearSum[city] / yearDays[city], yearDays[city]));
                     }
                 }
                 for (var city = 0; city < cities.Length; city++)
-                    months[city][month - 1] = totals[city].MakeMonth(month);
+                    months[city][month - 1] = totals[city].MakeMonth(month, yearTotals[city].Count > 0 ? yearTotals[city].ToArray() : null);
             }
             for (var city = 0; city < cities.Length; city++)
                 series.Add(new(histories[city].City.Id, fields[field].Metric, months[city]));
@@ -157,7 +170,7 @@ public static class OptionalClimate
             sum += value;
         }
 
-        internal readonly OptionalMonth MakeMonth(int month) =>
-            new(month, comparable > 0 ? sum / comparable : null, comparable, Eligible, new(expected, present, valid));
+        internal readonly OptionalMonth MakeMonth(int month, OptionalYearMonth[]? years = null) =>
+            new(month, comparable > 0 ? sum / comparable : null, comparable, Eligible, new(expected, present, valid), years);
     }
 }

@@ -132,6 +132,113 @@ internal sealed class WeatherWorkflows(HistoryLoader loader, OptionalWeatherLoad
 
     internal void PruneAnalyticalCache(IReadOnlyList<City> activeCities) =>
         rankings.Cache.Prune(activeCities.Select(city => city.Id).ToHashSet());
+
+    internal Task<(Dictionary<int, CityStabilitySummary>? Stability, OptionalAnalysis[] Optional, Dictionary<int, double>? Comfort)>
+        PrepareResearchMetricsAsync(
+            IReadOnlyList<BulkRankingCity> ranked,
+            YearRange range,
+            LocalWindow window,
+            bool needStability,
+            IReadOnlyCollection<WeatherGroup> optionalGroups,
+            ComfortProfile? comfortProfile,
+            IReadOnlyList<ClimateCity> existingComparison,
+            IReadOnlyList<OptionalAnalysis> existingOptional,
+            ComfortResult? existingComfort,
+            IReadOnlyList<CityHistory>? session,
+            OptionalLoadResult? optionalSession,
+            CancellationToken token) => Task.Run(() =>
+    {
+        var complete = ranked.Where(city => city.Complete).ToArray();
+        var historyCache = new Dictionary<int, CityHistory>();
+        CityHistory GetHistory(City city)
+        {
+            if (historyCache.TryGetValue(city.Id, out var cached)) return cached;
+            var loaded = loader.Prepare([city], range, session ?? [], token).Cached.Single();
+            historyCache[city.Id] = loaded;
+            return loaded;
+        }
+
+        Dictionary<int, CityStabilitySummary>? stability = null;
+        if (needStability)
+        {
+            stability = new Dictionary<int, CityStabilitySummary>();
+            var existingById = existingComparison.ToDictionary(item => item.City.Id);
+            foreach (var item in complete)
+            {
+                token.ThrowIfCancellationRequested();
+                if (existingById.TryGetValue(item.City.Id, out var existing) && existing.Dataset == item.Dataset)
+                {
+                    stability[item.City.Id] = ClimateStability.Calculate(existing, range, token: token);
+                    continue;
+                }
+                var history = GetHistory(item.City);
+                var analysed = ClimateAnalysis.Calculate(history, range, window, token);
+                stability[item.City.Id] = ClimateStability.Calculate(analysed, range, token: token);
+            }
+        }
+
+        var optionalResults = new List<OptionalAnalysis>();
+        foreach (var group in optionalGroups.Distinct())
+        {
+            var existingGroup = existingOptional.FirstOrDefault(item => item.Group == group);
+            var existingDatasetById = existingComparison.ToDictionary(item => item.City.Id, item => item.Dataset);
+            var series = new List<OptionalMetricSeries>();
+            foreach (var item in complete)
+            {
+                token.ThrowIfCancellationRequested();
+                if (existingGroup is not null &&
+                    existingDatasetById.TryGetValue(item.City.Id, out var existingDataset) &&
+                    existingDataset == item.Dataset)
+                {
+                    var reused = existingGroup.Series.Where(s => s.CityId == item.City.Id).ToArray();
+                    if (reused.Length > 0 && reused.All(s => s.Months.All(m => m.Years is not null && m.ComparableDays == m.EligibleDays)))
+                    {
+                        series.AddRange(reused);
+                        continue;
+                    }
+                }
+                var history = GetHistory(item.City);
+                var calculated = OptionalClimate.Calculate(group, [history], range,
+                    (h, year) => optional.ReadCached(h, group, year, optionalSession), token);
+                if (calculated.Series.Length > 0) series.AddRange(calculated.Series);
+            }
+            if (series.Count > 0) optionalResults.Add(new OptionalAnalysis(group, series.ToArray()));
+        }
+
+        Dictionary<int, double>? comfortShares = null;
+        if (comfortProfile is not null)
+        {
+            comfortShares = new Dictionary<int, double>();
+            var existingCities = existingComfort is not null &&
+                                 existingComfort.Range == range &&
+                                 existingComfort.Profile == comfortProfile
+                ? existingComfort.Cities.ToDictionary(c => c.CityId)
+                : new Dictionary<int, ComfortCity>();
+            var allComfortCities = new List<ComfortCity>(complete.Length);
+            foreach (var item in complete)
+            {
+                token.ThrowIfCancellationRequested();
+                if (existingCities.TryGetValue(item.City.Id, out var reused))
+                {
+                    allComfortCities.Add(reused);
+                    continue;
+                }
+                var history = GetHistory(item.City);
+                allComfortCities.Add(Comfort.Evaluate(history, range, comfortProfile,
+                    (g, year) => optional.ReadCached(history, g, year, optionalSession), token));
+            }
+            var combined = new ComfortResult(comfortProfile, range, allComfortCities.ToArray());
+            var months = ComfortComparison.Calendar(combined, comfortProfile.Levels.Length, cumulative: true, seasonal: false, token);
+            for (var index = 0; index < combined.Cities.Length; index++)
+            {
+                var shares = months.Select(month => month.Cities[index]).ToArray();
+                if (shares.Any(share => share.Matched != share.Expected || share.Expected == 0)) continue;
+                comfortShares[combined.Cities[index].CityId] = 100d * shares.Sum(share => share.Qualified) / shares.Sum(share => share.Matched);
+            }
+        }
+
+        return (stability, optionalResults.ToArray(), comfortShares);
+    }, token);
 }
 
 internal sealed record RankingRow(

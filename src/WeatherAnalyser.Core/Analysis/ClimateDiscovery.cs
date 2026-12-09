@@ -90,16 +90,94 @@ public static class ClimateDiscovery
             .Distinct()
             .ToArray();
         var physical = requiredKinds.Where(kind => kind <= DiscoveryCriterionKind.SummerClearPercent).ToArray();
+        var optionalKinds = requiredKinds.Where(kind => kind is DiscoveryCriterionKind.AnnualSunshineHours or DiscoveryCriterionKind.AnnualHumidityPercent).ToArray();
+        var expectedSeasons = range.Count - (physical.Contains(DiscoveryCriterionKind.WinterMeanTemp) ? 1 : 0);
         var minimumYears = ClimateSeasonSamples.MinimumYears(range, physical.Contains(DiscoveryCriterionKind.WinterMeanTemp)
             ? ClimateSeason.Winter : ClimateSeason.Annual);
-        var profiles = cities.ToDictionary(city => city.City.Id, city => physical.ToDictionary(kind => kind, kind =>
+        var profiles = cities.ToDictionary(city => city.City.Id, city =>
         {
-            var (season, metric) = Definition(kind);
-            return ClimateSeasonSamples.Values(city, range, season, metric);
-        }));
+            var map = new Dictionary<DiscoveryCriterionKind, Dictionary<int, double>>();
+            foreach (var kind in physical)
+            {
+                var (season, metric) = Definition(kind);
+                map[kind] = ClimateSeasonSamples.Values(city, range, season, metric);
+            }
+            foreach (var kind in optionalKinds)
+            {
+                var metric = kind == DiscoveryCriterionKind.AnnualSunshineHours ? WeatherMetric.Sunshine : WeatherMetric.Humidity;
+                if (ClimateSeasonSamples.OptionalValues(optional, city.City.Id, metric, range, ClimateSeason.Annual) is { } optYears)
+                    map[kind] = optYears;
+            }
+            return map;
+        });
         var byCityYear = profiles.ToDictionary(entry => entry.Key, entry =>
-            ClimateSeasonSamples.SharedYears(entry.Value.Values.Select(years => years.Keys.AsEnumerable())));
-        var sharedYears = ClimateSeasonSamples.SharedYears(byCityYear.Values.Where(years => years.Length >= minimumYears));
+            entry.Value.Count > 0
+                ? ClimateSeasonSamples.SharedYears(entry.Value.Values.Select(years => years.Keys.AsEnumerable()))
+                : []);
+
+        bool HasAllNonPhysical(int cityId)
+        {
+            var stab = stabilityByCity?.GetValueOrDefault(cityId);
+            var stable = stab?.Annual is { MatchedDays: { } matched } annual && matched == annual.ExpectedDays ? annual : null;
+            foreach (var kind in requiredKinds)
+            {
+                switch (kind)
+                {
+                    case DiscoveryCriterionKind.AnnualInterannualSdC:
+                        if (stable?.InterannualSdC is not double v1 || !double.IsFinite(v1)) return false;
+                        break;
+                    case DiscoveryCriterionKind.AnnualDayToDayChangeC:
+                        if (stable?.MeanAbsDayChangeC is not double v2 || !double.IsFinite(v2)) return false;
+                        break;
+                    case DiscoveryCriterionKind.AnnualSunshineHours:
+                        if (!profiles[cityId].ContainsKey(kind) &&
+                            ClimateSeasonSamples.OptionalValue(optional, cityId, WeatherMetric.Sunshine, range, ClimateSeason.Annual) is null)
+                            return false;
+                        break;
+                    case DiscoveryCriterionKind.AnnualHumidityPercent:
+                        if (!profiles[cityId].ContainsKey(kind) &&
+                            ClimateSeasonSamples.OptionalValue(optional, cityId, WeatherMetric.Humidity, range, ClimateSeason.Annual) is null)
+                            return false;
+                        break;
+                    case DiscoveryCriterionKind.AnnualComfortPercent:
+                        if (comfortShares?.TryGetValue(cityId, out var share) != true || !double.IsFinite(share)) return false;
+                        break;
+                }
+            }
+            return true;
+        }
+
+        // Build an explicitly comparable cohort before intersecting shared years so inadequate or
+        // misaligned candidates cannot invalidate otherwise valid comparisons.
+        var cohort = cities
+            .Where(city => city.Complete && city.Months is { Length: 12 } && HasAllNonPhysical(city.City.Id))
+            .Where(city => profiles[city.City.Id].Count == 0 || byCityYear[city.City.Id].Length >= minimumYears)
+            .Select(city => city.City.Id)
+            .ToList();
+        var hasYearIndexed = cohort.Any(id => profiles[id].Count > 0);
+        var sharedYears = hasYearIndexed && cohort.Count > 0
+            ? ClimateSeasonSamples.SharedYears(cohort.Select(id => byCityYear[id]))
+            : [];
+        while (hasYearIndexed && cohort.Count > 1 && sharedYears.Length < minimumYears)
+        {
+            var drop = cohort
+                .Select(id => (
+                    Id: id,
+                    Remaining: ClimateSeasonSamples.SharedYears(cohort.Where(other => other != id).Select(other => byCityYear[other])).Length,
+                    OwnYears: byCityYear[id].Length))
+                .OrderByDescending(item => item.Remaining)
+                .ThenBy(item => item.OwnYears)
+                .ThenByDescending(item => item.Id)
+                .First().Id;
+            cohort.Remove(drop);
+            sharedYears = ClimateSeasonSamples.SharedYears(cohort.Select(id => byCityYear[id]));
+        }
+        if (hasYearIndexed && sharedYears.Length < minimumYears)
+        {
+            cohort.Clear();
+            sharedYears = [];
+        }
+        var cohortSet = cohort.ToHashSet();
 
         var evaluated = new List<DiscoveryCandidateResult>(cities.Count);
 
@@ -112,27 +190,44 @@ public static class ClimateDiscovery
                 continue;
             }
 
+            if (hasYearIndexed && !cohortSet.Contains(city.City.Id) &&
+                byCityYear[city.City.Id].Length >= minimumYears && HasAllNonPhysical(city.City.Id))
+            {
+                evaluated.Add(new(city.City, null, null, false, false,
+                    $"Excluded from comparable cohort ({byCityYear[city.City.Id].Length} eligible years; cohort uses {sharedYears.Length} shared years)",
+                    city.Dataset, new Dictionary<DiscoveryCriterionKind, double>(), new Dictionary<DiscoveryCriterionKind, double>()));
+                continue;
+            }
+
             var raw = new Dictionary<DiscoveryCriterionKind, double>();
             var missing = new List<DiscoveryCriterionKind>();
             var stab = stabilityByCity?.GetValueOrDefault(city.City.Id);
+            var fullPeriod = !hasYearIndexed || sharedYears.Length == expectedSeasons;
+            var stable = stab?.Annual is { MatchedDays: { } matched } annual && matched == annual.ExpectedDays ? annual : null;
             foreach (var kind in requiredKinds)
             {
-                var fullPeriod = physical.Length == 0 || sharedYears.Length == range.Count - (physical.Contains(DiscoveryCriterionKind.WinterMeanTemp) ? 1 : 0);
-                var stable = stab?.Annual is { MatchedDays: { } matched } annual && matched == annual.ExpectedDays ? annual : null;
-                var metric = kind switch
+                double? metric;
+                if (profiles[city.City.Id].TryGetValue(kind, out var yearly))
                 {
-                    DiscoveryCriterionKind.AnnualInterannualSdC => fullPeriod ? stable?.InterannualSdC : null,
-                    DiscoveryCriterionKind.AnnualDayToDayChangeC => fullPeriod ? stable?.MeanAbsDayChangeC : null,
-                    DiscoveryCriterionKind.AnnualSunshineHours => fullPeriod
-                        ? ClimateSeasonSamples.OptionalValue(optional, city.City.Id, WeatherMetric.Sunshine, range, ClimateSeason.Annual) : null,
-                    DiscoveryCriterionKind.AnnualHumidityPercent => fullPeriod
-                        ? ClimateSeasonSamples.OptionalValue(optional, city.City.Id, WeatherMetric.Humidity, range, ClimateSeason.Annual) : null,
-                    DiscoveryCriterionKind.AnnualComfortPercent => fullPeriod && comfortShares?.TryGetValue(city.City.Id, out var share) == true
-                        ? share : null,
-                    _ when sharedYears.Length >= minimumYears && byCityYear[city.City.Id].Length >= minimumYears =>
-                        sharedYears.Average(year => profiles[city.City.Id][kind][year]),
-                    _ => null
-                };
+                    metric = cohortSet.Contains(city.City.Id) && sharedYears.Length >= minimumYears && sharedYears.All(yearly.ContainsKey)
+                        ? sharedYears.Average(year => yearly[year])
+                        : null;
+                }
+                else
+                {
+                    metric = kind switch
+                    {
+                        DiscoveryCriterionKind.AnnualInterannualSdC => fullPeriod ? stable?.InterannualSdC : null,
+                        DiscoveryCriterionKind.AnnualDayToDayChangeC => fullPeriod ? stable?.MeanAbsDayChangeC : null,
+                        DiscoveryCriterionKind.AnnualSunshineHours => fullPeriod
+                            ? ClimateSeasonSamples.OptionalValue(optional, city.City.Id, WeatherMetric.Sunshine, range, ClimateSeason.Annual, sharedYears) : null,
+                        DiscoveryCriterionKind.AnnualHumidityPercent => fullPeriod
+                            ? ClimateSeasonSamples.OptionalValue(optional, city.City.Id, WeatherMetric.Humidity, range, ClimateSeason.Annual, sharedYears) : null,
+                        DiscoveryCriterionKind.AnnualComfortPercent => fullPeriod && comfortShares?.TryGetValue(city.City.Id, out var share) == true
+                            ? share : null,
+                        _ => null
+                    };
+                }
                 if (metric is double val && double.IsFinite(val))
                     raw[kind] = val;
                 else

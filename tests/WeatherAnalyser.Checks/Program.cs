@@ -452,6 +452,13 @@ internal static partial class Program
         Equal(7, Localizer.SupportedLanguages.Length, "Seven languages supported (EN, ES, FR, DE, PL, UK, BE)");
         Localizer.Instance.SetLanguage("en");
         var enGlossary = UiText.Get("HelpGlossEra5Body");
+        var researchKeys = new[]
+        {
+            "ArchiveSource", "ProviderEra5Land", "SubClimateResearch", "ResearchAnalysis",
+            "ResearchCalculateOffline", "ResearchModePassport", "ResearchModeAnalogues",
+            "ResearchModeDiscovery", "SeasonWinterShort", "ColMeanTemp", "ResearchSeasonalChart"
+        };
+        var enResearch = researchKeys.ToDictionary(key => key, UiText.Get);
         foreach (var lang in Localizer.SupportedLanguages)
         {
             Localizer.Instance.SetLanguage(lang.Code);
@@ -460,6 +467,13 @@ internal static partial class Program
             True(!string.IsNullOrWhiteSpace(UiText.Get("HelpHeading")), $"Help heading localized for {lang.Code}");
             True(!string.IsNullOrWhiteSpace(UiText.Get("CorrScopeFullYearDesc")), $"Correlation scope localized for {lang.Code}");
             True(!string.IsNullOrWhiteSpace(UiText.Get("HelpGlossEra5Title")), $"Help glossary localized for {lang.Code}");
+            foreach (var key in researchKeys)
+            {
+                var value = UiText.Get(key);
+                True(!string.IsNullOrWhiteSpace(value), $"Research key {key} localized for {lang.Code}");
+                if (lang.Code != "en" && !(lang.Code == "de" && key == "SeasonWinterShort"))
+                    True(value != enResearch[key], $"Research key {key} translated for {lang.Code}");
+            }
             if (lang.Code != "en")
             {
                 True(UiText.Get("TabHelp") != "Help", $"Non-English language {lang.Code} loads its satellite assembly");
@@ -762,6 +776,16 @@ internal static partial class Program
             {
                 if ((string)theme.Content != "Switch to light") Click(window, "ThemeButton");
                 Snapshot(window, Path.Combine(screenshots, $"research-{id}-dark.png"));
+                if (id == "passport")
+                {
+                    var langPicker = Control<ComboBox>(window, "LanguagePicker");
+                    var prevLang = langPicker.SelectedIndex;
+                    langPicker.SelectedItem = Localizer.SupportedLanguages.First(l => l.Code == "uk");
+                    Pump(() => true);
+                    Snapshot(window, Path.Combine(screenshots, "research-passport-uk-dark.png"));
+                    langPicker.SelectedIndex = prevLang;
+                    Pump(() => true);
+                }
                 Click(window, "ThemeButton");
                 window.Width = window.MinWidth;
                 Snapshot(window, Path.Combine(screenshots, $"research-{id}-light-narrow.png"));

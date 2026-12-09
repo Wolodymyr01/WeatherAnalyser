@@ -242,7 +242,7 @@ public partial class MainWindow : Window
         if (ProviderRestrictionNote is not null)
         {
             ProviderRestrictionNote.Text = provider == ArchiveProviderId.OpenMeteoEra5Land
-                ? "ERA5-Land: 1951+ · land-only mask · optional variable groups unavailable."
+                ? UiText.Get("ProviderEra5LandNote")
                 : "";
             ProviderRestrictionNote.Visibility = provider == ArchiveProviderId.OpenMeteoEra5Land
                 ? Visibility.Visible
@@ -848,6 +848,9 @@ public partial class MainWindow : Window
         ComfortDailyCity.Items.Refresh();
         CacheTable.Items.Refresh();
         RefreshHelpContent();
+        if (ProviderRestrictionNote is not null && activeProvider == ArchiveProviderId.OpenMeteoEra5Land)
+            ProviderRestrictionNote.Text = UiText.Get("ProviderEra5LandNote");
+        ResearchView.RefreshLocalization();
         RefreshDashboard();
         ShowCityResults();
     }

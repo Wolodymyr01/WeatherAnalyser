@@ -1,4 +1,5 @@
 using System.IO;
+using WeatherAnalyser;
 using WeatherAnalyser.Core;
 
 internal static partial class Program
@@ -98,6 +99,120 @@ internal static partial class Program
         ExportPipeline.Default.Execute(discCsv, ExportScope.CurrentView, ExportFormat.Csv,
             new ExportContext("discovery", Discovery: constrained));
         Equal(3, TabularExport.ReadCsv(discCsv).Rows.Count, "Discovery export emits all candidates with status");
+
+        // 4. Finding 1 (P1): Adding a partially covered unrelated city C (2022–2025) must NOT invalidate
+        // established valid comparisons between A (2021–2025) and B (2021–2024) on 2021–2025 (min 4 years).
+        var cityA = new City(9201, "CohortA", null, "Testland", "TL", 50, 10, "UTC");
+        var cityB = new City(9202, "CohortB", null, "Testland", "TL", 51, 11, "UTC");
+        var cityC = new City(9203, "CohortC", null, "Testland", "TL", 52, 12, "UTC");
+        var bulkA = ToBulk(SyntheticSeasonalClimateWithYears(cityA, [2021, 2022, 2023, 2024, 2025], 2, 22, 40, 60));
+        var bulkB = ToBulk(SyntheticSeasonalClimateWithYears(cityB, [2021, 2022, 2023, 2024], 4, 24, 30, 65));
+        var bulkC = ToBulk(SyntheticSeasonalClimateWithYears(cityC, [2022, 2023, 2024, 2025], -2, 18, 70, 45));
+
+        var analoguesAB = ClimateSimilarity.FindAnalogues(bulkA, [bulkA, bulkB], range);
+        var analoguesABC = ClimateSimilarity.FindAnalogues(bulkA, [bulkA, bulkB, bulkC], range);
+        var bWithoutC = analoguesAB.Matches.Single(m => m.City.Id == cityB.Id);
+        var bWithC = analoguesABC.Matches.Single(m => m.City.Id == cityB.Id);
+        var cMatch = analoguesABC.Matches.Single(m => m.City.Id == cityC.Id);
+        True(bWithoutC.IsComparable && bWithC.IsComparable, "Adding partially covered city C keeps A vs B comparable in analogues");
+        True(Math.Abs(bWithoutC.Distance!.Value - bWithC.Distance!.Value) < 1e-12,
+            "Pairwise matched-year analogue distance for A vs B is invariant when C is added");
+        Equal(4, bWithC.MatchedYears?.Length, "A vs B uses its 4 matched years (2021–2024)");
+        True(cMatch.IsComparable && cMatch.MatchedYears?.Length == 4, "A vs C is also independently comparable on its 4 matched years (2022–2025)");
+
+        DiscoveryCriterion[] annualCriteria = [new(DiscoveryCriterionKind.AnnualMeanTemp, 1.0, 0, 25, true)];
+        var discAB = ClimateDiscovery.Rank([bulkA, bulkB], range, [], annualCriteria);
+        var discABC = ClimateDiscovery.Rank([bulkA, bulkB, bulkC], range, [], annualCriteria);
+        Equal(2, discAB.EligibleCount, "A and B form a valid 4-year cohort before C is added");
+        Equal(2, discABC.EligibleCount, "Adding partially covered C does not invalidate the valid A+B cohort in discovery");
+        Equal(4, discABC.MatchedYears?.Length, "Discovery retains 4 shared years for the comparable cohort");
+        var scoreBWithoutC = discAB.Candidates.Single(c => c.City.Id == cityB.Id).WeightedScore!.Value;
+        var scoreBWithC = discABC.Candidates.Single(c => c.City.Id == cityB.Id).WeightedScore!.Value;
+        True(Math.Abs(scoreBWithoutC - scoreBWithC) < 1e-12, "Adding C preserves B's exact discovery score");
+        True(!discABC.Candidates.Single(c => c.City.Id == cityC.Id).PassedConstraints, "Disruptive candidate C is explicitly excluded from the cohort");
+
+        // 5. Finding 2 (P1) & Finding 3 (P2): Offline stability + optional metrics for cached cities outside
+        // the active comparison, AND Winter optional-variable similarity using per-year optional aggregates.
+        var cacheDir = Path.Combine(root, "offline-research-cache");
+        var cache = new WeatherCache(cacheDir);
+        var seedArchive = new OptionalFixtureArchive();
+        var seedBase = new HistoryLoader(seedArchive, cache);
+        var seedOpt = new OptionalWeatherLoader(seedArchive, cache);
+        var seedPlan = seedBase.Prepare([Warsaw, Lisbon], range, []);
+        var seedHistory = seedBase.LoadAsync(seedPlan, 100, null, default).GetAwaiter().GetResult();
+        var optPlan = seedOpt.Prepare(seedBase.Prepare([Warsaw, Lisbon], range, []),
+            [WeatherGroup.HumidityAndWind, WeatherGroup.SolarAndCloud], default);
+        seedOpt.LoadAsync(optPlan, seedHistory, 100, null, default).GetAwaiter().GetResult();
+
+        var offlineArchive = new FakeArchive { FailAfter = 0 }; // Zero downloads allowed!
+        var loader = new HistoryLoader(offlineArchive, cache);
+        var optLoader = new OptionalWeatherLoader(null, cache);
+        var workflows = new WeatherWorkflows(loader, optLoader, new RankingEngine(cache, loader, new AnalyticalCache(cacheDir)));
+        var rankedCached = workflows.RankAllMonthsAsync([Warsaw, Lisbon], range, window, null, default).GetAwaiter().GetResult();
+        // Only Warsaw is in the active comparison; Lisbon is ONLY in cache!
+        var activeWarsaw = ClimateAnalysis.Calculate(loader.Prepare([Warsaw], range, [], default).Cached.Single(), range, window);
+        var (offlineStability, offlineOptional, _) = workflows.PrepareResearchMetricsAsync(
+            rankedCached, range, window, needStability: true,
+            [WeatherGroup.HumidityAndWind, WeatherGroup.SolarAndCloud],
+            comfortProfile: null, existingComparison: [activeWarsaw], existingOptional: [],
+            existingComfort: null, session: null, optionalSession: null, default).GetAwaiter().GetResult();
+
+        Equal(0, offlineArchive.Calls.Count, "Offline research metric preparation performs zero HTTP requests");
+        True(offlineStability is not null && offlineStability.ContainsKey(Warsaw.Id) && offlineStability.ContainsKey(Lisbon.Id),
+            "Stability metrics are calculated offline for cached cities outside the active comparison");
+        var discOffline = ClimateDiscovery.Rank(rankedCached, range, [],
+            [
+                new(DiscoveryCriterionKind.AnnualInterannualSdC, 1.0, 0, 5, false),
+                new(DiscoveryCriterionKind.AnnualHumidityPercent, 1.0, 20, 100, false),
+                new(DiscoveryCriterionKind.AnnualSunshineHours, 1.0, 0, 12, true)
+            ], offlineStability, offlineOptional);
+        Equal(2, discOffline.EligibleCount, "Discovery scores both active and cache-only cities on stability and optional criteria");
+
+        // Finding 3: Winter similarity with optional features (Humidity, WindSpeed, Sunshine) works!
+        var winterAnalogues = ClimateSimilarity.FindAnalogues(
+            rankedCached.Single(c => c.City.Id == Warsaw.Id),
+            rankedCached, range, ClimateSeason.Winter,
+            [
+                new(SimilarityFeatureKind.Humidity, 1.0),
+                new(SimilarityFeatureKind.WindSpeed, 1.0),
+                new(SimilarityFeatureKind.Sunshine, 1.0)
+            ],
+            offlineStability, offlineOptional);
+        var lisbonWinter = winterAnalogues.Matches.Single(m => m.City.Id == Lisbon.Id);
+        True(lisbonWinter.IsComparable && lisbonWinter.Distance is > 0 and < 100,
+            "Winter optional-variable similarity (Humidity, WindSpeed, Sunshine) produces comparable finite distances");
+        Equal(3, lisbonWinter.Contributions.Length, "Winter optional similarity reports all 3 feature contributions");
+    }
+
+    private static ClimateCity SyntheticSeasonalClimateWithYears(City city, int[] years, double winterTemp, double summerTemp,
+        double monthlyRain, double clearPct)
+    {
+        var months = Enumerable.Range(1, 12).Select(month =>
+        {
+            var isWinter = month is 12 or 1 or 2;
+            var isSummer = month is 6 or 7 or 8;
+            var temp = isWinter ? winterTemp : isSummer ? summerTemp : (winterTemp + summerTemp) / 2.0;
+            var windowsByYear = new Dictionary<int, int>();
+            var days = new List<TemperatureDay>();
+            foreach (var y in years)
+            {
+                var dim = DateTime.DaysInMonth(y, month);
+                windowsByYear[y] = dim;
+                for (var d = 1; d <= dim; d++)
+                    days.Add(new TemperatureDay(new DateOnly(y, month, d), temp - 2, temp, temp + 2));
+            }
+            var precip = years.Select(y => new PrecipitationMonth(y, monthlyRain, 0, monthlyRain)).ToArray();
+            var clearHours = (int)Math.Round(720 * clearPct / 100.0);
+            var weather = years.Select(y =>
+            {
+                var counts = new int[Enum.GetValues<WeatherType>().Length];
+                counts[(int)WeatherType.Clear] = clearHours;
+                counts[(int)WeatherType.Overcast] = 720 - clearHours;
+                return new WeatherMonth(y, counts, 720);
+            }).ToArray();
+            return new ClimateMonth(month, windowsByYear, days.ToArray(), precip, weather);
+        }).ToArray();
+        return new ClimateCity(city, months, "Synthetic", DatasetIdentity.OpenMeteoEra5(city.Latitude, city.Longitude, 100), $"fp-{city.Id}");
     }
 
     private static ClimateCity SyntheticSeasonalClimate(City city, YearRange range, double winterTemp, double summerTemp,
