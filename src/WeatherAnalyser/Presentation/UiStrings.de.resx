@@ -2281,4 +2281,355 @@ Ziehe den Lag-Regler neben dem Streudiagramm, um zu beobachten, wie sich die Ano
   <data name="ModelSkewNormal" xml:space="preserve">
     <value>Schief-normal</value>
   </data>
+  <data name="ArchiveSource" xml:space="preserve">
+    <value>Archivquelle</value>
+  </data>
+  <data name="ProviderEra5" xml:space="preserve">
+    <value>ERA5 (0,25°, ab 1941)</value>
+  </data>
+  <data name="ProviderEra5Land" xml:space="preserve">
+    <value>ERA5-Land (0,1°, ab 1951, nur Land)</value>
+  </data>
+  <data name="ProviderEra5LandNote" xml:space="preserve">
+    <value>ERA5-Land: ab 1951 · reine Landmaske · optionale Variablengruppen nicht verfügbar.</value>
+  </data>
+  <data name="SubClimateResearch" xml:space="preserve">
+    <value>Klimaforschung</value>
+  </data>
+  <data name="ResearchAnalysis" xml:space="preserve">
+    <value>Analyse</value>
+  </data>
+  <data name="ResearchCalculateOffline" xml:space="preserve">
+    <value>Offline berechnen</value>
+  </data>
+  <data name="ResearchWeightsAndConstraints" xml:space="preserve">
+    <value>Gewichte und Grenzen</value>
+  </data>
+  <data name="ResearchFeatureWeights" xml:space="preserve">
+    <value>Merkmalsgewichte</value>
+  </data>
+  <data name="ResearchReferenceCity" xml:space="preserve">
+    <value>Referenzstadt</value>
+  </data>
+  <data name="ResearchSeasonalChart" xml:space="preserve">
+    <value>Saisondiagramm</value>
+  </data>
+  <data name="ResearchCachedCityMap" xml:space="preserve">
+    <value>Karte der Cache-Städte</value>
+  </data>
+  <data name="ResearchAddCityToComparison" xml:space="preserve">
+    <value>Ausgewählte Stadt zum Vergleich hinzufügen</value>
+  </data>
+  <data name="ResearchDistanceScale" xml:space="preserve">
+    <value>Distanzskala</value>
+  </data>
+  <data name="ResearchScoringRange" xml:space="preserve">
+    <value>Bewertungsbereich</value>
+  </data>
+  <data name="ResearchWeight" xml:space="preserve">
+    <value>Gewicht</value>
+  </data>
+  <data name="ResearchPreferHigher" xml:space="preserve">
+    <value>Höher bevorzugt</value>
+  </data>
+  <data name="ResearchModePassport" xml:space="preserve">
+    <value>Klimapass</value>
+  </data>
+  <data name="ResearchModePassportDesc" xml:space="preserve">
+    <value>Fasst den ausgewählten Vergleich für den angezeigten Zeitraum und das lokale Zeitfenster zusammen.</value>
+  </data>
+  <data name="ResearchModeStability" xml:space="preserve">
+    <value>Klimastabilität</value>
+  </data>
+  <data name="ResearchModeStabilityDesc" xml:space="preserve">
+    <value>Vergleicht die saisonale Variabilität der Städte im angezeigten Vergleich.</value>
+  </data>
+  <data name="ResearchModeAnalogues" xml:space="preserve">
+    <value>Klimaanaloga</value>
+  </data>
+  <data name="ResearchModeAnaloguesDesc" xml:space="preserve">
+    <value>Findet zwischengespeicherte Städte mit ähnlichem Klima. Kleinere Distanzen bedeuten ähnlichere Klimate. Optionale Wetter- und Stabilitätsmaße werden offline aus dem jeweiligen Stadtarchiv berechnet.</value>
+  </data>
+  <data name="ResearchModeDiscovery" xml:space="preserve">
+    <value>Multikriterien-Suche</value>
+  </data>
+  <data name="ResearchModeDiscoveryDesc" xml:space="preserve">
+    <value>Bewertet zwischengespeicherte Städte nach Ihren Gewichten und Grenzen. Optionale Wetter-, Stabilitäts- und Komfortmaße werden offline aus dem jeweiligen Stadtarchiv berechnet.</value>
+  </data>
+  <data name="ResearchModeProvider" xml:space="preserve">
+    <value>Quellenvergleich</value>
+  </data>
+  <data name="ResearchModeProviderDesc" xml:space="preserve">
+    <value>Vergleicht dieselbe Stadt in den ERA5- und ERA5-Land-Caches. Differenzen sind ERA5-Land minus ERA5.</value>
+  </data>
+  <data name="SeasonAnnualShort" xml:space="preserve">
+    <value>Jahr</value>
+  </data>
+  <data name="SeasonWinterShort" xml:space="preserve">
+    <value>Winter</value>
+  </data>
+  <data name="SeasonSpringShort" xml:space="preserve">
+    <value>Frühling</value>
+  </data>
+  <data name="SeasonSummerShort" xml:space="preserve">
+    <value>Sommer</value>
+  </data>
+  <data name="SeasonAutumnShort" xml:space="preserve">
+    <value>Herbst</value>
+  </data>
+  <data name="FeatMinTemp" xml:space="preserve">
+    <value>Tägliche Tiefsttemperatur</value>
+  </data>
+  <data name="FeatMeanTemp" xml:space="preserve">
+    <value>Tägliche Mitteltemperatur</value>
+  </data>
+  <data name="FeatMaxTemp" xml:space="preserve">
+    <value>Tägliche Höchsttemperatur</value>
+  </data>
+  <data name="FeatTempSpread" xml:space="preserve">
+    <value>Streuung der Tagesmitteltemperatur</value>
+  </data>
+  <data name="FeatClearSkyShare" xml:space="preserve">
+    <value>Anteil klarer Himmel</value>
+  </data>
+  <data name="FeatInterannualSd" xml:space="preserve">
+    <value>Interannuelle Temperaturstreuung</value>
+  </data>
+  <data name="FeatDayToDayChange" xml:space="preserve">
+    <value>Mittlere Temperaturänderung von Tag zu Tag</value>
+  </data>
+  <data name="FeatSunshineDuration" xml:space="preserve">
+    <value>Sonnenscheindauer</value>
+  </data>
+  <data name="DiscWinterMeanTemp" xml:space="preserve">
+    <value>Winter-Mitteltemperatur (°C)</value>
+  </data>
+  <data name="DiscSummerMeanTemp" xml:space="preserve">
+    <value>Sommer-Mitteltemperatur (°C)</value>
+  </data>
+  <data name="DiscAnnualMeanTemp" xml:space="preserve">
+    <value>Jahres-Mitteltemperatur (°C)</value>
+  </data>
+  <data name="DiscAnnualRainMm" xml:space="preserve">
+    <value>Jahresregen (mm)</value>
+  </data>
+  <data name="DiscSummerClearPct" xml:space="preserve">
+    <value>Klarer Himmel im Sommer (%)</value>
+  </data>
+  <data name="DiscAnnualSunshine" xml:space="preserve">
+    <value>Jahressonnenschein (Std./Tag)</value>
+  </data>
+  <data name="DiscAnnualHumidity" xml:space="preserve">
+    <value>Mittlere Jahresfeuchte (%)</value>
+  </data>
+  <data name="DiscAnnualComfort" xml:space="preserve">
+    <value>Komforttage (% der gültigen Tage)</value>
+  </data>
+  <data name="DiscInterannualSd" xml:space="preserve">
+    <value>Interannuelle Temp.-SD (°C)</value>
+  </data>
+  <data name="DiscDayToDayChange" xml:space="preserve">
+    <value>Mittlere Tagesänderung (°C/Tag)</value>
+  </data>
+  <data name="ColSeason" xml:space="preserve">
+    <value>Saison</value>
+  </data>
+  <data name="ColMinTemp" xml:space="preserve">
+    <value>Min. Temp.</value>
+  </data>
+  <data name="ColMeanTemp" xml:space="preserve">
+    <value>Mitteltemp.</value>
+  </data>
+  <data name="ColMaxTemp" xml:space="preserve">
+    <value>Max. Temp.</value>
+  </data>
+  <data name="ColClearSky" xml:space="preserve">
+    <value>Klarer Himmel</value>
+  </data>
+  <data name="ColTrend" xml:space="preserve">
+    <value>Trend</value>
+  </data>
+  <data name="ColInterannualSd" xml:space="preserve">
+    <value>Interannuelle SD</value>
+  </data>
+  <data name="ColMeanAbsDeltaT" xml:space="preserve">
+    <value>Mittel |ΔT|</value>
+  </data>
+  <data name="ColMedianAbsDeltaT" xml:space="preserve">
+    <value>Median |ΔT|</value>
+  </data>
+  <data name="ColP90AbsDeltaT" xml:space="preserve">
+    <value>P90 |ΔT|</value>
+  </data>
+  <data name="ColAbruptChangeShare" xml:space="preserve">
+    <value>Anteil abrupter Wechsel</value>
+  </data>
+  <data name="ColMeanStableSpell" xml:space="preserve">
+    <value>Mittl. stabile Phase</value>
+  </data>
+  <data name="ColMaxStableSpell" xml:space="preserve">
+    <value>Max. stabile Phase</value>
+  </data>
+  <data name="ColUncertainSpells" xml:space="preserve">
+    <value>Unsichere Phasen</value>
+  </data>
+  <data name="ColLargeAnomalyShare" xml:space="preserve">
+    <value>Anteil starker Anomalien</value>
+  </data>
+  <data name="ColComfortDays" xml:space="preserve">
+    <value>Komforttage</value>
+  </data>
+  <data name="ColMatchedComfortDays" xml:space="preserve">
+    <value>Abgeglichene Komforttage</value>
+  </data>
+  <data name="ColEligibleYears" xml:space="preserve">
+    <value>Gültige Jahre</value>
+  </data>
+  <data name="ColExpectedYears" xml:space="preserve">
+    <value>Erwartete Jahre</value>
+  </data>
+  <data name="ColValidDays" xml:space="preserve">
+    <value>Gültige Tage</value>
+  </data>
+  <data name="ColExpectedDays" xml:space="preserve">
+    <value>Erwartete Tage</value>
+  </data>
+  <data name="ColMatchedDays" xml:space="preserve">
+    <value>Abgeglichene Tage</value>
+  </data>
+  <data name="ColConsecutivePairs" xml:space="preserve">
+    <value>Aufeinanderfolgende Paare</value>
+  </data>
+  <data name="ColDistance" xml:space="preserve">
+    <value>Distanz</value>
+  </data>
+  <data name="ColComparable" xml:space="preserve">
+    <value>Vergleichbar</value>
+  </data>
+  <data name="ColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ColWeightedScore" xml:space="preserve">
+    <value>Gewichteter Score</value>
+  </data>
+  <data name="ColParetoOptimal" xml:space="preserve">
+    <value>Pareto-optimal</value>
+  </data>
+  <data name="ColPassedConstraints" xml:space="preserve">
+    <value>Grenzen erfüllt</value>
+  </data>
+  <data name="ColVariable" xml:space="preserve">
+    <value>Variable</value>
+  </data>
+  <data name="ColUnit" xml:space="preserve">
+    <value>Einheit</value>
+  </data>
+  <data name="ColMatchedPairs" xml:space="preserve">
+    <value>Abgeglichene Paare</value>
+  </data>
+  <data name="ColExpectedPairs" xml:space="preserve">
+    <value>Erwartete Paare</value>
+  </data>
+  <data name="ColMeanBias" xml:space="preserve">
+    <value>Mittlerer Bias</value>
+  </data>
+  <data name="ColMae" xml:space="preserve">
+    <value>MAE</value>
+  </data>
+  <data name="ColP10Diff" xml:space="preserve">
+    <value>P10-Diff.</value>
+  </data>
+  <data name="ColMedianDiff" xml:space="preserve">
+    <value>Median-Diff.</value>
+  </data>
+  <data name="ColP90Diff" xml:space="preserve">
+    <value>P90-Diff.</value>
+  </data>
+  <data name="ColBiasCiLow" xml:space="preserve">
+    <value>Bias 95%-KI unten</value>
+  </data>
+  <data name="ColBiasCiHigh" xml:space="preserve">
+    <value>Bias 95%-KI oben</value>
+  </data>
+  <data name="ColRecordHigh" xml:space="preserve">
+    <value>Hitzerekord</value>
+  </data>
+  <data name="ColRecordLow" xml:space="preserve">
+    <value>Kälterekord</value>
+  </data>
+  <data name="ColHeaviestDailyPrecip" xml:space="preserve">
+    <value>Stärkster Tagesniederschlag</value>
+  </data>
+  <data name="ColReference" xml:space="preserve">
+    <value>Referenz</value>
+  </data>
+  <data name="ColSelectedCity" xml:space="preserve">
+    <value>Ausgewählte Stadt</value>
+  </data>
+  <data name="ColDifference" xml:space="preserve">
+    <value>Differenz</value>
+  </data>
+  <data name="ColShareSqDistance" xml:space="preserve">
+    <value>Anteil an Distanz²</value>
+  </data>
+  <data name="ColValue" xml:space="preserve">
+    <value>Wert</value>
+  </data>
+  <data name="ColScore" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="ResearchClimateDistance" xml:space="preserve">
+    <value>Klimadistanz</value>
+  </data>
+  <data name="ResearchWeightedScore" xml:space="preserve">
+    <value>Gewichteter Score</value>
+  </data>
+  <data name="ResearchErrNonNegativeWeights" xml:space="preserve">
+    <value>Geben Sie nicht-negative Gewichte mit mindestens einem positiven Gewicht ein.</value>
+  </data>
+  <data name="ResearchErrCriterionLimits" xml:space="preserve">
+    <value>Prüfen Sie Gewicht und Grenzen für {0}.</value>
+  </data>
+  <data name="ResearchErrOnePositiveCriterion" xml:space="preserve">
+    <value>Geben Sie ein positives Gewicht für mindestens ein Kriterium ein.</value>
+  </data>
+  <data name="ResearchErrFiniteNumbers" xml:space="preserve">
+    <value>Geben Sie endliche Zahlen für Gewichte und Grenzen ein.</value>
+  </data>
+  <data name="ResearchErrInvalidPeriodWindow" xml:space="preserve">
+    <value>Wenden Sie zuerst einen gültigen historischen Zeitraum und ein lokales Zeitfenster an.</value>
+  </data>
+  <data name="ResearchCalculating" xml:space="preserve">
+    <value>Berechne aus dem Cache…</value>
+  </data>
+  <data name="ResearchErrEra5LandYear" xml:space="preserve">
+    <value>Wählen Sie für ERA5-Land einen Zeitraum ab 1951.</value>
+  </data>
+  <data name="ResearchErrorNoCachedCity" xml:space="preserve">
+    <value>Laden oder öffnen Sie zuerst eine Stadt im Cache, bevor Sie diese Analyse starten.</value>
+  </data>
+  <data name="ResearchErrorReferenceIncomplete" xml:space="preserve">
+    <value>Die Referenzstadt benötigt ein vollständiges Cache-Archiv für den gewählten Zeitraum.</value>
+  </data>
+  <data name="ResearchErrNoComparison" xml:space="preserve">
+    <value>Analysieren Sie zuerst Ihre ausgewählten Städte aus dem Cache oder öffnen Sie einen gespeicherten Vergleich.</value>
+  </data>
+  <data name="ResearchCancelled" xml:space="preserve">
+    <value>Berechnung abgebrochen.</value>
+  </data>
+  <data name="ResearchErrFailed" xml:space="preserve">
+    <value>Die Analyse konnte nicht abgeschlossen werden. Versuchen Sie es erneut aus dem Cache.</value>
+  </data>
+  <data name="ResearchDetailProvider" xml:space="preserve">
+    <value>{0} · {1:0.0} km zwischen Gitterzentren · Höhenunterschied {2:+0;-0;0} m. {3}</value>
+  </data>
+  <data name="ResearchDetailDiscovery" xml:space="preserve">
+    <value>{0} geeignete Städte · {1} Pareto-Alternativen · {2} gemeinsame Jahre</value>
+  </data>
+  <data name="ResearchDetailAnalogues" xml:space="preserve">
+    <value>{0} · {1} vergleichbare Städte · {2} Referenzjahre</value>
+  </data>
+  <data name="GoToButton" xml:space="preserve">
+    <value>Gehe zu</value>
+  </data>
 </root>

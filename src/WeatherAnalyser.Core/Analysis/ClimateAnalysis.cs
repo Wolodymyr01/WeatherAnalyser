@@ -146,7 +146,8 @@ public readonly record struct Difference(double Value, int Count)
     }
 }
 
-public sealed record ClimateCity(City City, ClimateMonth[] Months, string Grid, DatasetIdentity? Dataset = null);
+public sealed record ClimateCity(City City, ClimateMonth[] Months, string Grid, DatasetIdentity? Dataset = null,
+    string? SourceFingerprint = null);
 
 public static class ClimateAnalysis
 {
@@ -222,7 +223,8 @@ public static class ClimateAnalysis
         var dataset = datasets.SingleOrDefault();
         var grid = dataset is null ? "Archive grid unavailable" :
             FormattableString.Invariant($"{dataset.Latitude:F3}°, {dataset.Longitude:F3}° · {dataset.Elevation:F0} m");
-        return new ClimateCity(history.City, months, grid, dataset);
+        var fingerprint = SourceFingerprint.ForHistory(history, range, includeBoundaryYears: true);
+        return new ClimateCity(history.City, months, grid, dataset, fingerprint);
     }
 
     private static long FindMonthBoundary(CityClock clock, long start, long end, (int Year, int Month) first)

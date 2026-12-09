@@ -37,6 +37,9 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache, A
     public const int FirstSupportedYear = 1941;
     public const int LastCacheableYear = 2198;
 
+    public ArchiveProviderId Provider => cache.Provider;
+    public ArchiveProviderSpec ProviderSpec => ArchiveProviderSpec.For(cache.Provider);
+
     public static int LatestSupportedYear(DateTimeOffset now) =>
         Math.Min(LastCacheableYear, now.UtcDateTime.AddDays(-7).Year - 1);
 
@@ -67,15 +70,18 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache, A
     public HistoryPlan Prepare(IReadOnlyList<City> cities, YearRange requested, IReadOnlyList<CityHistory> session,
         CancellationToken cancellationToken = default)
     {
-        if (requested.First < FirstSupportedYear || requested.Last > LastCacheableYear || requested.Last < requested.First)
-            throw new ArgumentOutOfRangeException(nameof(requested));
+        var firstYear = ProviderSpec.FirstSupportedAnalysisYear;
+        if (requested.First < firstYear || requested.Last > LastCacheableYear || requested.Last < requested.First)
+            throw new ArgumentOutOfRangeException(nameof(requested),
+                $"{ProviderSpec.Model} requires years from {firstYear} through {LastCacheableYear}.");
         var histories = new List<CityHistory>();
         var work = new List<ArchiveWork>();
         foreach (var city in cities)
         {
             var previous = session.FirstOrDefault(history => history.City.Id == city.Id);
             var chunks = previous is null ? new Dictionary<int, ArchiveChunk>() : previous.Chunks
-                .Where(pair => pair.Key >= requested.First - 1 && pair.Key <= requested.Last + 1)
+                .Where(pair => pair.Key >= requested.First - 1 && pair.Key <= requested.Last + 1 &&
+                               pair.Value.Dataset.ProviderId == cache.Provider)
                 .ToDictionary(pair => pair.Key, pair => pair.Value);
             for (var year = requested.Last + 1; year >= requested.First - 1; year--)
             {
@@ -128,6 +134,9 @@ public sealed class HistoryLoader(IWeatherArchive archive, WeatherCache cache, A
                         cancellationToken.ThrowIfCancellationRequested();
                         progress?.Report(new(completed, plan.HttpRequests, city.Name, item.Year));
                         var downloaded = await archive.DownloadAsync(city, start, end, cancellationToken);
+                        if (downloaded.Dataset.ProviderId != cache.Provider)
+                            throw new InvalidDataException(
+                                $"Downloaded {downloaded.Dataset.Model} chunk does not match active provider {ProviderSpec.Model}.");
                         if (chunks.Values.Any(chunk => chunk.Dataset != downloaded.Dataset))
                             throw new InvalidDataException("The archive identity changed between downloads.");
                         existing = Merge(existing, downloaded);

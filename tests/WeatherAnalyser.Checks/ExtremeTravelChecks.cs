@@ -181,6 +181,85 @@ internal static partial class Program
                 comfort.Days.Select(day => day.Date is { Month: 7, Day: 1, Year: <= 2012 } ? day with { LevelNumber = null } : day).ToArray()))]);
         True(tooSparse.Candidates[0].Percent.HasValue && tooSparse.Candidates[1].Percent is null,
             "An individually under-covered city does not suppress the same date for another city");
+        TravelPairwiseUncertaintyChecks();
+    }
+
+    private static void TravelPairwiseUncertaintyChecks()
+    {
+        var range = new YearRange(2005, 2024); // 20 consecutive years -> circular 2-year block bootstrap
+        var profile = ComfortFixtureProfile();
+        var allDates = Dates(new(2005, 1, 1), new(2025, 1, 10)).ToArray();
+
+        // Construct correlated overlapping windows in June (June 1-7 vs June 2-8) + clearly worse city in June + Dec 28 cross-year
+        var warsawWeather = new DailyWeather(Warsaw, DatasetIdentity.OpenMeteoEra5(Warsaw.Latitude, Warsaw.Longitude, 100),
+            allDates.Select(d => ObservedDay(d, 14, 24, 0)).ToArray());
+        var warsawComfort = new ComfortCity(Warsaw.Id, allDates.Select(d =>
+        {
+            // June 1-7 succeeds in 16/20 years (all except y%5==0); June 2-8 succeeds in 15/20 years (same years minus 2006)
+            // -> strongly correlated overlapping windows with tiny 5pp difference (Indistinguishable!)
+            int? level = 1;
+            if (d.Month == 6 && d.Year % 5 == 0) level = 0;
+            if (d == new DateOnly(2006, 6, 8)) level = 0;
+            // Missing data in 2010 Dec 30 for cross-year gap check
+            if (d == new DateOnly(2010, 12, 30)) level = null;
+            return new ComfortDay(d, level, 24, level.HasValue ? 24 : 0);
+        }).ToArray(), warsawWeather.Dataset);
+
+        var osloWeather = new DailyWeather(Oslo, DatasetIdentity.OpenMeteoEra5(Oslo.Latitude, Oslo.Longitude, 50),
+            allDates.Select(d => ObservedDay(d, 8, 16, 0)).ToArray());
+        var osloComfort = new ComfortCity(Oslo.Id, allDates.Select(d =>
+        {
+            // Oslo succeeds in only 4/20 years in June (y%5==1) -> clearly worse than Warsaw (80% vs 20%)
+            int? level = d.Month == 6 && d.Year % 5 != 1 ? 0 : 1;
+            return new ComfortDay(d, level, 24, 24);
+        }).ToArray(), osloWeather.Dataset);
+
+        var juneSettings = new TravelSettings(7, new(2000, 6, 1), new(2000, 6, 2), 1, 7);
+        var juneResult = TravelPlanner.Calculate(range, profile, juneSettings, [(warsawWeather, warsawComfort), (osloWeather, osloComfort)]);
+        True(juneResult.ShortlistComparisons is { Length: >= 1 }, "TravelResult computes shortlist pairwise comparisons");
+
+        // 1. Correlated overlapping windows (June 1 vs June 2 in Warsaw): 80% vs 75% -> Indistinguishable with 2-year blocks
+        var overlapCmp = TravelPlanner.ComparePair(juneResult, Warsaw.Id, new(2000, 6, 1), Warsaw.Id, new(2000, 6, 2));
+        Equal(20, overlapCmp.SharedYears, "Overlapping windows share all 20 years");
+        Equal(2, overlapCmp.BlockYears, "20 consecutive shared years use circular 2-year block bootstrap");
+        Equal(TravelPlanner.BootstrapSeed, overlapCmp.BootstrapSeed, "Pairwise comparison records exact bootstrap seed");
+        Equal(TravelPlanner.BootstrapDraws, overlapCmp.BootstrapDraws, "Pairwise comparison records exact draw count");
+        Equal(TravelComparisonStatus.Indistinguishable, overlapCmp.Status,
+            "Strongly correlated overlapping windows with 5pp gap are statistically indistinguishable");
+        True(overlapCmp.Low95 <= 0 && overlapCmp.High95 >= 0, "Indistinguishable 95% paired CI brackets 0");
+
+        // Determinism check
+        var overlapRepeat = TravelPlanner.ComparePair(juneResult, Warsaw.Id, new(2000, 6, 1), Warsaw.Id, new(2000, 6, 2));
+        Equal(overlapCmp, overlapRepeat, "Pairwise travel comparison is bit-for-bit deterministic");
+
+        // 2. Clearly worse city on exact same shared years (Oslo 20% vs Warsaw 80%) -> Worse with CI strictly < 0
+        var cityCmp = TravelPlanner.ComparePair(juneResult, Warsaw.Id, new(2000, 6, 1), Oslo.Id, new(2000, 6, 1));
+        Equal(20, cityCmp.SharedYears, "City comparison uses exact 20 shared years");
+        Equal(TravelComparisonStatus.Worse, cityCmp.Status, "Oslo (20%) is statistically worse than Warsaw (80%)");
+        True(cityCmp.High95 < 0, "Significantly worse candidate has paired 95% CI strictly below 0");
+
+        // 3. Leap day Feb 29 (only 5 leap years in 2005-2024 < 8 min interval years) -> InsufficientEvidence
+        var leapSettings = new TravelSettings(5, new(2000, 2, 28), new(2000, 2, 29), 1, 5);
+        var leapResult = TravelPlanner.Calculate(range, profile, leapSettings, [(warsawWeather, warsawComfort)]);
+        var leapCmp = TravelPlanner.ComparePair(leapResult, Warsaw.Id, new(2000, 2, 28), Warsaw.Id, new(2000, 2, 29));
+        Equal(5, leapCmp.SharedYears, "Feb 29 comparison shares only the 5 leap years");
+        Equal(TravelComparisonStatus.InsufficientEvidence, leapCmp.Status,
+            "Leap-day comparison with < 8 shared years reports InsufficientEvidence");
+        Equal(null, leapCmp.Low95, "InsufficientEvidence omits CI rather than fabricating precision");
+
+        // 4. Cross-year trip (Dec 28 -> Jan 3) with missing Dec 30 in 2010 preserves 19/20 eligible/shared denominator
+        var crossSettings = new TravelSettings(7, new(2000, 12, 28), new(2000, 12, 28), 1, 7);
+        var crossResult = TravelPlanner.Calculate(range, profile, crossSettings, [(warsawWeather, warsawComfort), (osloWeather, osloComfort)]);
+        var crossCmp = TravelPlanner.ComparePair(crossResult, Warsaw.Id, new(2000, 12, 28), Oslo.Id, new(2000, 12, 28));
+        Equal(19, crossCmp.SharedYears, "Cross-year missing day excludes 2010 from shared denominator");
+        Equal(19, crossCmp.ReferenceEligibleYears, "Reference eligible denominator discloses 19 years");
+        Equal(20, crossCmp.CandidateEligibleYears, "Candidate eligible denominator discloses 20 years");
+
+        // 5. Export table preserves denominators, CI, seed, and draws
+        var names = new Dictionary<int, string> { [Warsaw.Id] = Warsaw.Location, [Oslo.Id] = Oslo.Location };
+        var exportTable = TabularExport.BuildTravelPairwiseTable([overlapCmp, cityCmp], names);
+        Equal(2, exportTable.Rows.Count, "Travel pairwise export table contains all comparisons");
+        Equal(16, exportTable.Columns.Count, "Travel pairwise export table includes denominators, CI, block, seed, draws, and status");
     }
 
     private static IEnumerable<DateOnly> Dates(DateOnly first, DateOnly last) =>
@@ -235,6 +314,11 @@ internal static partial class Program
             Click(window, "TravelRunButton");
             var ranks = Control<DataGrid>(window, "TravelRankTable");
             Pump(() => ranks.Items.Count == 40, () => Control<TextBlock>(window, "TravelStatus").Text);
+            True(Control<Button>(window, "ExportAnalysisButton").IsEnabled, "Travel-only results enable export");
+            var export = window.CaptureExportContext();
+            Equal("travel", export.ResultManifest?.ManifestKind, "Travel-only export owns its manifest");
+            Equal(new YearRange(2020, 2024), export.ResultManifest?.AvailableRange, "Travel export retains its actual starting years");
+            Equal(40, export.DisplayedTables?.Single().Rows.Count, "Travel export captures the ranked table");
             Equal(100d, Control<ChartView>(window, "TravelChart").Model!.YMax, "Travel uses a common percentage scale");
             Snapshot(window, Path.Combine(screenshots, "travel-planner-dark.png"));
             window.Width = 1000;

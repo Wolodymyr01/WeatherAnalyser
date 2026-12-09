@@ -123,7 +123,8 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
     {
         dataset = null;
         fingerprint = null;
-        if (range.First < HistoryLoader.FirstSupportedYear || range.Last > HistoryLoader.LastCacheableYear || range.Last < range.First)
+        var firstSupportedYear = ArchiveProviderSpec.For(provider).FirstSupportedAnalysisYear;
+        if (range.First < firstSupportedYear || range.Last > HistoryLoader.LastCacheableYear || range.Last < range.First)
             return false;
 
         var builder = new StringBuilder(512);
@@ -131,7 +132,7 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
         for (var year = range.First - 1; year <= range.Last + 1; year++)
         {
             if (!TryReadChunkHeader(city.Id, year, out var start, out var count, out var identity,
-                out var legacy, out var length, out var ticks))
+                out var legacy, out var contentHash))
                 return false;
 
             var end = start + count * 3600L;
@@ -156,7 +157,7 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
 
             builder.Append(year).Append(':').Append(legacy ? '1' : '2').Append(':')
                 .Append(start).Append(':').Append(count).Append(':')
-                .Append(length).Append(':').Append(ticks).Append(';');
+                .Append(contentHash).Append(';');
         }
 
         if (common is null) return false;
@@ -166,15 +167,15 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
     }
 
     private bool TryReadChunkHeader(int id, int year, out long start, out int count, out DatasetIdentity dataset,
-        out bool legacy, out long fileLength, out long lastWriteUtcTicks)
+        out bool legacy, out string contentHash)
     {
-        if (TryReadChunkHeaderFrom(id, year, legacy: false, out start, out count, out dataset, out fileLength, out lastWriteUtcTicks))
+        if (TryReadChunkHeaderFrom(id, year, legacy: false, out start, out count, out dataset, out contentHash))
         {
             legacy = false;
             return true;
         }
         if (!File.Exists(RetiredPath(id)) && ReadCity(CityDirectory(legacyRoot, id), id) is not null &&
-            TryReadChunkHeaderFrom(id, year, legacy: true, out start, out count, out dataset, out fileLength, out lastWriteUtcTicks))
+            TryReadChunkHeaderFrom(id, year, legacy: true, out start, out count, out dataset, out contentHash))
         {
             legacy = true;
             return true;
@@ -184,21 +185,21 @@ public sealed partial class WeatherCache(string root, Action<int, int, Exception
     }
 
     private bool TryReadChunkHeaderFrom(int id, int year, bool legacy, out long start, out int count,
-        out DatasetIdentity dataset, out long fileLength, out long lastWriteUtcTicks)
+        out DatasetIdentity dataset, out string contentHash)
     {
         start = 0;
         count = 0;
         dataset = default!;
-        fileLength = 0;
-        lastWriteUtcTicks = 0;
+        contentHash = string.Empty;
         var path = ChunkPath(legacy ? legacyRoot : cacheRoot, id, year);
         try
         {
-            var info = new FileInfo(path);
-            if (!info.Exists) return false;
-            fileLength = info.Length;
-            lastWriteUtcTicks = info.LastWriteTimeUtc.Ticks;
-            using var reader = OpenReader(path);
+            if (!File.Exists(path)) return false;
+            using var file = OpenFile(path);
+            var digest = SHA256.HashData(file);
+            contentHash = Convert.ToHexString(digest);
+            file.Position = 0;
+            using var reader = new BinaryReader(new GZipStream(file, CompressionMode.Decompress, leaveOpen: true));
             (start, count, dataset) = ReadHeader(reader, year, legacy);
             return true;
         }

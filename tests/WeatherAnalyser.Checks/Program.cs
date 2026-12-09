@@ -38,6 +38,11 @@ internal static partial class Program
             ExportParquetInteropFixture(parquetOut);
             return;
         }
+        if (args is ["--export-stat-reference", var statOut])
+        {
+            ExportStatisticalReferenceFixture(statOut);
+            return;
+        }
         if (args is ["--benchmark"])
         {
             RunRankingBenchmark();
@@ -50,6 +55,7 @@ internal static partial class Program
         ThresholdCounts();
         ProbabilityCounts();
         AdvancedStatistics();
+        StatisticalReferenceFixtureChecks();
         CorrelationChecks();
         SearchRelevanceChecks();
         CityLocalizerChecks();
@@ -71,6 +77,8 @@ internal static partial class Program
             ComfortFiles(Path.Combine(root, "comfort-files"));
             GeographicCoreChecks(Path.Combine(root, "geo"));
             ResearchInteropChecks(Path.Combine(root, "interop"));
+            ClimateDiscoveryAndPassportChecks(Path.Combine(root, "discovery"));
+            ViewModelAndSessionChecks().GetAwaiter().GetResult();
             RequestLifetime();
             LogFiles(Path.Combine(root, "diagnostics"));
             if (args is ["--ui", var screenshots]) Desktop(Path.Combine(root, "ui"), screenshots);
@@ -444,6 +452,13 @@ internal static partial class Program
         Equal(7, Localizer.SupportedLanguages.Length, "Seven languages supported (EN, ES, FR, DE, PL, UK, BE)");
         Localizer.Instance.SetLanguage("en");
         var enGlossary = UiText.Get("HelpGlossEra5Body");
+        var researchKeys = new[]
+        {
+            "ArchiveSource", "ProviderEra5Land", "SubClimateResearch", "ResearchAnalysis",
+            "ResearchCalculateOffline", "ResearchModePassport", "ResearchModeAnalogues",
+            "ResearchModeDiscovery", "SeasonWinterShort", "ColMeanTemp", "ResearchSeasonalChart"
+        };
+        var enResearch = researchKeys.ToDictionary(key => key, UiText.Get);
         foreach (var lang in Localizer.SupportedLanguages)
         {
             Localizer.Instance.SetLanguage(lang.Code);
@@ -452,6 +467,13 @@ internal static partial class Program
             True(!string.IsNullOrWhiteSpace(UiText.Get("HelpHeading")), $"Help heading localized for {lang.Code}");
             True(!string.IsNullOrWhiteSpace(UiText.Get("CorrScopeFullYearDesc")), $"Correlation scope localized for {lang.Code}");
             True(!string.IsNullOrWhiteSpace(UiText.Get("HelpGlossEra5Title")), $"Help glossary localized for {lang.Code}");
+            foreach (var key in researchKeys)
+            {
+                var value = UiText.Get(key);
+                True(!string.IsNullOrWhiteSpace(value), $"Research key {key} localized for {lang.Code}");
+                if (lang.Code != "en" && !(lang.Code == "de" && key == "SeasonWinterShort"))
+                    True(value != enResearch[key], $"Research key {key} translated for {lang.Code}");
+            }
             if (lang.Code != "en")
             {
                 True(UiText.Get("TabHelp") != "Help", $"Non-English language {lang.Code} loads its satellite assembly");
@@ -513,6 +535,65 @@ internal static partial class Program
     private static void Desktop(string root, string screenshots)
     {
         Directory.CreateDirectory(screenshots);
+        var uiStopwatch = Stopwatch.StartNew();
+        var bindingErrors = new List<string>();
+        using var bindingListener = new BindingErrorTraceListener(bindingErrors);
+        PresentationTraceSources.Refresh();
+        PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+        PresentationTraceSources.DataBindingSource.Listeners.Add(bindingListener);
+        try
+        {
+            RunDesktopSmokeScenarios(root, screenshots);
+        }
+        finally
+        {
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingListener);
+        }
+
+        True(bindingErrors.Count == 0,
+            $"WPF data-binding errors detected during UI smoke run: {string.Join(" | ", bindingErrors.Take(5))}");
+
+        uiStopwatch.Stop();
+        var pngFiles = Directory.GetFiles(screenshots, "*.png")
+            .OrderBy(Path.GetFileName, StringComparer.Ordinal)
+            .Select(p => new { File = Path.GetFileName(p), Bytes = new FileInfo(p).Length })
+            .ToArray();
+        True(pngFiles.Length >= 8, $"Expected >= 8 UI smoke screenshots, found {pngFiles.Length}");
+        var report = new
+        {
+            AppVersion = ProductVersion.PublicVersion,
+            ProductVersion.InformationalVersion,
+            ProductVersion.CommitSha,
+            RunUtc = DateTimeOffset.UtcNow,
+            ElapsedSeconds = Math.Round(uiStopwatch.Elapsed.TotalSeconds, 2),
+            BindingErrorCount = bindingErrors.Count,
+            ScreenshotCount = pngFiles.Length,
+            Screenshots = pngFiles,
+            Passed = true
+        };
+        File.WriteAllText(
+            Path.Combine(screenshots, "ui-smoke-report.json"),
+            JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private sealed class BindingErrorTraceListener(List<string> errors) : TraceListener
+    {
+        public override void Write(string? message) { }
+        public override void WriteLine(string? message)
+        {
+            if (string.IsNullOrWhiteSpace(message)) return;
+            var trimmed = message.Trim();
+            // Ignore known WPF Aero2 detached-container recycling noise on Horizontal/VerticalContentAlignment.
+            if (trimmed.Contains("AncestorType='System.Windows.Controls.ItemsControl'", StringComparison.Ordinal) &&
+                (trimmed.Contains("Path=HorizontalContentAlignment", StringComparison.Ordinal) ||
+                 trimmed.Contains("Path=VerticalContentAlignment", StringComparison.Ordinal)))
+                return;
+            lock (errors) errors.Add(trimmed);
+        }
+    }
+
+    private static void RunDesktopSmokeScenarios(string root, string screenshots)
+    {
         var cache = new WeatherCache(root);
         var range = HistoryLoader.RequestedRange(30, DateTimeOffset.UtcNow);
         var fixtureCities = new[] { Warsaw, London, Lisbon, Oslo };
@@ -622,6 +703,7 @@ internal static partial class Program
             Snapshot(window, Path.Combine(screenshots, "rankings-dark.png"));
             Control<ComboBox>(window, "BulkDirection").SelectedIndex = 0;
             CheckRankingsMapUi(window, screenshots);
+            CheckResearchViews(window, screenshots);
             tab.SelectedIndex = 0;
             var originalWidth = window.Width;
             window.Width = window.MinWidth;
@@ -641,6 +723,7 @@ internal static partial class Program
             CheckOptionalDownloads(Path.Combine(root, "optional-check"), screenshots);
             CheckComfortDashboard(Path.Combine(root, "comfort-check"), screenshots);
             CheckExtremeTravelDashboard(Path.Combine(root, "extreme-travel"), screenshots);
+            CheckProviderSwitch(Path.Combine(root, "provider-switch"), screenshots);
             CheckPeriodAndHandlerRecovery(Path.Combine(root, "handler-check"), screenshots);
         }
         finally
@@ -657,6 +740,113 @@ internal static partial class Program
         AnalysisStore.Save(Path.Combine(root, "named.weatheranalysis"), saved with { Month = 1 });
         RunRestartCheck(root);
         Console.WriteLine("Desktop UI, dark mode and a 4-city offline comparison checked across a process restart.");
+    }
+
+    private static void CheckResearchViews(MainWindow window, string screenshots)
+    {
+        var tabs = Control<TabControl>(window, "DashboardTabs");
+        tabs.SelectedItem = Control<TabItem>(window, "RankingsTab");
+        Control<RadioButton>(window, "ExploreMetricsMode").IsChecked = true;
+        var query = Control<TextBox>(window, "BulkFilterText");
+        var min = Control<TextBox>(window, "BulkMinFilter");
+        query.Text = "Lisbon";
+        min.Text = "invalid";
+        var snapshot = window.CaptureExportContext();
+        Equal(1, snapshot.DisplayedRankingCityIds?.Count, "An invalid edit preserves the last rendered ranking population for export");
+        Equal(Lisbon.Id, snapshot.DisplayedRankingCityIds![0], "Ranking export follows the displayed filter");
+        Equal("Lisbon", snapshot.Ranking?.Filter.SearchText, "Ranking export records the applied query");
+        Click(window, "BulkClearFiltersButton");
+
+        Control<RadioButton>(window, "ClimateResearchMode").IsChecked = true;
+        var view = Control<ClimateResearchView>(window, "ResearchView");
+        var width = window.Width;
+        var theme = Control<Button>(window, "ThemeButton");
+        var wasDark = (string)theme.Content == "Switch to light";
+        foreach (var (id, minimumRows) in new[] { ("passport", 5), ("stability", 5), ("analogues", 4), ("discovery", 4) })
+        {
+            view.Open(id);
+            Click(view, "ResearchRun");
+            Pump(() => Control<DataGrid>(view, "ResearchResults").Items.Count >= minimumRows,
+                () => Control<TextBlock>(view, "ResearchStatus").Text);
+            var export = window.CaptureExportContext();
+            Equal(id, export.ResultManifest?.ManifestKind, "The active research view exports its own manifest");
+            True(export.DisplayedTables?.First().Rows.Count >= minimumRows, "The result table is captured for export");
+            True(Control<Button>(window, "ExportAnalysisButton").IsEnabled, "An offline research result is exportable");
+            if (id == "passport" || id == "discovery")
+            {
+                if ((string)theme.Content != "Switch to light") Click(window, "ThemeButton");
+                Snapshot(window, Path.Combine(screenshots, $"research-{id}-dark.png"));
+                if (id == "passport")
+                {
+                    var langPicker = Control<ComboBox>(window, "LanguagePicker");
+                    var prevLang = langPicker.SelectedIndex;
+                    langPicker.SelectedItem = Localizer.SupportedLanguages.First(l => l.Code == "uk");
+                    Pump(() => true);
+                    Snapshot(window, Path.Combine(screenshots, "research-passport-uk-dark.png"));
+                    langPicker.SelectedIndex = prevLang;
+                    Pump(() => true);
+                }
+                Click(window, "ThemeButton");
+                window.Width = window.MinWidth;
+                Snapshot(window, Path.Combine(screenshots, $"research-{id}-light-narrow.png"));
+                window.Width = width;
+            }
+        }
+        if (wasDark != ((string)theme.Content == "Switch to light")) Click(window, "ThemeButton");
+    }
+
+    private static void CheckProviderSwitch(string root, string screenshots)
+    {
+        var range = new YearRange(2020, 2024);
+        foreach (var provider in ArchiveProviderSpec.All.Select(spec => spec.Id))
+        {
+            var cache = new WeatherCache(root, provider: provider);
+            var temperature = provider == ArchiveProviderId.OpenMeteoEra5 ? 12f : 16f;
+            foreach (var (year, chunk) in Fixture(Warsaw, range, _ => new Hour(temperature, 0, 0, 0, 0)).Chunks)
+            {
+                var identity = DatasetIdentity.ForProvider(provider, chunk.Latitude, chunk.Longitude, chunk.Elevation);
+                cache.Store(Warsaw, year, chunk with { Identity = identity }, 100);
+            }
+        }
+        var archive = new FakeArchive { FailAfter = 0 };
+        var window = new MainWindow(root, archive) { Width = 1120, Height = 820, ShowInTaskbar = false };
+        window.Show();
+        try
+        {
+            var search = Control<ListBox>(window, "SearchResults");
+            Pump(() => search.Items.Count == 1);
+            search.SelectedIndex = 0;
+            Click(window, "AddButton");
+            Control<ComboBox>(window, "Period").SelectedIndex = 2;
+            Control<TextBox>(window, "FirstYear").Text = "2020";
+            Control<TextBox>(window, "LastYear").Text = "2024";
+            RaiseApplyYears(window);
+
+            var picker = Control<ComboBox>(window, "ProviderPicker");
+            picker.SelectedIndex = 1;
+            Pump(() => Control<Button>(window, "AnalyseButton").IsEnabled);
+            Click(window, "AnalyseButton");
+            Pump(() => Control<TextBlock>(window, "CoverageStatus").Text.StartsWith("ERA5-Land · 2020", StringComparison.Ordinal));
+            Equal("ERA5-Land", window.CaptureExportContext().Analysis?.Cities.Single().Dataset?.Model, "Offline desktop export uses the active provider");
+            Control<TabControl>(window, "DashboardTabs").SelectedItem = Control<TabItem>(window, "RankingsTab");
+            Control<RadioButton>(window, "ClimateResearchMode").IsChecked = true;
+            var view = Control<ClimateResearchView>(window, "ResearchView");
+            view.Open("provider-diagnostics");
+            Click(view, "ResearchRun");
+            Pump(() => view.HasResult, () => Control<TextBlock>(view, "ResearchStatus").Text);
+            var diagnostic = window.CaptureExportContext();
+            Equal(4d, diagnostic.ProviderDiagnostics?.DailyMeanTemperature.MeanBias, "Cached sources stay isolated and yield the paired temperature bias");
+            Equal("ERA5-Land", diagnostic.ResultManifest?.Research?.ComparedDataset?.Model, "Diagnostic manifest identifies the candidate grid");
+            Snapshot(window, Path.Combine(screenshots, "provider-diagnostics-light.png"));
+            Click(window, "ThemeButton");
+            Snapshot(window, Path.Combine(screenshots, "provider-diagnostics-dark.png"));
+
+            picker.SelectedIndex = 0;
+            Pump(() => Control<Button>(window, "AnalyseButton").IsEnabled);
+            True(!view.HasResult, "A provider switch invalidates the visible research result");
+            Equal(0, archive.Calls.Count, "Provider switching and diagnostics performed no downloads");
+        }
+        finally { window.Close(); }
     }
 
     private static void CheckProbabilityDashboard(MainWindow window, TabControl tabs, string screenshots)
@@ -970,6 +1160,13 @@ internal static partial class Program
                     Console.WriteLine($"{city.Name}: live {group} fields and grid verified.");
                 }
         }
+        var landStart = Utc(2025, 3, 30, 0);
+        var landArchive = new OpenMeteoArchiveAdapter(client, ArchiveProviderId.OpenMeteoEra5Land);
+        var land = await landArchive.DownloadAsync(Warsaw, landStart, landStart + 86400, default);
+        Equal(ArchiveProviderId.OpenMeteoEra5Land, land.Dataset.ProviderId, "Live ERA5-Land provider identity");
+        Equal(24, land.Hours.Length, "Live ERA5-Land archive sample");
+        True(land.Hours.All(hour => float.IsFinite(hour.Temperature)), "Live ERA5-Land 2 m temperatures");
+        Console.WriteLine("Warsaw: 24 hours of ERA5-Land verified.");
         var oldYear = HistoryLoader.RequestedRange(30, DateTimeOffset.UtcNow).First;
         var early = await client.DownloadAsync(Warsaw, CityHistory.UtcJanuary(oldYear), CityHistory.UtcJanuary(oldYear + 1), default);
         Equal(DateTime.IsLeapYear(oldYear) ? 8784 : 8760, early.Hours.Length, "Full year at the older end of the 30-year baseline");

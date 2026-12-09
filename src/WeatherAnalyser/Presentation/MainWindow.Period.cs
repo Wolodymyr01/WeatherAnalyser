@@ -34,7 +34,7 @@ public partial class MainWindow
             return true;
         }
 
-        var firstSupported = HistoryLoader.FirstSupportedYear;
+        var firstSupported = ArchiveProviderSpec.For(activeProvider).FirstSupportedAnalysisYear;
         var lastSupported = HistoryLoader.LatestSupportedYear(now);
         if (!int.TryParse(FirstYear.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var first) ||
             !int.TryParse(LastYear.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var last) ||

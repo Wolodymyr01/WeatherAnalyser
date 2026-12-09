@@ -42,6 +42,7 @@ public static class ParquetExport
         DatasetIdentity? dataset = null;
         var presentYears = new List<int>();
         var missingYears = new List<int>();
+        int validTemp = 0, validPrecip = 0, validRain = 0, validSnow = 0, validCode = 0;
         for (var year = range.First; year <= range.Last; year++)
         {
             if (!history.Chunks.TryGetValue(year, out var chunk))
@@ -49,22 +50,31 @@ public static class ParquetExport
                 missingYears.Add(year);
                 continue;
             }
+            if (!chunk.Dataset.IsSupported)
+                throw new InvalidDataException($"Cannot export unsupported dataset identity for year {year} to Parquet.");
+            if (dataset is null) dataset = chunk.Dataset;
+            else if (chunk.Dataset != dataset)
+                throw new InvalidDataException(
+                    $"Cannot export mixed dataset identities to Parquet ({dataset.Provider}/{dataset.Model} vs {chunk.Dataset.Provider}/{chunk.Dataset.Model} in year {year}).");
+
             presentYears.Add(year);
-            dataset ??= chunk.Dataset;
             for (var i = 0; i < chunk.Hours.Length; i++)
             {
                 var h = chunk.Hours[i];
                 utcTimes.Add(chunk.StartUtc + i * 3600L);
-                temps.Add(float.IsFinite(h.Temperature) ? (double)h.Temperature : null);
-                precips.Add(float.IsFinite(h.Precipitation) ? (double)h.Precipitation : null);
-                rains.Add(float.IsFinite(h.Rain) ? (double)h.Rain : null);
-                snows.Add(float.IsFinite(h.Snow) ? (double)h.Snow : null);
-                codes.Add(h.Code >= 0 ? (int)h.Code : null);
+                if (float.IsFinite(h.Temperature)) { temps.Add((double)h.Temperature); validTemp++; } else temps.Add(null);
+                if (float.IsFinite(h.Precipitation)) { precips.Add((double)h.Precipitation); validPrecip++; } else precips.Add(null);
+                if (float.IsFinite(h.Rain)) { rains.Add((double)h.Rain); validRain++; } else rains.Add(null);
+                if (float.IsFinite(h.Snow)) { snows.Add((double)h.Snow); validSnow++; } else snows.Add(null);
+                if (h.Code >= 0) { codes.Add((int)h.Code); validCode++; } else codes.Add(null);
             }
         }
 
+        var sourceFingerprint = presentYears.Count > 0 ? SourceFingerprint.ForHistory(history, range) : "";
         var metadata = new Dictionary<string, string>
         {
+            ["weatheranalyser.app_version"] = ProductVersion.PublicVersion,
+            ["weatheranalyser.manifest_schema"] = AnalysisManifest.CurrentSchemaVersion.ToString(CultureInfo.InvariantCulture),
             ["weatheranalyser.city_id"] = history.City.Id.ToString(CultureInfo.InvariantCulture),
             ["weatheranalyser.city"] = history.City.Location,
             ["weatheranalyser.timezone"] = history.City.TimeZone,
@@ -72,13 +82,21 @@ public static class ParquetExport
             ["weatheranalyser.complete_coverage"] = (missingYears.Count == 0).ToString().ToLowerInvariant(),
             ["weatheranalyser.present_years"] = string.Join(",", presentYears),
             ["weatheranalyser.missing_years"] = string.Join(",", missingYears),
+            ["weatheranalyser.row_count"] = utcTimes.Count.ToString(CultureInfo.InvariantCulture),
+            ["weatheranalyser.valid_temperature_rows"] = validTemp.ToString(CultureInfo.InvariantCulture),
+            ["weatheranalyser.valid_precipitation_rows"] = validPrecip.ToString(CultureInfo.InvariantCulture),
+            ["weatheranalyser.valid_rain_rows"] = validRain.ToString(CultureInfo.InvariantCulture),
+            ["weatheranalyser.valid_snowfall_rows"] = validSnow.ToString(CultureInfo.InvariantCulture),
+            ["weatheranalyser.valid_weather_code_rows"] = validCode.ToString(CultureInfo.InvariantCulture),
             ["weatheranalyser.actual_start_utc"] = utcTimes.Count > 0 ? Convert.ToInt64(utcTimes[0], CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture) : "",
             ["weatheranalyser.actual_end_utc"] = utcTimes.Count > 0 ? Convert.ToInt64(utcTimes[^1], CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture) : "",
             ["weatheranalyser.provider"] = dataset?.Provider ?? "Unknown",
             ["weatheranalyser.model"] = dataset?.Model ?? "Unknown",
+            ["weatheranalyser.resolution_degrees"] = dataset is { } res ? res.ResolutionDegrees.ToString("G", CultureInfo.InvariantCulture) : "",
             ["weatheranalyser.grid"] = dataset is { } d
                 ? string.Create(CultureInfo.InvariantCulture, $"{d.Latitude:0.####},{d.Longitude:0.####},{d.Elevation:0.##}")
-                : ""
+                : "",
+            ["weatheranalyser.source_fingerprint"] = sourceFingerprint
         };
         if (extraMetadata is not null)
         {

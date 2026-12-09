@@ -91,6 +91,7 @@ public partial class MainWindow
             ExtremeEventCity.SelectedIndex = ExtremeFitCity.SelectedIndex = 0;
             ClearExtremeFit();
             RenderExtremes();
+            UpdateAnalysisButtons();
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {

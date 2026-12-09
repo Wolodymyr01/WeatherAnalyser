@@ -16,16 +16,20 @@ public sealed record OptionalLoadResult(
 public sealed class OptionalWeatherLoader(IOptionalWeatherArchive? archive, WeatherCache cache,
     Action<City, WeatherGroup, Exception>? reportFailure = null)
 {
+    public ArchiveProviderId Provider => cache.Provider;
+    public ArchiveProviderSpec ProviderSpec => ArchiveProviderSpec.For(cache.Provider);
+
     public OptionalPlan Prepare(HistoryPlan baseline, IReadOnlyList<WeatherGroup> groups, CancellationToken token,
         OptionalLoadResult? session = null)
     {
         var requests = new List<OptionalDownload>();
-        if (groups.Count == 0) return new(requests);
+        var supportedGroups = groups.Where(group => ProviderSpec.SupportsOptionalGroup(group)).ToArray();
+        if (supportedGroups.Length == 0) return new(requests);
         for (var year = baseline.Requested.Last + 1; year >= baseline.Requested.First - 1; year--)
         {
             var (start, end) = HistoryLoader.RequestedUtcRange(baseline.Requested, year);
             foreach (var city in baseline.Cached)
-                foreach (var group in groups)
+                foreach (var group in supportedGroups)
                 {
                     token.ThrowIfCancellationRequested();
                     var existing = session?.Chunks.GetValueOrDefault((city.City.Id, group, year)) ??
@@ -53,7 +57,8 @@ public sealed class OptionalWeatherLoader(IOptionalWeatherArchive? archive, Weat
             var (city, group, year, start, end) = work;
             if (failures.Contains((city, group))) continue;
             var identity = BaseIdentity(histories[city.Id], year);
-            if (archive is null || identity is null)
+            if (archive is null || identity is null || !ProviderSpec.SupportsOptionalGroup(group) ||
+                identity.ProviderId != cache.Provider)
             {
                 failures.Add((city, group));
                 continue;
@@ -101,10 +106,12 @@ public sealed class OptionalWeatherLoader(IOptionalWeatherArchive? archive, Weat
 
     public OptionalChunk? ReadCached(CityHistory city, WeatherGroup group, int year, OptionalLoadResult? loaded)
     {
+        if (!ProviderSpec.SupportsOptionalGroup(group)) return null;
         var identity = BaseIdentity(city, year);
+        if (identity is null || identity.ProviderId != cache.Provider) return null;
         var chunk = loaded?.Chunks.GetValueOrDefault((city.City.Id, group, year)) ??
             cache.ReadOptional(city.City, year, group);
-        return identity is not null && chunk?.MatchesBase(identity) == true ? chunk : null;
+        return chunk?.MatchesBase(identity) == true ? chunk : null;
     }
 
     private static DatasetIdentity? BaseIdentity(CityHistory city, int year) =>

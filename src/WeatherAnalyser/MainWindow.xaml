@@ -31,6 +31,9 @@
                         ToolTip="{local:UiText ExportTooltip}"/>
                 <Button x:Name="CacheViewButton" DockPanel.Dock="Right" Content="{local:UiText DataAndCache}" Click="CacheViewClicked"
                         Background="{DynamicResource Header}" Foreground="#E1EBF4" BorderBrush="#5B788E" Margin="10,0,0,0"/>
+                <Button x:Name="TaskNavigationButton" DockPanel.Dock="Right" Content="{local:UiText GoToButton}" Click="OpenTaskNavigation"
+                        AutomationProperties.Name="Go to analysis task" Background="{DynamicResource Header}" Foreground="#E1EBF4"
+                        BorderBrush="#5B788E" Margin="8,0,0,0"/>
                 <DockPanel LastChildFill="True" VerticalAlignment="Center">
                     <TextBlock DockPanel.Dock="Left" Text="WeatherAnalyser" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <Border Background="#1D3E5A" BorderBrush="#396080" BorderThickness="1" CornerRadius="12"
@@ -188,6 +191,12 @@
                     <ScrollViewer x:Name="SidebarSettingsPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,2,0,4">
                             <TextBlock Text="{local:UiText AnalysisControls}" Style="{StaticResource SectionTitle}" FontSize="15"/>
+                            <Label Content="{local:UiText ArchiveSource}" Target="{Binding ElementName=ProviderPicker}" Padding="0,0,0,3"/>
+                            <ComboBox x:Name="ProviderPicker" SelectedIndex="0" SelectionChanged="ProviderChanged" Margin="0,0,0,4">
+                                <ComboBoxItem Content="{local:UiText ProviderEra5}" Tag="era5"/>
+                                <ComboBoxItem Content="{local:UiText ProviderEra5Land}" Tag="era5-land"/>
+                            </ComboBox>
+                            <TextBlock x:Name="ProviderRestrictionNote" Style="{StaticResource Note}" Visibility="Collapsed" Margin="0,0,0,8"/>
                             <Label Content="{local:UiText HistoricalPeriod}" Target="{Binding ElementName=Period}" Padding="0,0,0,3"/>
                             <ComboBox x:Name="Period" SelectedIndex="0" SelectionChanged="PeriodChanged">
                                 <ComboBoxItem Content="{local:UiText Latest30Years}"/>
@@ -795,6 +804,8 @@
                                 <RadioButton x:Name="ExploreMetricsMode" Content="{local:UiText SubMetricsMap}" GroupName="ExploreMode"
                                              Style="{StaticResource SegmentedRadio}" IsChecked="True" Checked="ExploreModeChanged" Margin="0,0,6,0"/>
                                 <RadioButton x:Name="ComfortRankingMode" Content="{local:UiText ComfortRanking}" GroupName="ExploreMode"
+                                             Style="{StaticResource SegmentedRadio}" Checked="ExploreModeChanged" Margin="0,0,6,0"/>
+                                <RadioButton x:Name="ClimateResearchMode" Content="{local:UiText SubClimateResearch}" GroupName="ExploreMode"
                                              Style="{StaticResource SegmentedRadio}" Checked="ExploreModeChanged"/>
                             </WrapPanel>
 
@@ -904,6 +915,7 @@
                                 </Grid>
                             </Grid>
 
+                            <local:ClimateResearchView x:Name="ResearchView" Grid.Row="1" Visibility="Collapsed"/>
                             <!-- Comfort Ranking Panel -->
                             <ScrollViewer x:Name="ComfortRankingPanel" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                                 <StackPanel>

@@ -21,7 +21,8 @@ internal sealed record MapCityPoint(
     double? GridLatitude,
     double? GridLongitude,
     double? Elevation,
-    string? DatasetLabel = null);
+    string? DatasetLabel = null,
+    string? CoverageDetail = null);
 
 internal sealed class CachedCityMapView : FrameworkElement
 {
@@ -332,10 +333,15 @@ internal sealed class CachedCityMapView : FrameworkElement
             var rankText = point.Rank.HasValue ? $" (Rank #{point.Rank.Value})" : "";
             var suffix = string.IsNullOrWhiteSpace(metricUnit) ? "" : $" {metricUnit}";
             lines.Add($"{metricLabel}: {point.Value.Value.ToString("0.00", CultureInfo.CurrentCulture)}{suffix}{rankText}");
+            if (!string.IsNullOrWhiteSpace(point.CoverageDetail))
+                lines.Add(point.CoverageDetail);
         }
         else
         {
-            lines.Add($"{metricLabel}: Missing ({(point.IsComplete ? "no valid value" : "incomplete period")})");
+            var reason = !string.IsNullOrWhiteSpace(point.CoverageDetail)
+                ? point.CoverageDetail
+                : (point.IsComplete ? "no valid value" : "incomplete period");
+            lines.Add($"{metricLabel}: Unranked ({reason})");
         }
         if (!string.IsNullOrWhiteSpace(contextCaption)) lines.Add(contextCaption);
         lines.Add(string.Create(CultureInfo.CurrentCulture,

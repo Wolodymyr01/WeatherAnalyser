@@ -1,8 +1,9 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="WeatherAnalyser" Manufacturer="WeatherAnalyser" Version="1.5.0"
+  <Package Name="WeatherAnalyser" Manufacturer="WeatherAnalyser" Version="$(var.MsiProductVersion)"
            UpgradeCode="4CDF0B01-91C0-4A9F-A16D-633B83F48794" Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="A newer version of WeatherAnalyser is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Property Id="ARPCOMMENTS" Value="WeatherAnalyser $(var.PublicVersion) (MSI $(var.MsiProductVersion))" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="WeatherAnalyser" />

@@ -1,0 +1,168 @@
+name: Release Candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease_label:
+        description: 'Optional prerelease label (leave empty for final 1.0.0 candidate)'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build-candidate:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Verify centralized version and build Release desktop + CLI + MSI
+        shell: pwsh
+        env:
+          CANDIDATE_PRERELEASE: ${{ inputs.prerelease_label }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          [xml]$props = Get-Content Directory.Build.props
+          $publicVersion = $props.Project.PropertyGroup.ProductPublicVersion
+          $msiVersion = $props.Project.PropertyGroup.MsiProductVersion
+          $prerelease = "$env:CANDIDATE_PRERELEASE".Trim()
+          if ($prerelease -and $prerelease -notmatch '^(dev|rc)\.(0|[1-9][0-9]*)$') {
+            throw 'Use an empty prerelease label, dev.<number>, or rc.<number>.'
+          }
+          $shortSha = $env:GITHUB_SHA.Substring(0, [Math]::Min(7, $env:GITHUB_SHA.Length))
+          $commitMeta = "sha.$shortSha"
+          $fullLabel = if ([string]::IsNullOrWhiteSpace($prerelease)) { $publicVersion } else { "$publicVersion-$prerelease" }
+
+          if ([version]$msiVersion -le [version]"1.5.0") {
+            throw "MsiProductVersion '$msiVersion' must be strictly greater than legacy dev MSI 1.5.0."
+          }
+
+          dotnet restore WeatherAnalyser.slnx
+          dotnet build WeatherAnalyser.slnx -c Release --no-restore "-p:ProductCommitSha=$commitMeta" "-p:ProductPrereleaseLabel=$prerelease"
+          dotnet run --project tests/WeatherAnalyser.Checks -c Release --no-build
+          dotnet run --project tests/WeatherAnalyser.Checks -c Release --no-build -- --ui artifacts/ui-checks
+          $uiReport = Get-Content artifacts/ui-checks/ui-smoke-report.json -Raw | ConvertFrom-Json
+          if (-not $uiReport.Passed -or $uiReport.BindingErrorCount -ne 0 -or $uiReport.CommitSha -ne $commitMeta) {
+            throw 'Candidate UI checks failed or reference a different commit.'
+          }
+          dotnet run --project tests/WeatherAnalyser.Checks -c Release --no-build -- --export-stat-reference artifacts/stat-reference.json
+          dotnet run --project tests/WeatherAnalyser.Checks -c Release --no-build -- --export-parquet-fixture artifacts/interop-check.parquet
+          dotnet list WeatherAnalyser.slnx package --vulnerable --include-transitive | Tee-Object artifacts/package-audit.txt
+          if (Select-String -Path artifacts/package-audit.txt -Pattern 'NU190[0-4]|GHSA-|CVE-') {
+            throw 'Package audit found vulnerabilities or could not verify the package advisory feed.'
+          }
+
+          # Publish self-contained win-x64 CLI
+          $cliOut = "artifacts/release-candidate/cli-win-x64"
+          dotnet publish src/WeatherAnalyser.Cli/WeatherAnalyser.Cli.csproj -c Release -r win-x64 --self-contained true -o $cliOut "-p:ProductCommitSha=$commitMeta" "-p:ProductPrereleaseLabel=$prerelease"
+
+          # Verify CLI --version matches commit and public version
+          $cliVersion = (& "$cliOut/weatheranalyser-cli.exe" --version).Trim()
+          $expectedCli = "weatheranalyser-cli $fullLabel+$commitMeta"
+          if ($cliVersion -ne $expectedCli) {
+            throw "Published CLI version mismatch. Expected '$expectedCli', got '$cliVersion'."
+          }
+
+          # Build version-consistent MSI installer
+          .\packaging\Build-Installer.ps1 -CommitSha $commitMeta -PrereleaseLabel $prerelease
+
+          $rcDir = "artifacts/release-candidate"
+          New-Item -ItemType Directory -Force -Path $rcDir | Out-Null
+          $msiSource = "artifacts/installer/WeatherAnalyser-Setup-x64.msi"
+          .\packaging\Test-InstallerMetadata.ps1 -Path $msiSource -PublicVersion $publicVersion -MsiVersion $msiVersion
+          $desktopVersion = (Get-Item artifacts/publish/win-x64/WeatherAnalyser.dll).VersionInfo.ProductVersion
+          if ($desktopVersion -ne "$fullLabel+$commitMeta") {
+            throw "Published desktop version mismatch: '$desktopVersion'."
+          }
+          $msiTarget = Join-Path $rcDir "WeatherAnalyser-$fullLabel-win-x64.msi"
+          Copy-Item $msiSource $msiTarget -Force
+
+          $cliZip = Join-Path $rcDir "WeatherAnalyser-Cli-$fullLabel-win-x64.zip"
+          Compress-Archive -Path "$cliOut/*" -DestinationPath $cliZip -Force
+
+          # Generate SHA256SUMS.txt and release-manifest.json
+          $assets = @($msiTarget, $cliZip)
+          $sums = foreach ($file in $assets) {
+            $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path -Leaf $file)"
+          }
+          $sums | Set-Content -Path (Join-Path $rcDir "SHA256SUMS.txt") -Encoding utf8
+
+          $manifest = @{
+            publicVersion = $publicVersion
+            prereleaseLabel = $prerelease
+            msiProductVersion = $msiVersion
+            commitSha = $env:GITHUB_SHA
+            builtUtc = (Get-Date).ToUniversalTime().ToString("O")
+            assets = $assets | ForEach-Object { Split-Path -Leaf $_ }
+          } | ConvertTo-Json -Depth 4
+          $manifest | Set-Content -Path (Join-Path $rcDir "release-manifest.json") -Encoding utf8
+          Copy-Item docs/release-notes-1.0.md (Join-Path $rcDir 'release-notes.md')
+
+      - name: Set up Python verification
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify independent statistics and Parquet
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install -r tests/requirements-stat-ref.txt pyarrow==26.0.1
+          python tests/verify_stat_reference.py artifacts/stat-reference.json
+          python tests/verify_parquet_pyarrow.py artifacts/interop-check.parquet
+
+      - name: Check out the legacy development installer source
+        uses: actions/checkout@v4
+        with:
+          ref: 65bef37773d40b668132b2b49bc0ddd2cc8424a4
+          path: legacy-installer-source
+          persist-credentials: false
+
+      - name: Exercise install, launch, upgrade, downgrade rejection, and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          .\legacy-installer-source\packaging\Build-Installer.ps1
+          $desktopVersion = (Get-Item artifacts/publish/win-x64/WeatherAnalyser.dll).VersionInfo.ProductVersion
+          .\packaging\Test-InstallerLifecycle.ps1 `
+            -Path artifacts/installer/WeatherAnalyser-Setup-x64.msi `
+            -LegacyPath legacy-installer-source/artifacts/installer/WeatherAnalyser-Setup-x64.msi `
+            -LogDirectory artifacts/installer-smoke -DesktopVersion $desktopVersion
+
+      - name: Retain Windows acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatheranalyser-evidence-${{ github.sha }}
+          path: |
+            artifacts/ui-checks
+            artifacts/stat-reference.json
+            artifacts/package-audit.txt
+            artifacts/installer-smoke
+          retention-days: 30
+
+      - name: Upload immutable release candidate artifacts (no public release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatheranalyser-rc-${{ github.sha }}
+          path: |
+            artifacts/release-candidate/*.msi
+            artifacts/release-candidate/*.zip
+            artifacts/release-candidate/SHA256SUMS.txt
+            artifacts/release-candidate/release-manifest.json
+            artifacts/release-candidate/release-notes.md
+          if-no-files-found: error
+          retention-days: 30

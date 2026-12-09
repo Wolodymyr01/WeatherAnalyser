@@ -7,7 +7,7 @@ namespace WeatherAnalyser.Core;
 
 public sealed class AnalyticalCache(string root)
 {
-    public const int RankingAlgorithmVersion = 1;
+    public const int RankingAlgorithmVersion = 3;
     private const int MaxEntriesPerCity = 16;
 
     private readonly string cacheRoot = Path.Combine(root, "analytics-v1");
@@ -16,7 +16,7 @@ public sealed class AnalyticalCache(string root)
     public bool TryRead(RankingAggregateKey key, out CityRankingAggregate? aggregate)
     {
         aggregate = null;
-        var path = EntryPath(key.CityId, key.Range, key.Window);
+        var path = EntryPath(key);
         try
         {
             if (!File.Exists(path)) return false;
@@ -40,7 +40,7 @@ public sealed class AnalyticalCache(string root)
         {
             var directory = CityDirectory(aggregate.Key.CityId);
             Directory.CreateDirectory(directory);
-            var path = EntryPath(aggregate.Key.CityId, aggregate.Key.Range, aggregate.Key.Window);
+            var path = EntryPath(aggregate.Key);
             WeatherCache.WriteAtomically(path, stream => JsonSerializer.Serialize(stream, aggregate));
             TrimCity(directory);
         }
@@ -92,11 +92,11 @@ public sealed class AnalyticalCache(string root)
     private string CityDirectory(int cityId) =>
         Path.Combine(cacheRoot, cityId.ToString(CultureInfo.InvariantCulture));
 
-    private string EntryPath(int cityId, YearRange range, LocalWindow window)
+    private string EntryPath(RankingAggregateKey key)
     {
         var discriminator = FormattableString.Invariant(
-            $"v{RankingAlgorithmVersion}|{range.First}-{range.Last}|{window.AllDay}|{window.Start.Ticks}|{window.End.Ticks}");
+            $"v{RankingAlgorithmVersion}|{key.Dataset.ProviderId}|{key.Dataset.Model}|{key.Range.First}-{key.Range.Last}|{key.Window.AllDay}|{key.Window.Start.Ticks}|{key.Window.End.Ticks}");
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(discriminator)))[..16];
-        return Path.Combine(CityDirectory(cityId), $"ranking-{hash}.json");
+        return Path.Combine(CityDirectory(key.CityId), $"ranking-{hash}.json");
     }
 }

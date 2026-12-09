@@ -88,9 +88,9 @@ public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive, IOptiona
     public async Task<ArchiveChunk> DownloadAsync(City city, long start, long end, ArchiveProviderId provider,
         CancellationToken cancellationToken)
     {
-        if (provider == ArchiveProviderId.OpenMeteoEra5Land &&
-            DateTimeOffset.FromUnixTimeSeconds(start).Year < 1950)
-            throw new ArgumentOutOfRangeException(nameof(start), "ERA5-Land archive starts in 1950.");
+        var spec = ArchiveProviderSpec.For(provider);
+        if (DateTimeOffset.FromUnixTimeSeconds(start).Year < spec.ArchiveStartYear)
+            throw new ArgumentOutOfRangeException(nameof(start), $"{spec.Model} archive starts in {spec.ArchiveStartYear}.");
         var uri = ArchiveUrl(city, start, end, Fields, provider);
         var weight = EstimateArchiveCalls(start, end);
         using var document = await GetAsync(uri, cancellationToken, weight);
@@ -295,13 +295,22 @@ public sealed class OpenMeteoClient(HttpClient http) : IWeatherArchive, IOptiona
     }
 }
 
-public sealed class OpenMeteoArchiveAdapter(OpenMeteoClient client, ArchiveProviderId provider) : IWeatherArchive
+public sealed class OpenMeteoArchiveAdapter(OpenMeteoClient client, ArchiveProviderId provider)
+    : IWeatherArchive, IOptionalWeatherArchive
 {
     public ArchiveProviderId Provider => provider;
+    public ArchiveProviderSpec Spec => ArchiveProviderSpec.For(provider);
 
     public static int FirstSupportedYear(ArchiveProviderId provider) =>
-        provider == ArchiveProviderId.OpenMeteoEra5Land ? 1950 : HistoryLoader.FirstSupportedYear;
+        ArchiveProviderSpec.For(provider).FirstSupportedAnalysisYear;
 
     public Task<ArchiveChunk> DownloadAsync(City city, long start, long end, CancellationToken cancellationToken) =>
         client.DownloadAsync(city, start, end, provider, cancellationToken);
+
+    public Task<OptionalChunk> DownloadAsync(City city, WeatherGroup group, long start, long end, CancellationToken cancellationToken)
+    {
+        if (!Spec.SupportsOptionalGroup(group))
+            throw new NotSupportedException($"Optional weather group '{group}' is not supported by {Spec.Model}.");
+        return client.DownloadAsync(city, group, start, end, cancellationToken);
+    }
 }

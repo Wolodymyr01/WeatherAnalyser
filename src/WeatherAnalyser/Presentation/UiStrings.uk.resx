@@ -2281,4 +2281,355 @@
   <data name="ModelSkewNormal" xml:space="preserve">
     <value>Асиметрична нормальна</value>
   </data>
+  <data name="ArchiveSource" xml:space="preserve">
+    <value>Джерело архіву</value>
+  </data>
+  <data name="ProviderEra5" xml:space="preserve">
+    <value>ERA5 (0,25°, від 1941)</value>
+  </data>
+  <data name="ProviderEra5Land" xml:space="preserve">
+    <value>ERA5-Land (0,1°, від 1951, лише суходіл)</value>
+  </data>
+  <data name="ProviderEra5LandNote" xml:space="preserve">
+    <value>ERA5-Land: від 1951 · лише суходільна маска · додаткові групи змінних недоступні.</value>
+  </data>
+  <data name="SubClimateResearch" xml:space="preserve">
+    <value>Дослідження клімату</value>
+  </data>
+  <data name="ResearchAnalysis" xml:space="preserve">
+    <value>Аналіз</value>
+  </data>
+  <data name="ResearchCalculateOffline" xml:space="preserve">
+    <value>Розрахувати офлайн</value>
+  </data>
+  <data name="ResearchWeightsAndConstraints" xml:space="preserve">
+    <value>Ваги та обмеження</value>
+  </data>
+  <data name="ResearchFeatureWeights" xml:space="preserve">
+    <value>Ваги ознак</value>
+  </data>
+  <data name="ResearchReferenceCity" xml:space="preserve">
+    <value>Еталонне місто</value>
+  </data>
+  <data name="ResearchSeasonalChart" xml:space="preserve">
+    <value>Сезонний графік</value>
+  </data>
+  <data name="ResearchCachedCityMap" xml:space="preserve">
+    <value>Мапа кешованих міст</value>
+  </data>
+  <data name="ResearchAddCityToComparison" xml:space="preserve">
+    <value>Додати вибране місто до порівняння</value>
+  </data>
+  <data name="ResearchDistanceScale" xml:space="preserve">
+    <value>Шкала відстані</value>
+  </data>
+  <data name="ResearchScoringRange" xml:space="preserve">
+    <value>Діапазон оцінки</value>
+  </data>
+  <data name="ResearchWeight" xml:space="preserve">
+    <value>Вага</value>
+  </data>
+  <data name="ResearchPreferHigher" xml:space="preserve">
+    <value>Більше краще</value>
+  </data>
+  <data name="ResearchModePassport" xml:space="preserve">
+    <value>Кліматичний паспорт</value>
+  </data>
+  <data name="ResearchModePassportDesc" xml:space="preserve">
+    <value>Узагальнює вибране порівняння за його відображеним періодом та локальним часовим вікном.</value>
+  </data>
+  <data name="ResearchModeStability" xml:space="preserve">
+    <value>Стабільність клімату</value>
+  </data>
+  <data name="ResearchModeStabilityDesc" xml:space="preserve">
+    <value>Порівнює сезонну мінливість міст у відображеному порівнянні.</value>
+  </data>
+  <data name="ResearchModeAnalogues" xml:space="preserve">
+    <value>Кліматичні аналоги</value>
+  </data>
+  <data name="ResearchModeAnaloguesDesc" xml:space="preserve">
+    <value>Знаходить кешовані міста зі схожим кліматом. Менша відстань означає ближчу схожість. Додаткові показники погоди та стабільності розраховуються офлайн з кешованого архіву кожного міста.</value>
+  </data>
+  <data name="ResearchModeDiscovery" xml:space="preserve">
+    <value>Багатокритеріальний пошук</value>
+  </data>
+  <data name="ResearchModeDiscoveryDesc" xml:space="preserve">
+    <value>Ранжує кешовані міста за вашими вагами та обмеженнями. Додаткові показники погоди, стабільності та комфорту розраховуються офлайн з кешованого архіву кожного міста.</value>
+  </data>
+  <data name="ResearchModeProvider" xml:space="preserve">
+    <value>Порівняння джерел</value>
+  </data>
+  <data name="ResearchModeProviderDesc" xml:space="preserve">
+    <value>Порівнює те саме місто в кешах ERA5 та ERA5-Land. Різниці обчислюються як ERA5-Land мінус ERA5.</value>
+  </data>
+  <data name="SeasonAnnualShort" xml:space="preserve">
+    <value>Рік</value>
+  </data>
+  <data name="SeasonWinterShort" xml:space="preserve">
+    <value>Зима</value>
+  </data>
+  <data name="SeasonSpringShort" xml:space="preserve">
+    <value>Весна</value>
+  </data>
+  <data name="SeasonSummerShort" xml:space="preserve">
+    <value>Літо</value>
+  </data>
+  <data name="SeasonAutumnShort" xml:space="preserve">
+    <value>Осінь</value>
+  </data>
+  <data name="FeatMinTemp" xml:space="preserve">
+    <value>Мінімальна добова температура</value>
+  </data>
+  <data name="FeatMeanTemp" xml:space="preserve">
+    <value>Середня добова температура</value>
+  </data>
+  <data name="FeatMaxTemp" xml:space="preserve">
+    <value>Максимальна добова температура</value>
+  </data>
+  <data name="FeatTempSpread" xml:space="preserve">
+    <value>Розкид середньої добової температури</value>
+  </data>
+  <data name="FeatClearSkyShare" xml:space="preserve">
+    <value>Частка ясного неба</value>
+  </data>
+  <data name="FeatInterannualSd" xml:space="preserve">
+    <value>Міжрічний розкид температури</value>
+  </data>
+  <data name="FeatDayToDayChange" xml:space="preserve">
+    <value>Середня зміна температури день у день</value>
+  </data>
+  <data name="FeatSunshineDuration" xml:space="preserve">
+    <value>Тривалість сонячного сяйва</value>
+  </data>
+  <data name="DiscWinterMeanTemp" xml:space="preserve">
+    <value>Середня температура зими (°C)</value>
+  </data>
+  <data name="DiscSummerMeanTemp" xml:space="preserve">
+    <value>Середня температура літа (°C)</value>
+  </data>
+  <data name="DiscAnnualMeanTemp" xml:space="preserve">
+    <value>Середньорічна температура (°C)</value>
+  </data>
+  <data name="DiscAnnualRainMm" xml:space="preserve">
+    <value>Річні опади дощу (мм)</value>
+  </data>
+  <data name="DiscSummerClearPct" xml:space="preserve">
+    <value>Ясне небо влітку (%)</value>
+  </data>
+  <data name="DiscAnnualSunshine" xml:space="preserve">
+    <value>Річне сонячне сяйво (год/день)</value>
+  </data>
+  <data name="DiscAnnualHumidity" xml:space="preserve">
+    <value>Середньорічна вологість (%)</value>
+  </data>
+  <data name="DiscAnnualComfort" xml:space="preserve">
+    <value>Комфортні дні (% від придатних днів)</value>
+  </data>
+  <data name="DiscInterannualSd" xml:space="preserve">
+    <value>Міжрічне СВ температури (°C)</value>
+  </data>
+  <data name="DiscDayToDayChange" xml:space="preserve">
+    <value>Середня добова зміна (°C/день)</value>
+  </data>
+  <data name="ColSeason" xml:space="preserve">
+    <value>Сезон</value>
+  </data>
+  <data name="ColMinTemp" xml:space="preserve">
+    <value>Мін. темп.</value>
+  </data>
+  <data name="ColMeanTemp" xml:space="preserve">
+    <value>Сер. темп.</value>
+  </data>
+  <data name="ColMaxTemp" xml:space="preserve">
+    <value>Макс. темп.</value>
+  </data>
+  <data name="ColClearSky" xml:space="preserve">
+    <value>Ясне небо</value>
+  </data>
+  <data name="ColTrend" xml:space="preserve">
+    <value>Тренд</value>
+  </data>
+  <data name="ColInterannualSd" xml:space="preserve">
+    <value>Міжрічне СВ</value>
+  </data>
+  <data name="ColMeanAbsDeltaT" xml:space="preserve">
+    <value>Сер. |ΔT|</value>
+  </data>
+  <data name="ColMedianAbsDeltaT" xml:space="preserve">
+    <value>Мед. |ΔT|</value>
+  </data>
+  <data name="ColP90AbsDeltaT" xml:space="preserve">
+    <value>P90 |ΔT|</value>
+  </data>
+  <data name="ColAbruptChangeShare" xml:space="preserve">
+    <value>Частка різких змін</value>
+  </data>
+  <data name="ColMeanStableSpell" xml:space="preserve">
+    <value>Сер. стабільний період</value>
+  </data>
+  <data name="ColMaxStableSpell" xml:space="preserve">
+    <value>Макс. стабільний період</value>
+  </data>
+  <data name="ColUncertainSpells" xml:space="preserve">
+    <value>Непевні періоди</value>
+  </data>
+  <data name="ColLargeAnomalyShare" xml:space="preserve">
+    <value>Частка великих аномалій</value>
+  </data>
+  <data name="ColComfortDays" xml:space="preserve">
+    <value>Комфортні дні</value>
+  </data>
+  <data name="ColMatchedComfortDays" xml:space="preserve">
+    <value>Узгоджені комфортні дні</value>
+  </data>
+  <data name="ColEligibleYears" xml:space="preserve">
+    <value>Придатні роки</value>
+  </data>
+  <data name="ColExpectedYears" xml:space="preserve">
+    <value>Очікувані роки</value>
+  </data>
+  <data name="ColValidDays" xml:space="preserve">
+    <value>Дійсні дні</value>
+  </data>
+  <data name="ColExpectedDays" xml:space="preserve">
+    <value>Очікувані дні</value>
+  </data>
+  <data name="ColMatchedDays" xml:space="preserve">
+    <value>Узгоджені дні</value>
+  </data>
+  <data name="ColConsecutivePairs" xml:space="preserve">
+    <value>Послідовні пари</value>
+  </data>
+  <data name="ColDistance" xml:space="preserve">
+    <value>Відстань</value>
+  </data>
+  <data name="ColComparable" xml:space="preserve">
+    <value>Порівнюване</value>
+  </data>
+  <data name="ColStatus" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="ColWeightedScore" xml:space="preserve">
+    <value>Зважена оцінка</value>
+  </data>
+  <data name="ColParetoOptimal" xml:space="preserve">
+    <value>Оптимум Парето</value>
+  </data>
+  <data name="ColPassedConstraints" xml:space="preserve">
+    <value>Відповідає обмеженням</value>
+  </data>
+  <data name="ColVariable" xml:space="preserve">
+    <value>Змінна</value>
+  </data>
+  <data name="ColUnit" xml:space="preserve">
+    <value>Одиниця</value>
+  </data>
+  <data name="ColMatchedPairs" xml:space="preserve">
+    <value>Узгоджені пари</value>
+  </data>
+  <data name="ColExpectedPairs" xml:space="preserve">
+    <value>Очікувані пари</value>
+  </data>
+  <data name="ColMeanBias" xml:space="preserve">
+    <value>Середнє зміщення</value>
+  </data>
+  <data name="ColMae" xml:space="preserve">
+    <value>MAE</value>
+  </data>
+  <data name="ColP10Diff" xml:space="preserve">
+    <value>Різниця P10</value>
+  </data>
+  <data name="ColMedianDiff" xml:space="preserve">
+    <value>Медіанна різниця</value>
+  </data>
+  <data name="ColP90Diff" xml:space="preserve">
+    <value>Різниця P90</value>
+  </data>
+  <data name="ColBiasCiLow" xml:space="preserve">
+    <value>95% ДІ зміщ. низ</value>
+  </data>
+  <data name="ColBiasCiHigh" xml:space="preserve">
+    <value>95% ДІ зміщ. верх</value>
+  </data>
+  <data name="ColRecordHigh" xml:space="preserve">
+    <value>Рекорд тепла</value>
+  </data>
+  <data name="ColRecordLow" xml:space="preserve">
+    <value>Рекорд холоду</value>
+  </data>
+  <data name="ColHeaviestDailyPrecip" xml:space="preserve">
+    <value>Найбільші добові опади</value>
+  </data>
+  <data name="ColReference" xml:space="preserve">
+    <value>Еталон</value>
+  </data>
+  <data name="ColSelectedCity" xml:space="preserve">
+    <value>Вибране місто</value>
+  </data>
+  <data name="ColDifference" xml:space="preserve">
+    <value>Різниця</value>
+  </data>
+  <data name="ColShareSqDistance" xml:space="preserve">
+    <value>Частка квадрату відстані</value>
+  </data>
+  <data name="ColValue" xml:space="preserve">
+    <value>Значення</value>
+  </data>
+  <data name="ColScore" xml:space="preserve">
+    <value>Оцінка</value>
+  </data>
+  <data name="ResearchClimateDistance" xml:space="preserve">
+    <value>Кліматична відстань</value>
+  </data>
+  <data name="ResearchWeightedScore" xml:space="preserve">
+    <value>Зважена оцінка</value>
+  </data>
+  <data name="ResearchErrNonNegativeWeights" xml:space="preserve">
+    <value>Введіть невід'ємні ваги, з принаймні однією додатною вагою.</value>
+  </data>
+  <data name="ResearchErrCriterionLimits" xml:space="preserve">
+    <value>Перевірте вагу та межі для: {0}.</value>
+  </data>
+  <data name="ResearchErrOnePositiveCriterion" xml:space="preserve">
+    <value>Введіть додатну вагу принаймні для одного критерію.</value>
+  </data>
+  <data name="ResearchErrFiniteNumbers" xml:space="preserve">
+    <value>Введіть скінченні числа для ваг і меж.</value>
+  </data>
+  <data name="ResearchErrInvalidPeriodWindow" xml:space="preserve">
+    <value>Спочатку застосуйте коректний історичний період і локальне часове вікно.</value>
+  </data>
+  <data name="ResearchCalculating" xml:space="preserve">
+    <value>Розрахунок із кешованих даних…</value>
+  </data>
+  <data name="ResearchErrEra5LandYear" xml:space="preserve">
+    <value>Для ERA5-Land виберіть період починаючи з 1951 року або пізніше.</value>
+  </data>
+  <data name="ResearchErrorNoCachedCity" xml:space="preserve">
+    <value>Завантажте або відкрийте кешоване місто перед запуском цього аналізу.</value>
+  </data>
+  <data name="ResearchErrorReferenceIncomplete" xml:space="preserve">
+    <value>Еталонному місту потрібен повний кешований архів за вибраний період.</value>
+  </data>
+  <data name="ResearchErrNoComparison" xml:space="preserve">
+    <value>Спочатку проаналізуйте вибрані міста з кешу або відкрийте збережене порівняння.</value>
+  </data>
+  <data name="ResearchCancelled" xml:space="preserve">
+    <value>Розрахунок скасовано.</value>
+  </data>
+  <data name="ResearchErrFailed" xml:space="preserve">
+    <value>Не вдалося завершити аналіз. Спробуйте ще раз із кешованих даних.</value>
+  </data>
+  <data name="ResearchDetailProvider" xml:space="preserve">
+    <value>{0} · {1:0.0} км між центрами сітки · різниця висот {2:+0;-0;0} м. {3}</value>
+  </data>
+  <data name="ResearchDetailDiscovery" xml:space="preserve">
+    <value>{0} придатних міст · {1} альтернатив Парето · {2} спільних років</value>
+  </data>
+  <data name="ResearchDetailAnalogues" xml:space="preserve">
+    <value>{0} · {1} порівнюваних міст · {2} еталонних років</value>
+  </data>
+  <data name="GoToButton" xml:space="preserve">
+    <value>Перейти</value>
+  </data>
 </root>

@@ -24,7 +24,30 @@ jobs:
         run: dotnet restore WeatherAnalyser.slnx
 
       - name: Build
-        run: dotnet build WeatherAnalyser.slnx --configuration Release --no-restore
+        shell: pwsh
+        run: |
+          $shortSha = $env:GITHUB_SHA.Substring(0, [Math]::Min(7, $env:GITHUB_SHA.Length))
+          dotnet build WeatherAnalyser.slnx --configuration Release --no-restore "-p:ProductCommitSha=sha.$shortSha"
+
+      - name: Verify centralized version and tag consistency
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $publicVersion = $props.Project.PropertyGroup.ProductPublicVersion
+          $msiVersion = $props.Project.PropertyGroup.MsiProductVersion
+          $shortSha = $env:GITHUB_SHA.Substring(0, [Math]::Min(7, $env:GITHUB_SHA.Length))
+          $cliOut = (dotnet run --project src/WeatherAnalyser.Cli --configuration Release --no-build -- --version).Trim()
+          $expected = "weatheranalyser-cli $publicVersion+sha.$shortSha"
+          if ($cliOut -ne $expected) {
+            throw "CLI version mismatch. Expected '$expected', got '$cliOut'."
+          }
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $tagVersion = $env:GITHUB_REF.Substring('refs/tags/v'.Length)
+            if ($tagVersion -ne $publicVersion) {
+              throw "Release tag 'v$tagVersion' does not match ProductPublicVersion '$publicVersion'."
+            }
+          }
+          Write-Host "Verified public version $publicVersion (MSI $msiVersion, commit sha.$shortSha)."
 
       - name: Run checks
         run: dotnet run --project tests/WeatherAnalyser.Checks --configuration Release --no-build
@@ -34,10 +57,36 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install PyArrow
-        run: python -m pip install --upgrade pip pyarrow
+      - name: Install PyArrow and pinned statistical reference packages
+        run: |
+          python -m pip install -r tests/requirements-stat-ref.txt pyarrow==26.0.1
 
       - name: Verify Parquet interoperability with PyArrow
         run: |
           dotnet run --project tests/WeatherAnalyser.Checks --configuration Release --no-build -- --export-parquet-fixture artifacts/interop-check.parquet
           python tests/verify_parquet_pyarrow.py artifacts/interop-check.parquet
+
+      - name: Verify independent statistical reference suite (NumPy/SciPy)
+        run: |
+          dotnet run --project tests/WeatherAnalyser.Checks --configuration Release --no-build -- --export-stat-reference artifacts/stat-reference.json
+          python tests/verify_stat_reference.py artifacts/stat-reference.json
+
+      - name: Run offline WPF UI smoke and visual capture
+        shell: pwsh
+        run: |
+          dotnet run --project tests/WeatherAnalyser.Checks --configuration Release --no-build -- --ui artifacts/ui-checks
+          $reportPath = "artifacts/ui-checks/ui-smoke-report.json"
+          if (-not (Test-Path $reportPath)) { throw "Missing UI smoke report at $reportPath." }
+          $report = Get-Content $reportPath -Raw | ConvertFrom-Json
+          if (-not $report.Passed -or $report.BindingErrorCount -ne 0) {
+            throw "UI smoke report failed (Passed=$($report.Passed), BindingErrorCount=$($report.BindingErrorCount))."
+          }
+          Write-Host "UI smoke passed: $($report.ScreenshotCount) screenshots in $($report.ElapsedSeconds)s (version $($report.InformationalVersion))."
+
+      - name: Upload UI smoke screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-smoke-screenshots-${{ github.sha }}
+          path: artifacts/ui-checks
+          retention-days: 14

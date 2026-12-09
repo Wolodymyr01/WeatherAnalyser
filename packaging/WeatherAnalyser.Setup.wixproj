@@ -2,6 +2,6 @@
   <PropertyGroup>
     <OutputName>WeatherAnalyser-Setup-x64</OutputName>
     <InstallerPlatform>x64</InstallerPlatform>
-    <DefineConstants>PayloadDir=$(PayloadDir)</DefineConstants>
+    <DefineConstants>PayloadDir=$(PayloadDir);PublicVersion=$(ProductPublicVersion);MsiProductVersion=$(MsiProductVersion)</DefineConstants>
   </PropertyGroup>
 </Project>

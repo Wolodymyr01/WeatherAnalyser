@@ -10,16 +10,15 @@ namespace WeatherAnalyser;
 
 public partial class MainWindow
 {
-    private readonly LatestRequest travelRequest = new();
-    private ComfortProfile? travelProfile;
-    private ComfortProfile? travelResultProfile;
-    private TravelResult? travelResult;
-    private City[] travelCities = [];
-    private bool travelBusy;
+    private ComfortProfile? travelProfile => travelViewModel.Profile;
+    private ComfortProfile? travelResultProfile => travelViewModel.ResultProfile;
+    private TravelResult? travelResult => travelViewModel.Result;
+    private City[] travelCities => travelViewModel.ResultCities;
+    private bool travelBusy => travelViewModel.IsBusy;
     private bool travelUpdating;
 
     private sealed record TravelRankRow(int? Rank, string City, string Start, double? Percent, string Counts,
-        int Eligible, string Interval);
+        int Eligible, string Interval, string VsTop = "", string VsTopDetail = "");
 
     private void InitializeTravel()
     {
@@ -27,6 +26,17 @@ public partial class MainWindow
             ("TravelStart", nameof(TravelRankRow.Start), null), ("TravelFrequency", nameof(TravelRankRow.Percent), "N1"),
             ("TravelMatchedSuccesses", nameof(TravelRankRow.Counts), null), ("TravelEligible", nameof(TravelRankRow.Eligible), "N0"),
             ("TravelInterval", nameof(TravelRankRow.Interval), null));
+        var vsTopStyle = new Style(typeof(TextBlock));
+        vsTopStyle.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
+        vsTopStyle.Setters.Add(new Setter(ToolTipProperty, new Binding(nameof(TravelRankRow.VsTopDetail))));
+        TravelRankTable.Columns.Add(new DataGridTextColumn
+        {
+            Header = "vs #1 (paired)",
+            Binding = new Binding(nameof(TravelRankRow.VsTop)),
+            ElementStyle = vsTopStyle,
+            Width = new(1.4, DataGridLengthUnitType.Star),
+            MinWidth = 115
+        });
         TravelRankTable.Columns[0].MinWidth = 58;
         TravelRankTable.Columns[0].Width = new(58);
         var city = (DataGridTextColumn)TravelRankTable.Columns[1];
@@ -50,7 +60,7 @@ public partial class MainWindow
     private void SetTravelProfile(ComfortProfile? profile)
     {
         travelUpdating = true;
-        travelProfile = profile;
+        travelViewModel.Profile = profile;
         TravelLevelPicker.ItemsSource = profile?.Levels;
         TravelLevelPicker.SelectedIndex = profile is null ? -1 : Math.Min(1, profile.Levels.Length - 1);
         TravelProfileLabel.Text = profile is null ? UiText.Get("TravelNoProfile") : UiText.Format("TravelProfileName", profile.Name);
@@ -96,7 +106,7 @@ public partial class MainWindow
 
     private void InvalidateTravel()
     {
-        travelRequest.Cancel();
+        travelViewModel.Invalidate();
         if (travelResult is null) return;
         TravelResultsPanel.IsEnabled = false;
         TravelStatus.Text = UiText.Get("TravelStale");
@@ -140,18 +150,23 @@ public partial class MainWindow
             return;
         }
         var cities = selected.ToArray();
-        using var request = travelRequest.Start(lifetime.Token);
-        travelBusy = true;
+        var archive = session;
+        var extra = downloadedOptional;
+        var workflow = workflows;
         TravelRunButton.IsEnabled = false;
         TravelCancelButton.Visibility = Visibility.Visible;
         TravelStatus.Text = UiText.Get("TravelPending");
         try
         {
-            var result = await workflows.TravelAsync(cities, period, profile, settings, session, downloadedOptional, request.Token);
-            if (!travelRequest.CanPublish(request) || !TryRequestedPeriod(out var active) || active != period) return;
-            travelResult = result;
-            travelResultProfile = profile;
-            travelCities = cities;
+            if (!await travelViewModel.RunAsync(cities, period, profile, settings, analysisRevision,
+                () => analysisRevision, (chosen, range, activeProfile, query, token) =>
+                    workflow.TravelAsync(chosen, range, activeProfile, query, archive, extra, token)) ||
+                travelViewModel.Result is not { } result)
+            {
+                if (!lifetime.IsCancellationRequested && TravelStatus.Text == UiText.Get("TravelPending"))
+                    TravelStatus.Text = UiText.Get("ComfortUnavailable");
+                return;
+            }
             UpdateComfortCoverageStatus();
             travelUpdating = true;
             var regular = result.Candidates.Any(item => !item.LeapOnly);
@@ -162,26 +177,21 @@ public partial class MainWindow
             TravelResultsPanel.Visibility = Visibility.Visible;
             TravelResultsPanel.IsEnabled = true;
             RenderTravel();
-        }
-        catch (OperationCanceledException) when (request.IsCancellationRequested)
-        {
-            if (TravelStatus.Text == UiText.Get("TravelPending")) TravelStatus.Text = UiText.Get("ComfortUnavailable");
+            UpdateAnalysisButtons();
         }
         catch (Exception exception)
         {
             logger.RecordFailure("Plan historic travel windows", exception);
-            if (travelRequest.CanPublish(request)) TravelStatus.Text = UiText.Get("TravelFailed");
+            if (!lifetime.IsCancellationRequested) TravelStatus.Text = UiText.Get("TravelFailed");
         }
         finally
         {
-            travelRequest.Finish(request);
-            travelBusy = false;
             TravelRunButton.IsEnabled = travelProfile is not null;
             TravelCancelButton.Visibility = Visibility.Collapsed;
         }
     }
 
-    private void CancelTravel(object sender, RoutedEventArgs e) => travelRequest.Cancel();
+    private void CancelTravel(object sender, RoutedEventArgs e) => travelViewModel.Cancel();
 
     private void TravelCalendarChanged(object sender, RoutedEventArgs e)
     {
@@ -205,18 +215,51 @@ public partial class MainWindow
         var byCity = travelCities.ToDictionary(city => city.Id);
         var byDate = dates.Select((date, index) => (date, index)).ToDictionary(item => item.date, item => item.index);
         string Format(DateOnly date) => date.ToString("M", CultureInfo.CurrentCulture);
+        var ordered = results.OrderByDescending(row => row.Percent)
+            .ThenBy(row => byDate[row.Start]).ThenBy(row => row.CityId)
+            .ToArray();
+        var topCandidate = ordered.FirstOrDefault(row => row.Percent.HasValue);
+        var shortlistByKey = (result.ShortlistComparisons ?? [])
+            .ToDictionary(c => (c.ReferenceCityId, c.ReferenceStart, c.CandidateCityId, c.CandidateStart));
         var rank = 0;
         double? prior = null;
-        TravelRankTable.ItemsSource = results.OrderByDescending(row => row.Percent)
-            .ThenBy(row => byDate[row.Start]).ThenBy(row => byCity[row.CityId].Location, StringComparer.CurrentCultureIgnoreCase)
-            .Select((row, index) =>
+        TravelRankTable.ItemsSource = ordered.Select((row, index) =>
+        {
+            if (row.Percent.HasValue && row.Percent != prior) rank = index + 1;
+            prior = row.Percent;
+            var vsTop = "";
+            var vsTopDetail = "";
+            if (topCandidate is not null && row.Percent.HasValue)
             {
-                if (row.Percent.HasValue && row.Percent != prior) rank = index + 1;
-                prior = row.Percent;
-                return new TravelRankRow(row.Percent.HasValue ? rank : null, byCity[row.CityId].Location, Format(row.Start),
-                    row.Percent, $"{(row.Percent.HasValue ? row.Successes.ToString("N0") : UiText.Get("Missing"))} / {row.Matched:N0}",
-                    row.Eligible, row.Low is double minimum ? UiText.Format("ComfortBetween", minimum, row.High) : UiText.Get("Missing"));
-            }).ToArray();
+                if (row.CityId == topCandidate.CityId && row.Start == topCandidate.Start)
+                {
+                    vsTop = "Reference (#1)";
+                    vsTopDetail = $"Top-ranked departure ({row.Successes:N0}/{row.Matched:N0} matched years, {row.Eligible:N0} eligible).";
+                }
+                else if (shortlistByKey.TryGetValue((topCandidate.CityId, topCandidate.Start, row.CityId, row.Start), out var cmp))
+                {
+                    vsTop = cmp.Status switch
+                    {
+                        TravelComparisonStatus.Indistinguishable => cmp.DifferencePercent.HasValue
+                            ? $"Indistinguishable ({cmp.DifferencePercent.Value:+0.0;-0.0;0.0} pp)"
+                            : "Indistinguishable",
+                        TravelComparisonStatus.Worse => cmp.DifferencePercent.HasValue
+                            ? $"Lower ({cmp.DifferencePercent.Value:+0.0;-0.0;0.0} pp)"
+                            : "Lower",
+                        TravelComparisonStatus.Better => cmp.DifferencePercent.HasValue
+                            ? $"Higher ({cmp.DifferencePercent.Value:+0.0;-0.0;0.0} pp)"
+                            : "Higher",
+                        _ => "Insufficient evidence"
+                    };
+                    vsTopDetail = $"{cmp.Summary}\nPaired years: {cmp.SharedYears} (ref eligible {cmp.ReferenceEligibleYears}, cand eligible {cmp.CandidateEligibleYears}) · Block {cmp.BlockYears}y · Seed {cmp.BootstrapSeed} ({cmp.BootstrapDraws} draws)";
+                }
+                else vsTopDetail = "Paired comparisons are available for the 12 highest-ranked starts in this group.";
+            }
+            return new TravelRankRow(row.Percent.HasValue ? rank : null, byCity[row.CityId].Location, Format(row.Start),
+                row.Percent, $"{(row.Percent.HasValue ? row.Successes.ToString("N0") : UiText.Get("Missing"))} / {row.Matched:N0}",
+                row.Eligible, row.Low is double minimum ? UiText.Format("ComfortBetween", minimum, row.High) : UiText.Get("Missing"),
+                vsTop, vsTopDetail);
+        }).ToArray();
         var hasData = results.Any(item => item.Percent.HasValue);
         var series = travelCities.Select((city, index) => new ChartSeries(CityColors[index], index, ChartKind.Line,
             results.Where(item => item.CityId == city.Id).Select(row => new ChartPoint(byDate[row.Start] + 1,
@@ -278,6 +321,6 @@ public partial class MainWindow
     {
         extremeRequest.Cancel();
         extremeFitRequest.Cancel();
-        travelRequest.Cancel();
+        travelViewModel.Cancel();
     }
 }

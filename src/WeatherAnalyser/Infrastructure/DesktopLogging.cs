@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Serilog;
 using Serilog.Extensions.Logging;
 using Serilog.Formatting.Compact;
+using WeatherAnalyser.Core;
 
 namespace WeatherAnalyser;
 
@@ -18,6 +19,7 @@ internal static class DesktopLogging
             // Probe the directory before starting the background sink.
             using (File.Create(Path.Combine(directory, $"{Guid.NewGuid():N}.probe"), 1, FileOptions.DeleteOnClose)) { }
             var logger = new LoggerConfiguration().MinimumLevel.Information()
+                .Enrich.WithProperty("AppVersion", ProductVersion.InformationalVersion)
                 .WriteTo.Async(sink => sink.File(new CompactJsonFormatter(), Path.Combine(directory, "weather-.jsonl"),
                     rollingInterval: RollingInterval.Day, rollOnFileSizeLimit: true,
                     fileSizeLimitBytes: fileSizeLimit, retainedFileCountLimit: fileCount), bufferSize: 1024)

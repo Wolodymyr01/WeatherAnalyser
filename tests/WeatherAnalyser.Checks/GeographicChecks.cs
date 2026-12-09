@@ -13,6 +13,7 @@ internal static partial class Program
     private static void GeographicCoreChecks(string root)
     {
         AnalyticalCacheParityAndInvalidation(Path.Combine(root, "analytical"));
+        MetricCoverageAndCohortChecks(Path.Combine(root, "cohort-coverage"));
         GeoProjectionAndFilterChecks();
         SpatialGridFeasibilityChecks();
     }
@@ -87,6 +88,127 @@ internal static partial class Program
         // 7. Prune removes evicted cities
         analytical.Prune(new HashSet<int> { Lisbon.Id });
         True(!Directory.Exists(analyticsDir), "Prune deletes analytical cache for evicted cities");
+    }
+
+    private static void MetricCoverageAndCohortChecks(string root)
+    {
+        Directory.CreateDirectory(root);
+        var cache = new WeatherCache(root);
+        var loader = new HistoryLoader(new FakeArchive { FailAfter = 0 }, cache);
+        var analytical = new AnalyticalCache(root);
+        var engine = new RankingEngine(cache, loader, analytical);
+
+        // 1. Identical 5-year period with asymmetric missing values + valid zero precipitation
+        var range = new YearRange(2021, 2025);
+        var window = new LocalWindow(new(17, 0), new(19, 0));
+
+        // Warsaw: 100% valid across 2021-2025, positive rain (1.0 mm/h on July 1)
+        var warsawFull = Fixture(Warsaw, range, utc =>
+        {
+            var dt = DateTimeOffset.FromUnixTimeSeconds(utc).UtcDateTime;
+            var rain = dt.Month == 7 && dt.Day == 1 && dt.Hour == 12 ? 12.0f : 0.0f;
+            return new Hour(20f, rain, rain, 0f, 0);
+        });
+        foreach (var (y, c) in warsawFull.Chunks) cache.Store(Warsaw, y, c, 100);
+
+        // Lisbon: 100% valid across 2021-2025, VALID ZERO rain (0.0 mm) and snow (0.0 cm)
+        var lisbonDry = Fixture(Lisbon, range, _ => new Hour(26f, 0f, 0f, 0f, 0));
+        foreach (var (y, c) in lisbonDry.Chunks) cache.Store(Lisbon, y, c, 100);
+
+        // Oslo: complete archive chunks, but July 2023-2025 temperature is NaN (only 2/5 years = 40% < 80%)
+        var osloSparseTemp = Fixture(Oslo, range, utc =>
+        {
+            var dt = DateTimeOffset.FromUnixTimeSeconds(utc).UtcDateTime;
+            var missing = dt.Month == 7 && dt.Year >= 2023;
+            return new Hour(missing ? float.NaN : 15f, 0.5f, 0.5f, 0f, 0);
+        });
+        foreach (var (y, c) in osloSparseTemp.Chunks) cache.Store(Oslo, y, c, 100);
+
+        // PartialCity: partial archive (missing 2021)
+        var partialCity = new City(9000, "PartialCity", null, "Testland", "TL", 40.71, -74.01, "UTC");
+        var nyPartial = Fixture(partialCity, new YearRange(2022, 2025), _ => new Hour(22f, 0.2f, 0.2f, 0f, 0));
+        foreach (var (y, c) in nyPartial.Chunks) cache.Store(partialCity, y, c, 100);
+
+        var computed = engine.ComputeAllMonths([Warsaw, Lisbon, Oslo, partialCity], range, window);
+
+        // Temperature ranking in July (monthIndex = 6)
+        var tempCohort = RankingEngine.EvaluateCohort(computed, 6, RankingMetricKind.MeanTemp, ascending: false);
+        Equal(2, tempCohort.CohortSize, "Only Warsaw and Lisbon meet >=80% July temperature coverage");
+        Equal(5, tempCohort.MatchedYears, "Comparable temperature cohort shares all 5 years");
+        Equal(Lisbon.Id, tempCohort.Cities[0].Source.City.Id, "Lisbon ranks #1 for warmest July mean");
+        Equal(1, tempCohort.Cities[0].Rank, "Lisbon rank is 1");
+        Equal(Warsaw.Id, tempCohort.Cities[1].Source.City.Id, "Warsaw ranks #2");
+        Equal(2, tempCohort.Cities[1].Rank, "Warsaw rank is 2");
+        var osloTemp = tempCohort.Cities.Single(c => c.Source.City.Id == Oslo.Id);
+        Equal(RankingCoverageStatus.InsufficientCoverage, osloTemp.Coverage.Status, "Oslo is marked InsufficientCoverage for sparse July temp");
+        Equal(null, osloTemp.Rank, "Insufficient-coverage city receives no rank");
+        Equal(null, osloTemp.MetricValue, "Insufficient-coverage city has null ranked value");
+        var nyTemp = tempCohort.Cities.Single(c => c.Source.City.Id == partialCity.Id);
+        Equal(RankingCoverageStatus.IncompleteArchive, nyTemp.Coverage.Status, "Partial archive city is marked IncompleteArchive");
+        Equal(null, nyTemp.Rank, "Partial archive city receives no rank");
+
+        // Rain ranking in July: Lisbon has valid 0.0 mm and MUST be comparable and ranked (not missing!)
+        var rainCohort = RankingEngine.EvaluateCohort(computed, 6, RankingMetricKind.Rain, ascending: true);
+        Equal(3, rainCohort.CohortSize, "Warsaw, Lisbon (0 mm), and Oslo all have valid July rain");
+        Equal(Lisbon.Id, rainCohort.Cities[0].Source.City.Id, "Dry Lisbon (0.0 mm) ranks #1 ascending for lowest rain");
+        Equal(1, rainCohort.Cities[0].Rank, "Valid zero precipitation receives rank 1");
+        True(rainCohort.Cities[0].MetricValue.HasValue && Math.Abs(rainCohort.Cities[0].MetricValue!.Value) < 1e-9,
+            "Valid zero precipitation is preserved as 0.0, not null");
+
+        // 2. Asymmetric disjoint missingness -> cohort comparability exclusion (4/5 = 80% each, but shared 3/5 = 60% < 80%)
+        var cityA = new City(9001, "Alpha", null, "Testland", "TL", 50, 10, "UTC");
+        var cityB = new City(9002, "Beta", null, "Testland", "TL", 51, 11, "UTC");
+        var histA = Fixture(cityA, range, utc =>
+        {
+            var dt = DateTimeOffset.FromUnixTimeSeconds(utc).UtcDateTime;
+            return new Hour(dt.Month == 7 && dt.Year == 2021 ? float.NaN : 20f, 0f, 0f, 0f, 0);
+        });
+        var histB = Fixture(cityB, range, utc =>
+        {
+            var dt = DateTimeOffset.FromUnixTimeSeconds(utc).UtcDateTime;
+            return new Hour(dt.Month == 7 && dt.Year == 2025 ? float.NaN : 25f, 0f, 0f, 0f, 0);
+        });
+        foreach (var (y, c) in histA.Chunks) cache.Store(cityA, y, c, 100);
+        foreach (var (y, c) in histB.Chunks) cache.Store(cityB, y, c, 100);
+        var disjointComputed = engine.ComputeAllMonths([cityA, cityB], range, window);
+        var disjointCohort = RankingEngine.EvaluateCohort(disjointComputed, 6, RankingMetricKind.MeanTemp, ascending: false);
+        Equal(1, disjointCohort.CohortSize, "Disjoint 80%/80% cities with 60% overlap refine to 1 comparable city");
+        True(disjointCohort.Cities.Any(c => c.Coverage.Status == RankingCoverageStatus.NonComparable && c.Rank is null),
+            "Excluded city is explicitly marked NonComparable with null rank");
+
+        // 3. Zero eligible observations (all NaN / code -1 in complete archive)
+        var cityEmpty = new City(9003, "EmptyObs", null, "Testland", "TL", 52, 12, "UTC");
+        var histEmpty = Fixture(cityEmpty, new YearRange(2025, 2025), _ => new Hour(float.NaN, float.NaN, float.NaN, float.NaN, -1));
+        foreach (var (y, c) in histEmpty.Chunks) cache.Store(cityEmpty, y, c, 100);
+        var emptyComputed = engine.ComputeAllMonths([cityEmpty], new YearRange(2025, 2025), window);
+        var emptyTemp = RankingEngine.EvaluateCohort(emptyComputed, 6, RankingMetricKind.MeanTemp, ascending: false);
+        Equal(0, emptyTemp.CohortSize, "Zero eligible observations produces empty comparable cohort");
+        Equal(RankingCoverageStatus.InsufficientCoverage, emptyTemp.Cities[0].Coverage.Status, "All-NaN city is InsufficientCoverage");
+        Equal(null, emptyTemp.Cities[0].Rank, "All-NaN city receives no rank");
+
+        // 4. DST transition month check (Europe/Warsaw March 2025 = 743h, October 2025 = 745h)
+        var dstComputed = engine.ComputeAllMonths([Warsaw], new YearRange(2025, 2025), new LocalWindow(default, default, AllDay: true));
+        Equal(743, dstComputed[0].Months![2].ExpectedWeatherHours, "March DST spring-forward expects 743 local hours in Europe/Warsaw");
+        Equal(745, dstComputed[0].Months![9].ExpectedWeatherHours, "October DST autumn-fallback expects 745 local hours in Europe/Warsaw");
+        Equal(3, AnalyticalCache.RankingAlgorithmVersion, "Analytical cache version reflects the comparable-month policy");
+        Equal(5 * 31, tempCohort.Cities[0].Coverage.MatchedCount, "Temperature ranking reports the common daily population");
+        var patchy = computed[0];
+        var patchyMonths = patchy.Months!.ToArray();
+        var july = patchyMonths[6];
+        patchyMonths[6] = july with
+        {
+            ValidTempDays = july.ValidTempDays - range.Count,
+            TempYears = july.TempYears!.Select(year => year with { ValidDays = year.ValidDays - 1 }).ToArray(),
+            ValidWeatherHours = july.ValidWeatherHours - range.Count,
+            WeatherYears = july.WeatherYears!.Select(year => year with { ValidHours = year.ValidHours - 1 }).ToArray()
+        };
+        foreach (var metric in new[] { RankingMetricKind.MeanTemp, RankingMetricKind.Clear })
+        {
+            var bucket = RankingEngine.EvaluateCohort([patchy with { Months = patchyMonths }, computed[1]], 6, metric, false);
+            Equal(1, bucket.CohortSize, "Scattered missing observations cannot pass as a complete local monthly population");
+            Equal(RankingCoverageStatus.InsufficientCoverage, bucket.Cities.Single(city => city.Source.City.Id == patchy.City.Id).Coverage.Status,
+                "A city with no complete months reports insufficient metric coverage");
+        }
     }
 
     private static void GeoProjectionAndFilterChecks()
