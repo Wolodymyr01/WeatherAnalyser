@@ -1,0 +1,188 @@
+{
+  "schemaVersion": "thermal-spike-cases-v2",
+  "issue": "#83",
+  "model": "JOS3",
+  "segments": [
+    "Head", "Neck", "Chest", "Back", "Pelvis",
+    "LShoulder", "LArm", "LHand",
+    "RShoulder", "RArm", "RHand",
+    "LThigh", "LLeg", "LFoot",
+    "RThigh", "RLeg", "RFoot"
+  ],
+  "defaultAnthropometry": {
+    "heightM": 1.72,
+    "weightKg": 74.43,
+    "fatPct": 15.0,
+    "ageYears": 20,
+    "sex": "male",
+    "ci": 2.59
+  },
+  "chamberComparison": {
+    "id": "stolwijk_hardy_1966_figure_4",
+    "study": "https://doi.org/10.1152/jappl.1966.21.3.967",
+    "protocol": "https://github.com/pythermalcomfort/pythermalcomfort/blob/v4.8.1/examples/calc_jos3.py",
+    "observationSource": "https://github.com/pythermalcomfort/pythermalcomfort/blob/v4.8.1/examples/jos3_output_example/human_subject_experiment_dataset_Stolwijk1966.csv",
+    "conditioningMin": 100,
+    "subjects": [
+      {"heightM": 1.95, "weightKg": 88.6, "ageYears": 25, "fatPct": 15, "ci": 2.59, "sex": "male"},
+      {"heightM": 1.84, "weightKg": 76.1, "ageYears": 22, "fatPct": 15, "ci": 2.59, "sex": "male"},
+      {"heightM": 1.75, "weightKg": 110, "ageYears": 23, "fatPct": 15, "ci": 2.59, "sex": "male"}
+    ],
+    "phases": [
+      {"durationMin": 100, "stepSeconds": 600, "taC": 28, "trC": 28, "rhPct": 40, "vaMs": 0.1, "par": 1.2, "posture": "sitting"},
+      {"durationMin": 60, "taC": 27.8, "trC": 27.8, "rhPct": 37, "vaMs": 0.1, "par": 1.2, "posture": "sitting"},
+      {"durationMin": 120, "taC": 33.3, "trC": 33.3, "rhPct": 34, "vaMs": 0.1, "par": 1.2, "posture": "sitting"},
+      {"durationMin": 60, "taC": 28, "trC": 28, "rhPct": 37, "vaMs": 0.1, "par": 1.2, "posture": "sitting"}
+    ],
+    "cloBySegment": {
+      "Head": 0, "Neck": 0, "Chest": 0, "Back": 0.3, "Pelvis": 0.3,
+      "LShoulder": 0, "LArm": 0, "LHand": 0, "RShoulder": 0, "RArm": 0, "RHand": 0,
+      "LThigh": 0.3, "LLeg": 0.3, "LFoot": 0, "RThigh": 0.3, "RLeg": 0.3, "RFoot": 0
+    },
+    "observations": [
+      {"measurementMin": 0, "observedRectalC": 37.20, "observedMeanSkinC": 33.41},
+      {"measurementMin": 60, "observedRectalC": 37.03, "observedMeanSkinC": 33.33},
+      {"measurementMin": 90, "observedRectalC": 37.01, "observedMeanSkinC": 34.62},
+      {"measurementMin": 180, "observedRectalC": 37.04, "observedMeanSkinC": 34.57},
+      {"measurementMin": 200, "observedRectalC": 37.09, "observedMeanSkinC": 33.68}
+    ]
+  },
+  "cases": [
+    {
+      "id": "neutral_sedentary_60m",
+      "description": "Indoor neutral steady-state sedentary reference (25 C, 50% RH, 0.1 m/s, 0.5 clo uniform, PAR 1.2, 60 min)",
+      "phases": [
+        {
+          "durationMin": 60,
+          "taC": 25.0,
+          "trC": 25.0,
+          "rhPct": 50.0,
+          "vaMs": 0.1,
+          "par": 1.2,
+          "posture": "sitting",
+          "cloUniform": 0.5
+        }
+      ]
+    },
+    {
+      "id": "cold_outdoor_walk_60m",
+      "description": "Cold outdoor walking with segmented winter clothing (2 C, 70% RH, 2.0 m/s, PAR 2.2, 60 min)",
+      "phases": [
+        {
+          "durationMin": 60,
+          "taC": 2.0,
+          "trC": 2.0,
+          "rhPct": 70.0,
+          "vaMs": 2.0,
+          "par": 2.2,
+          "posture": "standing",
+          "cloBySegment": {
+            "Head": 0.30, "Neck": 0.60, "Chest": 1.80, "Back": 1.80, "Pelvis": 1.40,
+            "LShoulder": 1.60, "LArm": 1.40, "LHand": 0.40,
+            "RShoulder": 1.60, "RArm": 1.40, "RHand": 0.40,
+            "LThigh": 1.20, "LLeg": 1.10, "LFoot": 0.90,
+            "RThigh": 1.20, "RLeg": 1.10, "RFoot": 0.90
+          }
+        }
+      ]
+    },
+    {
+      "id": "warm_humid_exercise_60m",
+      "description": "Warm humid outdoor brisk walking with light summer clothing (32 C, 35 C radiant, 75% RH, 0.5 m/s, PAR 3.0, 60 min)",
+      "phases": [
+        {
+          "durationMin": 60,
+          "taC": 32.0,
+          "trC": 35.0,
+          "rhPct": 75.0,
+          "vaMs": 0.5,
+          "par": 3.0,
+          "posture": "standing",
+          "cloBySegment": {
+            "Head": 0.00, "Neck": 0.00, "Chest": 0.30, "Back": 0.30, "Pelvis": 0.35,
+            "LShoulder": 0.25, "LArm": 0.00, "LHand": 0.00,
+            "RShoulder": 0.25, "RArm": 0.00, "RHand": 0.00,
+            "LThigh": 0.25, "LLeg": 0.00, "LFoot": 0.50,
+            "RThigh": 0.25, "RLeg": 0.00, "RFoot": 0.50
+          }
+        }
+      ]
+    },
+    {
+      "id": "asymmetric_cold_left_hand_60m",
+      "description": "Asymmetry verification: bare left hand (0.0 clo) vs insulated right hand (1.0 clo) at 0 C, 1.5 m/s, PAR 1.5, 60 min",
+      "phases": [
+        {
+          "durationMin": 60,
+          "taC": 0.0,
+          "trC": 0.0,
+          "rhPct": 60.0,
+          "vaMs": 1.5,
+          "par": 1.5,
+          "posture": "standing",
+          "cloBySegment": {
+            "Head": 0.40, "Neck": 0.70, "Chest": 1.80, "Back": 1.80, "Pelvis": 1.40,
+            "LShoulder": 1.60, "LArm": 1.40, "LHand": 0.00,
+            "RShoulder": 1.60, "RArm": 1.40, "RHand": 1.00,
+            "LThigh": 1.20, "LLeg": 1.10, "LFoot": 0.90,
+            "RThigh": 1.20, "RLeg": 1.10, "RFoot": 0.90
+          }
+        }
+      ]
+    },
+    {
+      "id": "transient_indoor_outdoor_90m",
+      "description": "Transient step-change: 30m indoor (22 C) -> 30m cold outdoor (0 C, 3.0 m/s, PAR 2.4) -> 30m indoor recovery (22 C)",
+      "phases": [
+        {
+          "durationMin": 30,
+          "taC": 22.0,
+          "trC": 22.0,
+          "rhPct": 45.0,
+          "vaMs": 0.1,
+          "par": 1.2,
+          "posture": "sitting",
+          "cloBySegment": {
+            "Head": 0.00, "Neck": 0.20, "Chest": 1.50, "Back": 1.50, "Pelvis": 1.20,
+            "LShoulder": 1.30, "LArm": 1.10, "LHand": 0.20,
+            "RShoulder": 1.30, "RArm": 1.10, "RHand": 0.20,
+            "LThigh": 1.00, "LLeg": 0.90, "LFoot": 0.80,
+            "RThigh": 1.00, "RLeg": 0.90, "RFoot": 0.80
+          }
+        },
+        {
+          "durationMin": 30,
+          "taC": 0.0,
+          "trC": 0.0,
+          "rhPct": 70.0,
+          "vaMs": 3.0,
+          "par": 2.4,
+          "posture": "standing",
+          "cloBySegment": {
+            "Head": 0.00, "Neck": 0.20, "Chest": 1.50, "Back": 1.50, "Pelvis": 1.20,
+            "LShoulder": 1.30, "LArm": 1.10, "LHand": 0.20,
+            "RShoulder": 1.30, "RArm": 1.10, "RHand": 0.20,
+            "LThigh": 1.00, "LLeg": 0.90, "LFoot": 0.80,
+            "RThigh": 1.00, "RLeg": 0.90, "RFoot": 0.80
+          }
+        },
+        {
+          "durationMin": 30,
+          "taC": 22.0,
+          "trC": 22.0,
+          "rhPct": 45.0,
+          "vaMs": 0.1,
+          "par": 1.2,
+          "posture": "sitting",
+          "cloBySegment": {
+            "Head": 0.00, "Neck": 0.20, "Chest": 1.50, "Back": 1.50, "Pelvis": 1.20,
+            "LShoulder": 1.30, "LArm": 1.10, "LHand": 0.20,
+            "RShoulder": 1.30, "RArm": 1.10, "RHand": 0.20,
+            "LThigh": 1.00, "LLeg": 0.90, "LFoot": 0.80,
+            "RThigh": 1.00, "RLeg": 0.90, "RFoot": 0.80
+          }
+        }
+      ]
+    }
+  ]
+}

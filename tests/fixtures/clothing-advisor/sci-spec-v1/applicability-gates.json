@@ -1,0 +1,90 @@
+{
+  "specVersion": "sci-spec-v1",
+  "issue": "#87",
+  "inputEnvelopes": [
+    {
+      "variable": "airTemperatureC",
+      "unit": "degC",
+      "outerMin": -40.0,
+      "candidateMin": -20.0,
+      "candidateMax": 45.0,
+      "outerMax": 55.0
+    },
+    {
+      "variable": "meanRadiantTemperatureC",
+      "unit": "degC",
+      "outerMin": -45.0,
+      "candidateMin": -25.0,
+      "candidateMax": 65.0,
+      "outerMax": 80.0
+    },
+    {
+      "variable": "relativeHumidityPct",
+      "unit": "percent",
+      "outerMin": 0.0,
+      "candidateMin": 5.0,
+      "candidateMax": 100.0,
+      "outerMax": 100.0
+    },
+    {
+      "variable": "airSpeedMs",
+      "unit": "m/s",
+      "outerMin": 0.0,
+      "candidateMin": 0.05,
+      "candidateMax": 15.0,
+      "outerMax": 25.0
+    },
+    {
+      "variable": "physicalActivityRatio",
+      "unit": "dimensionless",
+      "outerMin": 0.8,
+      "candidateMin": 1.0,
+      "candidateMax": 5.0,
+      "outerMax": 8.0
+    },
+    {
+      "variable": "localThermalResistanceM2KPerW",
+      "unit": "m2*K/W",
+      "outerMin": 0.0,
+      "candidateMin": 0.0,
+      "candidateMax": 0.62,
+      "outerMax": 0.93
+    },
+    {
+      "variable": "simulationDurationMin",
+      "unit": "min",
+      "outerMin": 5.0,
+      "candidateMin": 5.0,
+      "candidateMax": 480.0,
+      "outerMax": 1440.0
+    }
+  ],
+  "safetyGates": {
+    "coreHypothermiaFailC": 35.5,
+    "coreHypothermiaWarnC": 36.0,
+    "coreHyperthermiaWarnC": 37.8,
+    "coreHyperthermiaFailC": 38.0,
+    "extremityColdPainWarnC": 15.0,
+    "extremityNumbnessFailC": 10.0,
+    "maxMeanWettednessNonAthleticWarn": 0.5,
+    "maxMeanWettednessResearchCheckpoint": 0.85,
+    "extremityFreezingResearchCheckpointC": 0.0
+  },
+  "compensationCaps": {
+    "minLocalComfortAllowed": -1.5,
+    "maxAbsLocalSensationAllowed": 2.5,
+    "maxHeadOverheatSensationDuringLimbCold": 1.5
+  },
+  "status": "research-only",
+  "evidenceScope": "Synthetic oracle parity and one chamber comparison. All envelope values are candidate engineering bounds.",
+  "safetyPolicy": {
+    "enabled": false,
+    "decisionOwner": "#126",
+    "researchComparator": "strict inequality; equality leaves the higher severity inactive",
+    "requiredForActivation": [
+      "validated output quantity and sensor or node mapping",
+      "documented duration and sampling rules",
+      "independent benchmark evidence"
+    ]
+  }
+}

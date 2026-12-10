@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "domain-prep-v1",
+  "caseId": "one-right-glove",
+  "anatomyReference": "ref-adult-v1",
+  "anatomyVersion": "anatomy-v1",
+  "subzones": [
+    { "id": "hand.left.palm", "parentId": "LHand", "mirrorId": "hand.right.palm", "parentAreaFraction": 0.30 },
+    { "id": "hand.left.dorsum", "parentId": "LHand", "mirrorId": "hand.right.dorsum", "parentAreaFraction": 0.30 },
+    { "id": "hand.left.fingers", "parentId": "LHand", "mirrorId": "hand.right.fingers", "parentAreaFraction": 0.40 },
+    { "id": "hand.right.palm", "parentId": "RHand", "mirrorId": "hand.left.palm", "parentAreaFraction": 0.30 },
+    { "id": "hand.right.dorsum", "parentId": "RHand", "mirrorId": "hand.left.dorsum", "parentAreaFraction": 0.30 },
+    { "id": "hand.right.fingers", "parentId": "RHand", "mirrorId": "hand.left.fingers", "parentAreaFraction": 0.40 }
+  ],
+  "gloveCoverage": {
+    "hand.right.palm": 1.0,
+    "hand.right.dorsum": 1.0,
+    "hand.right.fingers": 0.5
+  },
+  "expectedCoveredParentAreaFractions": {
+    "explicitRightGlove": { "LHand": 0.0, "RHand": 0.8 },
+    "withMirroredGlove": { "LHand": 0.8, "RHand": 0.8 }
+  }
+}
