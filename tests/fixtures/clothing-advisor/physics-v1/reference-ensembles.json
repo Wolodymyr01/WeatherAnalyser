@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "physics-ref-v1",
+  "physicsVersion": "physics-v1",
+  "anatomyVersion": "anatomy-v1",
+  "catalogVersion": "catalog-v1",
+  "issue": "#112",
+  "notes": "Engineering reference envelopes for CA-04 validation in still air (0.1 m/s). Bounds represent expected physical ranges from first-principles series/parallel modeling, not verbatim ISO/ASHRAE tables.",
+  "cases": [
+    {
+      "id": "nude_still_air",
+      "description": "Nude reference adult in still 22 degC air",
+      "airTempC": 22.0,
+      "radiantTempC": 22.0,
+      "rhPct": 50.0,
+      "airSpeedMs": 0.10,
+      "walkingSpeedMs": 0.0,
+      "archetypes": [],
+      "expectedIntrinsicDryMinM2KPerW": 0.0,
+      "expectedIntrinsicDryMaxM2KPerW": 0.001
+    },
+    {
+      "id": "summer_light",
+      "description": "Briefs + crew tee + casual shorts + no-show socks + canvas sneakers",
+      "airTempC": 25.0,
+      "radiantTempC": 25.0,
+      "rhPct": 50.0,
+      "airSpeedMs": 0.10,
+      "walkingSpeedMs": 0.0,
+      "archetypes": [
+        "underwear.briefs",
+        "top.tshirt_crew",
+        "trousers.shorts_casual",
+        "socks.no_show",
+        "footwear.canvas_sneakers"
+      ],
+      "expectedIntrinsicDryMinM2KPerW": 0.020,
+      "expectedIntrinsicDryMaxM2KPerW": 0.095
+    },
+    {
+      "id": "office_business",
+      "description": "Briefs + undershirt + dress shirt + dress trousers + blazer + dress socks + oxfords",
+      "airTempC": 21.0,
+      "radiantTempC": 21.0,
+      "rhPct": 45.0,
+      "airSpeedMs": 0.10,
+      "walkingSpeedMs": 0.0,
+      "archetypes": [
+        "underwear.briefs",
+        "underwear.undershirt_sleeveless",
+        "top.dress_shirt_buttondown",
+        "trousers.dress_wool",
+        "suit.blazer_jacket",
+        "socks.dress_thin",
+        "footwear.dress_oxfords"
+      ],
+      "layerOverrides": { "socks.dress_thin": { "slot": "SkinContact" } },
+      "expectedIntrinsicDryMinM2KPerW": 0.085,
+      "expectedIntrinsicDryMaxM2KPerW": 0.240
+    },
+    {
+      "id": "winter_parka_complete",
+      "description": "Thermal base + mid wool sweater + mid-thigh winter parka + fleece-lined pants + liner & heavy merino socks + winter boots + heavy beanie + wool scarf + insulated mittens",
+      "airTempC": -10.0,
+      "radiantTempC": -10.0,
+      "rhPct": 65.0,
+      "airSpeedMs": 0.10,
+      "walkingSpeedMs": 0.0,
+      "archetypes": [
+        "underwear.thermal_bottom_mid",
+        "base.thermal_top_mid",
+        "mid.sweater_crew_mid",
+        "outer.winter_parka_mid",
+        "trousers.fleece_lined_winter",
+        "socks.liner_thin",
+        "socks.merino_hiking_heavy",
+        "footwear.winter_boots_mid",
+        "acc.beanie_heavy_wool",
+        "acc.scarf_wool_mid",
+        "acc.mittens_winter_insulated"
+      ],
+      "layerOverrides": {
+        "trousers.fleece_lined_winter": { "slot": "MidOuter" },
+        "outer.winter_parka_mid": { "rank": 1 },
+        "socks.liner_thin": { "rank": 1 }
+      },
+      "expectedIntrinsicDryMinM2KPerW": 0.220,
+      "expectedIntrinsicDryMaxM2KPerW": 0.650
+    }
+  ]
+}
