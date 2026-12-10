@@ -40,3 +40,8 @@ Run applicable README commands:
 - `--live` only when archive contract verification is needed and quota impact is acceptable.
 - Installer verification when packaging changes.
 Windows/WPF checks require a suitable Windows environment. Explicitly report checks not run and why. Never invent results.
+
+## Clothing Advisor (post-1.0 only)
+- Follow [approved design v0.3](docs/clothing-advisor-design.md), program #67 and task dependencies. Do not change 1.0 scope.
+- Read applicable skills before design, implementation or review: [thermal-science](.agents/skills/thermal-science/SKILL.md), [clothing-catalog](.agents/skills/clothing-catalog/SKILL.md), [clothing-visual-assets](.agents/skills/clothing-visual-assets/SKILL.md), [thermal-optimization](.agents/skills/thermal-optimization/SKILL.md). UI also requires weather-ui.
+- Keep scientific, catalog, optimization and 3D rendering boundaries independent; no unverified physical coefficients, silent availability relaxation or mandatory paid runtime APIs. Version all inputs and report uncertainty and limitations.
