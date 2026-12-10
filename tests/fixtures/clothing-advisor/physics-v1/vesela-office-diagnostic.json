@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "physics-measurement-diagnostic-v1",
+  "physicsVersion": "physics-v1",
+  "citation": "Vesela, Psikuta and Frijns (2018), International Journal of Biometeorology 62, 2215-2229, Table 6, measured outfits 1 and 4",
+  "source": "https://doi.org/10.1007/s00484-018-1625-0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "adaptation": "Four intrinsic dry resistance values transcribed in their original units. SAM chest and back are mapped approximately to JOS-3 Chest and Back. Catalog analogues replace the original garments. No published uncertainty is assigned to the four rounded values.",
+  "protocol": {
+    "posture": "standing",
+    "operativeTemperatureC": 21.0,
+    "skinTemperatureC": 34.0,
+    "relativeHumidityPct": 40.0,
+    "airSpeedMs": 0.2
+  },
+  "unit": "m2*K/W",
+  "cases": [
+    { "outfit": 1, "teeFit": "regular", "chest": 0.09, "back": 0.17 },
+    { "outfit": 4, "teeFit": "relaxed", "chest": 0.10, "back": 0.18 }
+  ]
+}

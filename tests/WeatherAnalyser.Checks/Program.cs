@@ -58,6 +58,8 @@ internal static partial class Program
         StatisticalReferenceFixtureChecks();
         ScientificFoundationChecks();
         ClothingAdvisorDomainChecks();
+        ClothingAdvisorCatalogChecks();
+        ClothingAdvisorPhysicsChecks();
         CorrelationChecks();
         SearchRelevanceChecks();
         CityLocalizerChecks();

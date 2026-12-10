@@ -156,18 +156,30 @@ public sealed record GarmentVariant
     public string ArchetypeId { get; }
     public IReadOnlyDictionary<GarmentModifierKind, string> Modifiers { get; }
     public CoverageMask EffectiveCoverage { get; }
+    public string? CatalogVersion { get; }
+    public string? AssemblyId { get; }
+    public ClothingStateCapabilities? EffectiveCapabilities { get; }
 
     internal GarmentVariant(
         string canonicalKey,
         string archetypeId,
         IReadOnlyDictionary<GarmentModifierKind, string> modifiers,
-        CoverageMask effectiveCoverage)
+        CoverageMask effectiveCoverage,
+        string? catalogVersion = null,
+        string? assemblyId = null,
+        ClothingStateCapabilities? effectiveCapabilities = null)
     {
         CanonicalKey = canonicalKey;
         ArchetypeId = archetypeId;
         Modifiers = modifiers;
         EffectiveCoverage = effectiveCoverage;
+        CatalogVersion = catalogVersion;
+        AssemblyId = assemblyId;
+        EffectiveCapabilities = effectiveCapabilities;
     }
+
+    internal GarmentVariant WithCoverage(CoverageMask coverage) =>
+        new(CanonicalKey, ArchetypeId, Modifiers, coverage, CatalogVersion, AssemblyId, EffectiveCapabilities);
 }
 
 public sealed record GarmentInstance
