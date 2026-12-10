@@ -36,7 +36,8 @@ public static class AccessoriesCatalog
                 allowedAsms,
                 new GarmentConstructionProfile(fit, bulk, vent, comp, dressTags, headwearGeometry: headwear),
                 CatalogBuilderHelpers.Thermal(id, clo, cloMin, cloMax, ret, retMin, retMax, fcl, fclMin, fclMax, mass, massMin, massMax, note),
-                supportsAsymmetricSingleSide: supportsAsymmetric);
+                supportsAsymmetricSingleSide: supportsAsymmetric,
+                shortDescription: note);
 
         var bothHandsFull = new CoverageMaskBuilder(anatomy)
             .AddSegment(PhysiologicalSegmentId.LHand, 1.0)

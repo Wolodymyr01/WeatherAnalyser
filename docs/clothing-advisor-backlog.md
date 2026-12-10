@@ -1,6 +1,6 @@
 # Clothing Advisor — canonical task dependency matrix
 
-Program #67; epics #68–81. This matrix supersedes coarse dependency notes in issue bodies. Edges are completion gates for the dependent deliverable; preparatory work may start earlier. All tasks post-1.0. No native dependency API exposed by connector.
+Program #67 and epics #68–81. This matrix tracks completion gates for implementation. Preparatory work may start earlier. All tasks are post-1.0. The [program issue](https://github.com/Wolodymyr01/WeatherAnalyser/issues/67) records the current scope split.
 
 | Task | Requires |
 |---|---|
@@ -39,7 +39,7 @@ Program #67; epics #68–81. This matrix supersedes coarse dependency notes in i
 | #114 | #83, #86, #113 |
 | #115 | #82, #87 |
 | #116 | #87, #88 |
-| #117 | #105, #106, #108, #109, #110, #113, #128, #129, #130 |
+| #117 | #105, #106, #108, #109, #110, #113 |
 | #118 | #83, #87, #113 |
 | #119 | #92, #113, #115, #116, #117, #118 |
 | #120 | #87, #112, #114, #119 |
@@ -48,7 +48,7 @@ Program #67; epics #68–81. This matrix supersedes coarse dependency notes in i
 | #123 | #84, #87, #121, #122 |
 | #124 | #84, #92, #121 |
 | #125 | #84, #122 |
-| #126 | #87, #120, #121 |
+| #126 | #87, #120 |
 | #127 | #121, #122, #123, #124, #125, #126 |
 | #128 | #94 |
 | #129 | #87, #128 |
@@ -113,3 +113,22 @@ Program #67; epics #68–81. This matrix supersedes coarse dependency notes in i
 | #191 | #183, #184, #185, #189, #190 |
 
 Release gates: 1.1 #182 plus all 1.1 tasks; 1.2 #177 #178 #174 #165 and all 1.2 tasks; 1.3 #134 #175 and all 1.3 tasks; 1.4 #191 and all 1.4 tasks. Each gate requires previous release acceptance. #186–188 closed duplicates; canonical #183–185. Matrix checked for cycles.
+
+## Research deliverables in the current backlog
+
+- #115 delivers the versioned research activity catalog and deterministic transitions. #128–#130 build and verify the weather components. #117 consumes explicit phase boundary inputs and can complete independently of the weather components.
+- #120 checks pinned solver parity, transient convergence and documented chamber comparisons. #121–#127 deliver research comfort and risk assessment with deterministic scenarios. #126 checks physiological inputs independently from comfort and leaves production eligibility disabled.
+- Later backlog tasks can build and verify study fixtures, estimators and constraint integration on versioned research scenarios. #145 can exercise eligibility with deterministic fixtures. Real research and unsupported outcomes remain ineligible for recommendations. #176 verifies the integrated research reference cases. Release approval still applies to every feature that ships.
+
+## Post-backlog validation and activation
+
+These are scheduled after current implementation tasks and appear only as downstream work. The original issue numbers in their descriptions record where the gaps were found.
+
+| Follow-up | Requires after the current backlog |
+|---|---|
+| [#194](https://github.com/Wolodymyr01/WeatherAnalyser/issues/194) Garment data and measured clothing heat transfer | Current backlog |
+| [#195](https://github.com/Wolodymyr01/WeatherAnalyser/issues/195) Weather-to-physiology handoff and sourced activity | Current backlog |
+| [#196](https://github.com/Wolodymyr01/WeatherAnalyser/issues/196) Independent physiology and comfort calibration | #194 and #195 |
+| [#197](https://github.com/Wolodymyr01/WeatherAnalyser/issues/197) Production physiological risk eligibility | #196 |
+
+Any production use of physiological eligibility requires an approved decision under #197 for the intended scenario and population. Release review can accept a scope with research diagnostics and eligibility disabled.

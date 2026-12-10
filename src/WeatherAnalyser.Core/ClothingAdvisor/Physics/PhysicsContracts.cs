@@ -147,6 +147,8 @@ public sealed record OutfitPhysicsEvaluation
     public IReadOnlyList<string> Warnings { get; }
     public IReadOnlyList<string> UnsupportedReasons { get; }
     public IReadOnlyList<string> AppliedInteractions { get; }
+    public ClothingPhysicsEnvironment? Environment { get; }
+    public string? MaterialsVersion { get; }
 
     public OutfitPhysicsEvaluation(
         string anatomyVersion,
@@ -162,7 +164,9 @@ public sealed record OutfitPhysicsEvaluation
         ProvenanceTier worstProvenanceTier,
         IReadOnlyList<string> warnings,
         IReadOnlyList<string> unsupportedReasons,
-        IReadOnlyList<string> appliedInteractions)
+        IReadOnlyList<string> appliedInteractions,
+        ClothingPhysicsEnvironment? environment = null,
+        string? materialsVersion = null)
     {
         AnatomyVersion = anatomyVersion;
         CatalogVersion = catalogVersion;
@@ -180,5 +184,7 @@ public sealed record OutfitPhysicsEvaluation
         Warnings = new ReadOnlyCollection<string>(warnings.ToList());
         UnsupportedReasons = new ReadOnlyCollection<string>(unsupportedReasons.ToList());
         AppliedInteractions = new ReadOnlyCollection<string>(appliedInteractions.ToList());
+        Environment = environment;
+        MaterialsVersion = materialsVersion;
     }
 }

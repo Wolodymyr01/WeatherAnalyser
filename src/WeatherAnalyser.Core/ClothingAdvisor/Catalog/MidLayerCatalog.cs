@@ -33,7 +33,8 @@ public static class MidLayerCatalog
                 defaultAsm,
                 allowedAsms,
                 new GarmentConstructionProfile(fit, bulk, vent, comp, dressTags),
-                CatalogBuilderHelpers.Thermal(id, clo, cloMin, cloMax, ret, retMin, retMax, fcl, fclMin, fclMax, mass, massMin, massMax, note));
+                CatalogBuilderHelpers.Thermal(id, clo, cloMin, cloMax, ret, retMin, retMax, fcl, fclMin, fclMax, mass, massMin, massMax, note),
+                shortDescription: note);
 
         var fitMods = new[] { "close", "regular", "relaxed" };
         var fullUpper = CatalogBuilderHelpers.FullUpperTorsoAndArms(anatomy, 0.90).Build();

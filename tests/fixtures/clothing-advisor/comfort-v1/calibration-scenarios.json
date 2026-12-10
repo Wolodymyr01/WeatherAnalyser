@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "comfort-calibration-v1",
+  "comfortVersion": "comfort-v1",
+  "riskPolicyVersion": "risk-policy-v1",
+  "issue": "#127",
+  "evidence": "Engineering regression scenarios driven by JOS-3 simulations. No human calibration data.",
+  "scenarios": [
+    {
+      "caseId": "neutral_sedentary_60m",
+      "expectedCheckpointOutcome": "Safe",
+      "expectedOverallSensationMin": -0.6,
+      "expectedOverallSensationMax": 0.6,
+      "expectedOverallComfortMin": 1.5,
+      "expectedLocalCompensationViolation": false
+    },
+    {
+      "caseId": "cold_outdoor_walk_60m",
+      "expectedCheckpointOutcome": "Safe",
+      "expectedOverallSensationMin": -3.5,
+      "expectedOverallSensationMax": -0.8,
+      "expectedOverallComfortMax": 0.5,
+      "expectedLocalCompensationViolation": true
+    },
+    {
+      "caseId": "warm_humid_exercise_60m",
+      "expectedCheckpointOutcome": "Warning",
+      "expectedOverallSensationMin": 0.6,
+      "expectedOverallSensationMax": 3.5,
+      "expectedRiskRule": "risk.mean_wettedness_warn"
+    },
+    {
+      "caseId": "asymmetric_cold_left_hand_60m",
+      "expectedCheckpointOutcome": "Unsafe",
+      "expectedRiskRule": "risk.extremity_numbness_unsafe",
+      "expectedAffectedSide": "Left",
+      "expectedLocalCompensationViolation": true
+    },
+    {
+      "caseId": "transient_indoor_outdoor_90m",
+      "expectedCheckpointOutcome": "Safe",
+      "expectedPeakDiscomfortGreaterThanFinal": true
+    }
+  ]
+}

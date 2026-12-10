@@ -34,7 +34,8 @@ public static class BaseLayerCatalog
                 defaultAsm,
                 allowedAsms,
                 new GarmentConstructionProfile(fit, bulk, vent, comp, dressTags),
-                CatalogBuilderHelpers.Thermal(id, clo, cloMin, cloMax, ret, retMin, retMax, fcl, fclMin, fclMax, mass, massMin, massMax, note));
+                CatalogBuilderHelpers.Thermal(id, clo, cloMin, cloMax, ret, retMin, retMax, fcl, fclMin, fclMax, mass, massMin, massMax, note),
+                shortDescription: note);
 
         var stdFit = new[] { "close", "regular", "relaxed" };
         var baseFabric = new[] { "cotton", "merino", "synthetic" };

@@ -36,6 +36,22 @@ public static class FootwearThermalModel
         _ => 0.70
     };
 
+    public static double ResolveSoleThicknessMultiplier(GarmentVariant? footwearVariant)
+    {
+        if (footwearVariant is null ||
+            !footwearVariant.Modifiers.TryGetValue(GarmentModifierKind.SoleThickness, out var preset))
+            return 1.0;
+
+        return preset switch
+        {
+            "thin" => 0.65,
+            "standard" => 1.00,
+            "thick" => 1.45,
+            "platform" => 1.90,
+            _ => 1.00
+        };
+    }
+
     /// <summary>
     /// Evaluates the sole + ground-contact path on foot.{side}.sole.
     /// </summary>
@@ -45,7 +61,8 @@ public static class FootwearThermalModel
         SensitivityInterval sockStackDryM2KPerW,
         SensitivityInterval sockStackEvapM2PaPerW,
         ClothingPhysicsEnvironment env,
-        SurfaceAirLayerProperties surfaceAir)
+        SurfaceAirLayerProperties surfaceAir,
+        GarmentVariant? footwearVariant = null)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(env);
@@ -62,8 +79,9 @@ public static class FootwearThermalModel
             var soleAsm = catalog.Materials.GetAssembly(fw.SoleMaterialAssemblyId);
             var soleFabric = catalog.Materials.GetFabric(soleAsm.Layers[0].FabricId);
             var refThickM = soleFabric.Properties.Thickness.Quantity?.Value ?? 0.015;
-            var actualThickM = fw.SoleThicknessM.Quantity?.Value ?? refThickM;
-            var thickRatio = Math.Clamp(actualThickM / Math.Max(0.002, refThickM), 0.35, 3.0);
+            var baseThickM = fw.SoleThicknessM.Quantity?.Value ?? refThickM;
+            var actualThickM = Math.Clamp(baseThickM * ResolveSoleThicknessMultiplier(footwearVariant), 0.004, 0.065);
+            var thickRatio = Math.Clamp(actualThickM / Math.Max(0.002, refThickM), 0.25, 4.5);
 
             var baseRct = soleFabric.Properties.DryThermalResistance;
             var nominalBase = baseRct.Quantity?.Value ?? 0.065;
@@ -120,14 +138,31 @@ public static class FootwearThermalModel
     }
 
     /// <summary>
-    /// Returns effective air permeability (L/(m2*s)) for the footwear upper path based on FootwearVentilationClass.
+    /// Returns effective air permeability (L/(m2*s)) for the footwear upper path based on
+    /// FootwearVentilationClass and optional FootwearExposure variant modifier.
     /// </summary>
-    public static double GetUpperEffectiveAirPermeability(FootwearFitProfile fwFit) => fwFit.Ventilation switch
+    public static double GetUpperEffectiveAirPermeability(FootwearFitProfile fwFit, GarmentVariant? footwearVariant = null)
     {
-        FootwearVentilationClass.Open => 450.0,
-        FootwearVentilationClass.Mesh => 220.0,
-        FootwearVentilationClass.Closed => 12.0,
-        FootwearVentilationClass.Sealed => 0.5,
-        _ => 25.0
-    };
+        if (footwearVariant is not null &&
+            footwearVariant.Modifiers.TryGetValue(GarmentModifierKind.FootwearExposure, out var exposure))
+        {
+            return exposure switch
+            {
+                "minimal" => 480.0,
+                "open_strapped" => 400.0,
+                "semi_closed" => 280.0,
+                "closed_toe_vented" => 180.0,
+                _ => 320.0
+            };
+        }
+
+        return fwFit.Ventilation switch
+        {
+            FootwearVentilationClass.Open => 450.0,
+            FootwearVentilationClass.Mesh => 220.0,
+            FootwearVentilationClass.Closed => 12.0,
+            FootwearVentilationClass.Sealed => 0.5,
+            _ => 25.0
+        };
+    }
 }

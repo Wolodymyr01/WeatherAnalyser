@@ -153,7 +153,9 @@ public static class ClothingPhysicsEngine
             worstOverallTier,
             warnings.Distinct(StringComparer.Ordinal).ToList(),
             unsupportedReasons,
-            interactions.OrderBy(x => x, StringComparer.Ordinal).ToList());
+            interactions.OrderBy(x => x, StringComparer.Ordinal).ToList(),
+            environment,
+            catalog.Materials.Version);
 
         SubzoneThermalProperties EvaluatePath(BodySubzone subzone, IReadOnlyList<SubzoneLayerEntry> layers)
         {
@@ -209,7 +211,7 @@ public static class ClothingPhysicsEngine
             var outerAssembly = catalog.Materials.GetAssembly(outerLayer.Local.AssemblyId);
             var effectiveOuterAirPerm = outerLayer.Local.AirPermeabilityLPerM2S;
             if (isFootUpper && outerLayer.CatalogEntry.Construction.FootwearFit is { } fwUpper)
-                effectiveOuterAirPerm = FootwearThermalModel.GetUpperEffectiveAirPermeability(fwUpper);
+                effectiveOuterAirPerm = FootwearThermalModel.GetUpperEffectiveAirPermeability(fwUpper, outerLayer.Instance.Variant);
 
             if (layerInfos.Count > 1 &&
                 (outerAssembly.WindBarrier >= WindBarrierClass.WindResistant ||
@@ -254,6 +256,7 @@ public static class ClothingPhysicsEngine
             var sockDry = SensitivityInterval.Exact(0.0);
             var sockEvap = SensitivityInterval.Exact(0.0);
             CatalogGarmentEntry? footwearOnSole = null;
+            GarmentVariant? footwearVariantOnSole = null;
             bool hasEvapFallback = false;
             var worstZoneTier = ProvenanceTier.A;
             double maxFcl = 1.0;
@@ -314,7 +317,10 @@ public static class ClothingPhysicsEngine
                 if (isFootSole)
                 {
                     if (catEntry.Archetype.Family == GarmentFamily.Footwear)
+                    {
                         footwearOnSole = catEntry;
+                        footwearVariantOnSole = inst.Variant;
+                    }
                     else
                     {
                         sockDry = SensitivityInterval.Add(sockDry, layerDryWet);
@@ -331,7 +337,7 @@ public static class ClothingPhysicsEngine
             if (isFootSole)
             {
                 var soleEval = FootwearThermalModel.EvaluateSolePath(
-                    catalog, footwearOnSole, sockDry, sockEvap, environment, surfaceAir);
+                    catalog, footwearOnSole, sockDry, sockEvap, environment, surfaceAir, footwearVariantOnSole);
                 if (soleEval.HasWaterIngressWarning)
                     warnings.Add($"Standing water ({environment.GroundContact?.StandingWaterDepthM:0.###} m) exceeds footwear waterproof height on '{subzone.Id}'.");
 
