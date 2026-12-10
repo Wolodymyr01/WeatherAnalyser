@@ -56,6 +56,8 @@ internal static partial class Program
         ProbabilityCounts();
         AdvancedStatistics();
         StatisticalReferenceFixtureChecks();
+        ScientificFoundationChecks();
+        ClothingAdvisorDomainChecks();
         CorrelationChecks();
         SearchRelevanceChecks();
         CityLocalizerChecks();

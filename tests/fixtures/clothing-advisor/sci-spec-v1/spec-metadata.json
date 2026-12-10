@@ -1,0 +1,50 @@
+{
+  "specVersion": "sci-spec-v1",
+  "semver": "1.0.0",
+  "issue": "#87",
+  "parentEpic": "#68",
+  "program": "#67",
+  "selectedStack": {
+    "physiologicalModel": "JOS-3",
+    "referenceOraclePackage": "pythermalcomfort==3.0.0",
+    "clothingPhysicsStandard": "ISO 9920:2007 (+ Cor 1:2008)",
+    "metabolicRateStandard": "ISO 8996:2021",
+    "localComfortModel": "Zhang et al. (2009-2010) Parts I-III",
+    "coldSafetyStandard": "ISO 11079:2007",
+    "heatSafetyStandard": "ISO 7933:2023"
+  },
+  "siConstants": {
+    "cloToM2KPerW": 0.155,
+    "metToWPerM2": 58.15,
+    "lewisRatioKPerPa": 0.0165
+  },
+  "referenceAdult": {
+    "profileId": "ref-adult-v1",
+    "heightM": 1.72,
+    "weightKg": 74.43,
+    "fatPct": 15.0,
+    "ageYears": 20,
+    "sex": "male",
+    "cardiacIndex": 2.59,
+    "totalBsaM2": 1.86897
+  },
+  "segments": [
+    { "id": "Head", "bilateralPair": null, "bsaM2": 0.110057, "areaFraction": 0.058887 },
+    { "id": "Neck", "bilateralPair": null, "bsaM2": 0.029015, "areaFraction": 0.015525 },
+    { "id": "Chest", "bilateralPair": null, "bsaM2": 0.175091, "areaFraction": 0.093683 },
+    { "id": "Back", "bilateralPair": null, "bsaM2": 0.161084, "areaFraction": 0.086188 },
+    { "id": "Pelvis", "bilateralPair": null, "bsaM2": 0.221115, "areaFraction": 0.118308 },
+    { "id": "LShoulder", "bilateralPair": "RShoulder", "bsaM2": 0.096050, "areaFraction": 0.051392 },
+    { "id": "LArm", "bilateralPair": "RArm", "bsaM2": 0.063033, "areaFraction": 0.033726 },
+    { "id": "LHand", "bilateralPair": "RHand", "bsaM2": 0.050026, "areaFraction": 0.026767 },
+    { "id": "RShoulder", "bilateralPair": "LShoulder", "bsaM2": 0.096050, "areaFraction": 0.051392 },
+    { "id": "RArm", "bilateralPair": "LArm", "bsaM2": 0.063033, "areaFraction": 0.033726 },
+    { "id": "RHand", "bilateralPair": "LHand", "bsaM2": 0.050026, "areaFraction": 0.026767 },
+    { "id": "LThigh", "bilateralPair": "RThigh", "bsaM2": 0.209109, "areaFraction": 0.111884 },
+    { "id": "LLeg", "bilateralPair": "RLeg", "bsaM2": 0.112058, "areaFraction": 0.059957 },
+    { "id": "LFoot", "bilateralPair": "RFoot", "bsaM2": 0.056029, "areaFraction": 0.029979 },
+    { "id": "RThigh", "bilateralPair": "LThigh", "bsaM2": 0.209109, "areaFraction": 0.111884 },
+    { "id": "RLeg", "bilateralPair": "LLeg", "bsaM2": 0.112058, "areaFraction": 0.059957 },
+    { "id": "RFoot", "bilateralPair": "LFoot", "bsaM2": 0.056029, "areaFraction": 0.029979 }
+  ]
+}

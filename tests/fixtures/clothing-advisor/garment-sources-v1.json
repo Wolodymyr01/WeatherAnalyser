@@ -1,0 +1,213 @@
+{
+  "schemaVersion": "garment-sources-v1",
+  "issue": "#85",
+  "canonicalUnits": {
+    "thermalResistance": "m2*K/W",
+    "cloToSiFactor": 0.155,
+    "evaporativeResistance": "m2*Pa/W",
+    "permeabilityIndex": "dimensionless",
+    "lewisRatioKPerPa": 0.0165,
+    "clothingAreaFactor": "dimensionless",
+    "airPermeabilityAt100Pa": "L/(m2*s)",
+    "fabricArealMass": "kg/m2",
+    "garmentMass": "kg",
+    "thickness": "m"
+  },
+  "provenanceTiers": [
+    {
+      "tier": "A",
+      "label": "Measured",
+      "description": "Direct thermal manikin (ISO 15831) or guarded hotplate (ISO 11092) measurement.",
+      "isStatisticalConfidenceInterval": false
+    },
+    {
+      "tier": "B",
+      "label": "AnalogueSource",
+      "description": "Adapted from closely matching measured garment or fabric.",
+      "isStatisticalConfidenceInterval": false
+    },
+    {
+      "tier": "C",
+      "label": "CalibratedEstimate",
+      "description": "Derived from physics or regression equations calibrated against manikin measurements.",
+      "isStatisticalConfidenceInterval": false
+    },
+    {
+      "tier": "D",
+      "label": "EngineeringEstimate",
+      "description": "First-principles or bounded expert estimate where direct measurements are unavailable.",
+      "isStatisticalConfidenceInterval": false
+    }
+  ],
+  "sources": [
+    {
+      "id": "SRC-ISO9920",
+      "citation": "ISO 9920:2007 with Cor 1:2008",
+      "granularity": "ensemble_and_garment",
+      "parameters": [
+        "I_cl",
+        "R_e_total",
+        "f_cl"
+      ],
+      "redistributionPolicy": "equations_and_citations_only_no_verbatim_tables",
+      "locator": "https://www.iso.org/standard/39257.html",
+      "coverage": "Ensemble estimation standard and garment reference method",
+      "availability": "method_only",
+      "originalUnits": {
+        "I_cl": "clo and m2*K/W",
+        "R_e_total": "m2*kPa/W",
+        "f_cl": "dimensionless"
+      },
+      "missingParameters": [
+        "Local panel resistance",
+        "Independent local calibration"
+      ]
+    },
+    {
+      "id": "SRC-MCCULLOUGH-1985",
+      "citation": "McCullough, Jones & Huck (1985), ASHRAE Transactions 91, 29–47",
+      "granularity": "garment_and_ensemble",
+      "parameters": [
+        "I_cl_u",
+        "f_cl"
+      ],
+      "redistributionPolicy": "citation_only_until_dataset_rights_verified",
+      "locator": "https://doczz.net/doc/4679718/mccullough-et-al-1985-a-comprehensive-data-base-for-estim",
+      "coverage": "Garment and ensemble manikin data in still air",
+      "availability": "source_reviewed_values_not_imported",
+      "originalUnits": {
+        "I_cl_u": "clo",
+        "f_cl": "dimensionless"
+      },
+      "missingParameters": [
+        "Local dry or evaporative resistance",
+        "Modern technical shells"
+      ]
+    },
+    {
+      "id": "SRC-LU-2015-LOCAL",
+      "citation": "Lu et al. (2015), Clothing resultant thermal insulation, Part II",
+      "granularity": "local_segmented",
+      "parameters": [
+        "I_cl_resultant_local",
+        "air_speed",
+        "walking_speed"
+      ],
+      "redistributionPolicy": "citation_only_until_dataset_rights_verified",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/25605409/",
+      "coverage": "Local manikin resultant dry insulation by wind and body movement",
+      "availability": "source_reviewed_values_not_imported",
+      "originalUnits": {
+        "I_cl_resultant_local": "m2*K/W",
+        "air_speed": "m/s",
+        "walking_speed": "m/s"
+      },
+      "missingParameters": [
+        "Evaporative resistance",
+        "Transfer to untested garment constructions"
+      ]
+    },
+    {
+      "id": "SRC-WANG-2011-ENSEMBLE",
+      "citation": "Wang et al. (2011), Determination of clothing evaporative resistance on a sweating thermal manikin",
+      "granularity": "ensemble",
+      "parameters": [
+        "R_e_total",
+        "ensemble_dry_insulation"
+      ],
+      "redistributionPolicy": "citation_only_until_dataset_rights_verified",
+      "locator": "https://doi.org/10.1093/annhyg/mer034",
+      "coverage": "Five vocational ensembles measured under isothermal conditions",
+      "availability": "source_reviewed_values_not_imported",
+      "originalUnits": {
+        "R_e_total": "m2*Pa/W",
+        "ensemble_dry_insulation": "clo"
+      },
+      "missingParameters": [
+        "Local fit and gap coefficients",
+        "Subzero evaporative behavior"
+      ]
+    },
+    {
+      "id": "SRC-KUKLANE-FOOTWEAR",
+      "citation": "Kuklane (1999), The use of a thermal foot model for footwear insulation and sweat effects",
+      "granularity": "footwear_local",
+      "parameters": [
+        "I_foot_local"
+      ],
+      "redistributionPolicy": "citation_only_until_dataset_rights_verified",
+      "locator": "https://doi.org/10.2114/jpa.18.161",
+      "coverage": "Thermal foot model, footwear insulation under dry and sweating conditions",
+      "availability": "source_reviewed_values_not_imported",
+      "originalUnits": {
+        "I_foot_local": "m2*K/W"
+      },
+      "missingParameters": [
+        "Separated evaporative resistance",
+        "Ground-contact coefficient across surfaces"
+      ]
+    },
+    {
+      "id": "SRC-ISO11092-FABRICS",
+      "citation": "ISO 11092:2026, sweating guarded hotplate method",
+      "granularity": "material_fabric",
+      "parameters": [
+        "R_ct",
+        "R_et"
+      ],
+      "redistributionPolicy": "cited_academic_parameterization",
+      "locator": "https://www.iso.org/standard/85998.html",
+      "coverage": "Fabric, film, coating or layered specimen in steady state",
+      "availability": "method_only",
+      "originalUnits": {
+        "R_ct": "m2*K/W",
+        "R_et": "m2*Pa/W"
+      },
+      "missingParameters": [
+        "Air permeability",
+        "Garment geometry and motion",
+        "Fit or coverage"
+      ]
+    },
+    {
+      "id": "SRC-WETTING-LITERATURE",
+      "citation": "Bröde et al. (2008), Dry and wet heat transfer through clothing under cold conditions",
+      "granularity": "fabric_and_manikin",
+      "parameters": [
+        "heat_loss_density",
+        "air_temperature"
+      ],
+      "redistributionPolicy": "citation_only_until_dataset_rights_verified",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/18394328/",
+      "coverage": "Two-layer ensembles tested on manikins with dry and wet conditions",
+      "availability": "source_reviewed_values_not_imported",
+      "originalUnits": {
+        "heat_loss_density": "W/m2",
+        "air_temperature": "degC"
+      },
+      "missingParameters": [
+        "Direct rain wetting curve",
+        "Universal wet insulation factor"
+      ]
+    }
+  ],
+  "parameterRecordRequirements": {
+    "requiredForNumericValue": [
+      "sourceId",
+      "sourceLocator",
+      "quantity",
+      "reportedUnit",
+      "canonicalUnit",
+      "measurementScope",
+      "provenanceTier",
+      "uncertaintyKind"
+    ],
+    "missingValue": "null",
+    "allowedUncertaintyKinds": [
+      "notReported",
+      "reportedMeasurementUncertainty",
+      "reportedStatisticalInterval",
+      "engineeringSensitivityRange"
+    ]
+  }
+}

@@ -26,3 +26,8 @@ TestResults/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Python spike / reference environments
+.venv/
+__pycache__/
+*.pyc
