@@ -54,7 +54,10 @@ public sealed record CompensationViolation(
 public sealed record BoundedCompensationEvaluation(
     bool IsCompensationAllowed,
     bool IsBlockedBySafetyOrUnsupported,
-    IReadOnlyList<CompensationViolation> Violations);
+    IReadOnlyList<CompensationViolation> Violations)
+{
+    public int LocalViolationCount => Violations.Count(violation => violation.SegmentId is not null);
+}
 
 public sealed record DurationDiscomfortSummary(
     double TotalDurationMinutes,

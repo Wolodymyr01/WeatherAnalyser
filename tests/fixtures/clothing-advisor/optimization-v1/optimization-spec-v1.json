@@ -1,0 +1,26 @@
+{
+  "fixtureVersion": "optimization-spec-v1",
+  "engineVersion": "opt-engine-v1",
+  "rankingVersion": "opt-ranking-v1",
+  "benchmarkTargets": {
+    "exhaustiveScenarioCount": 4,
+    "referenceKitsPerScenario": 192,
+    "minMeanTop1RecallRate": 1.0,
+    "minMeanTop3RecallRate": 0.90,
+    "maxCompositeScoreRegret": 0.02
+  },
+  "nearNeighborPolicy": {
+    "maxAlternatives": 4,
+    "maxWeightedObjectiveDistance": 0.22,
+    "maxCompositeScoreDelta": 0.08,
+    "minCompositionJaccardDistance": 0.10
+  },
+  "paretoPolicy": {
+    "maxParetoAlternatives": 3,
+    "minCompositionJaccardDistance": 0.10
+  },
+  "limitations": [
+    "Deterministic small-space benchmark uses EligibilityGateMode.ResearchCheckpointFixtureOnly; production eligibility stays fail-closed until #197.",
+    "Wall-clock speedup is diagnostic on local hardware; recall and composite score regret are the deterministic regression gates."
+  ]
+}

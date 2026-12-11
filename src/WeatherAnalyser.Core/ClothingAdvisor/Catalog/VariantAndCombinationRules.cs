@@ -400,7 +400,7 @@ public static class VariantGeometryResolver
 public sealed record CatalogConstraintProfile(
     IReadOnlyList<string>? ExcludedArchetypeIds = null,
     IReadOnlyList<string>? RequiredArchetypeIds = null,
-    string? RequiredDressCodeTag = null,
+    DressCode AllowedDressCodes = DressCode.None,
     bool RequireWaterproofOuterwear = false);
 
 /// <summary>
@@ -433,8 +433,8 @@ public static class CatalogCompatibilityRules
                 rules.Add(CreateExcludedArchetypeHardRule(constraints.ExcludedArchetypeIds));
             if (constraints.RequiredArchetypeIds is { Count: > 0 })
                 rules.Add(CreateRequiredArchetypeHardRule(constraints.RequiredArchetypeIds));
-            if (!string.IsNullOrWhiteSpace(constraints.RequiredDressCodeTag))
-                rules.Add(CreateDressCodeHardRule(catalog, constraints.RequiredDressCodeTag));
+            if (constraints.AllowedDressCodes != DressCode.None)
+                rules.Add(CreateDressCodeHardRule(catalog, constraints.AllowedDressCodes));
             if (constraints.RequireWaterproofOuterwear)
                 rules.Add(CreateWaterproofOuterHardRule(catalog));
         }
@@ -636,13 +636,14 @@ public static class CatalogCompatibilityRules
                 OptionalRelaxationHint: $"Add required archetype(s) [{string.Join(", ", missing)}] or explicitly relax requirement.");
         });
 
-    private static CompatibilityRule CreateDressCodeHardRule(ModularGarmentCatalog catalog, string requiredTag)
+    private static CompatibilityRule CreateDressCodeHardRule(ModularGarmentCatalog catalog, DressCode allowedCodes)
     {
-        var normalized = requiredTag.Trim().ToLowerInvariant();
+        allowedCodes.ValidateDefinedFlags();
+        var formatted = allowedCodes.ToString();
         return new(
             "hard.dress_code_context",
             CompatibilityRuleCategory.HardConstraint,
-            $"Visible garments must satisfy the required '{normalized}' dress-code context.",
+            $"Visible garments must satisfy the required '{formatted}' dress-code context.",
             ctx =>
             {
                 var offending = new List<string>();
@@ -652,7 +653,7 @@ public static class CatalogCompatibilityRules
                         continue;
                     if (entry.Archetype.Family == GarmentFamily.Underwear || g.Slot == LayerSlot.SkinContact)
                         continue;
-                    if (!entry.Construction.DressCodeTags.Contains(normalized, StringComparer.Ordinal))
+                    if (!entry.Construction.DressCodes.MatchesAny(allowedCodes))
                         offending.Add(g.InstanceId);
                 }
                 if (offending.Count == 0)
@@ -661,9 +662,9 @@ public static class CatalogCompatibilityRules
                 return new CompatibilityViolation(
                     "hard.dress_code_context",
                     CompatibilityRuleCategory.HardConstraint,
-                    $"Garment(s) [{string.Join(", ", offending)}] do not match required dress code '{normalized}'.",
+                    $"Garment(s) [{string.Join(", ", offending)}] do not match required dress code '{formatted}'.",
                     offending,
-                    OptionalRelaxationHint: $"Replace non-conforming garment(s) or explicitly relax dress code '{normalized}'.");
+                    OptionalRelaxationHint: $"Replace non-conforming garment(s) or explicitly relax dress code '{formatted}'.");
             });
     }
 

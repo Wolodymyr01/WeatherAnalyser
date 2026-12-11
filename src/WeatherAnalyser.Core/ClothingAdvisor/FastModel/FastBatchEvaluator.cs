@@ -11,7 +11,8 @@ public sealed record FastBatchCandidate(
     string CandidateId,
     IReadOnlyList<GarmentInstance> Garments,
     OutfitState? OutfitState,
-    IReadOnlyList<(string PhaseId, double DurationSec, ClothingPhysicsEnvironment Environment, ActivityDefinition Activity)> Phases);
+    IReadOnlyList<(string PhaseId, double DurationSec, ClothingPhysicsEnvironment Environment, ActivityDefinition Activity)> Phases,
+    IReadOnlyList<OutfitState>? PhaseStates = null);
 
 public sealed record FastBatchCandidateResult(
     string CandidateId,
@@ -44,6 +45,8 @@ public static class FastBatchEvaluator
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(versionStamp);
+        if (candidates.Any(candidate => candidate.PhaseStates is { } states && states.Count != candidate.Phases.Count))
+            throw new ArgumentException("Candidate phase states must align with its exposure phases.", nameof(candidates));
 
         var sw = Stopwatch.StartNew();
         var profile = anthropometry ?? AnthropometryProfile.ReferenceAdultV1;
@@ -80,7 +83,7 @@ public static class FastBatchEvaluator
 
             string? cacheKey = canCache
                 ? FastCacheKey.Compute(versionStamp, FastModelVersions.EstimatorVersion, cal,
-                    profile, target, cand.Garments, cand.OutfitState, placeholderPhases, catalog)
+                    profile, target, cand.Garments, cand.OutfitState, placeholderPhases, catalog, cand.PhaseStates)
                 : null;
 
             if (cache is not null && cacheKey is not null && cache.TryGet(cacheKey, out var cached) && cached is not null)
@@ -96,7 +99,8 @@ public static class FastBatchEvaluator
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var ph = cand.Phases[p];
-                var physics = ph.Environment is null ? null : ClothingPhysicsEngine.Evaluate(catalog, cand.Garments, cand.OutfitState, ph.Environment);
+                var state = cand.PhaseStates is { } phaseStates ? phaseStates[p] : cand.OutfitState;
+                var physics = ph.Environment is null ? null : ClothingPhysicsEngine.Evaluate(catalog, cand.Garments, state, ph.Environment);
                 fullPhases[p] = new FastThermalPhaseInput(ph.PhaseId, ph.DurationSec, physics!, ph.Environment!, ph.Activity);
             }
 

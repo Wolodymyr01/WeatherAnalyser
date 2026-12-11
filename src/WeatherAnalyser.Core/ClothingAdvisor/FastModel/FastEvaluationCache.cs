@@ -35,7 +35,8 @@ public static class FastCacheKey
         IReadOnlyList<GarmentInstance> garments,
         OutfitState? outfitState,
         IReadOnlyList<FastThermalPhaseInput> phases,
-        ModularGarmentCatalog catalog)
+        ModularGarmentCatalog catalog,
+        IReadOnlyList<OutfitState>? phaseStates = null)
     {
         ArgumentNullException.ThrowIfNull(versionStamp);
         ArgumentException.ThrowIfNullOrWhiteSpace(estimatorVersion);
@@ -92,7 +93,6 @@ public static class FastCacheKey
         AppendDouble(hash, preferenceTarget.MaxAllowedLocalDeviation);
 
         // 4. Canonical sorted garment composition + states
-        var states = outfitState?.StatesByInstance;
         var sortedGarments = garments
             .OrderBy(g => g.Slot)
             .ThenBy(g => g.LayerRank)
@@ -129,31 +129,16 @@ public static class FastCacheKey
             }
             AppendInt32(hash, (int)g.Slot);
             AppendInt32(hash, g.LayerRank);
-            if (states is not null && states.TryGetValue(g.InstanceId, out var st))
-            {
-                AppendInt32(hash, (int)st.Status);
-                AppendInt32(hash, (int)st.Closure);
-                AppendInt32(hash, (int)st.Hood);
-                AppendInt32(hash, (int)st.Vents);
-                AppendInt32(hash, (int)st.Sleeves);
-                AppendInt32(hash, (int)st.Collar);
-            }
-            else
-            {
-                AppendInt32(hash, -1);
-            }
         }
-
-        var extraStates = states?.Values.Where(st => !sortedGarments.Any(g => g.InstanceId == st.InstanceId))
-            .OrderBy(st => st.InstanceId, StringComparer.Ordinal).ToArray() ?? [];
-        AppendInt32(hash, extraStates.Length);
-        foreach (var state in extraStates)
-            AppendString(hash, state.InstanceId);
 
         // 5. Phase sequence (exact inputs, including values near applicability boundaries)
         AppendInt32(hash, phases.Count);
-        foreach (var p in phases)
+        if (phaseStates is not null && phaseStates.Count != phases.Count)
+            throw new ArgumentException("Outfit states must align with phases.", nameof(phaseStates));
+        for (int i = 0; i < phases.Count; i++)
         {
+            var p = phases[i];
+            AppendState(phaseStates is null ? outfitState : phaseStates[i]);
             AppendString(hash, p.PhaseId);
             AppendDouble(hash, p.DurationSec);
             AppendString(hash, p.Activity.Id);
@@ -182,6 +167,23 @@ public static class FastCacheKey
         }
 
         return Convert.ToHexString(hash.GetHashAndReset());
+
+        void AppendState(OutfitState? state)
+        {
+            AppendInt32(hash, state?.StatesByInstance.Count ?? 0);
+            if (state is null)
+                return;
+            foreach (var item in state.StatesByInstance.Values.OrderBy(item => item.InstanceId, StringComparer.Ordinal))
+            {
+                AppendString(hash, item.InstanceId);
+                AppendInt32(hash, (int)item.Status);
+                AppendInt32(hash, (int)item.Closure);
+                AppendInt32(hash, (int)item.Hood);
+                AppendInt32(hash, (int)item.Vents);
+                AppendInt32(hash, (int)item.Sleeves);
+                AppendInt32(hash, (int)item.Collar);
+            }
+        }
     }
 
     private static void AppendCorrection(IncrementalHash hash, AffineCorrection correction)

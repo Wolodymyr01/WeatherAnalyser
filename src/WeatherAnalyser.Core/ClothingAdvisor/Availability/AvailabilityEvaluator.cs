@@ -116,7 +116,11 @@ public static class AvailabilityEvaluator
                     new CompatibilityViolation(id, category, unmet, [], requested.Rule.PreferencePenalty)));
         }
 
-        return new AvailabilityResolution(Array.AsReadOnly(decisions), diagnostics.AsReadOnly(), checks.AsReadOnly());
+        return new AvailabilityResolution(Array.AsReadOnly(decisions), diagnostics.AsReadOnly(), checks.AsReadOnly())
+        {
+            RequiredSelectors = Array.AsReadOnly(rules.Where(rule => rule.Rule.Kind == AvailabilityRuleKind.Require)
+                .Select(rule => rule.Rule.Selector).ToArray())
+        };
 
         bool IsKnown(GarmentVariant variant) =>
             string.Equals(catalogVersion, variant.CatalogVersion, StringComparison.Ordinal) && knownKeys.Contains(variant.CanonicalKey);

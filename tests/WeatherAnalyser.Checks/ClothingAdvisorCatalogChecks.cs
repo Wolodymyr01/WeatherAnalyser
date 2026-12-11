@@ -61,7 +61,7 @@ internal static partial class Program
         // ------------------------------------------------------------------
         // #97–#102 CA-03.02..07: All 6 garment family catalogs (~130 target)
         // ------------------------------------------------------------------
-        Equal(133, catalog.Entries.Count, "Default catalog v1 contains 133 approved archetypes");
+        Equal(135, catalog.Entries.Count, "Default catalog v1 contains 135 approved archetypes");
         Equal(10, catalog.GetByFamily(GarmentFamily.Underwear).Count, "Underwear archetype count");
         Equal(4, catalog.GetByFamily(GarmentFamily.BaseLayer).Count, "Thermal base-layer archetype count");
         Equal(10, catalog.GetByFamily(GarmentFamily.Top).Count, "Top archetype count");
@@ -71,7 +71,7 @@ internal static partial class Program
         Equal(4, catalog.GetByFamily(GarmentFamily.Skirt).Count, "Skirt archetype count");
         Equal(5, catalog.GetByFamily(GarmentFamily.Dress).Count, "Dress archetype count");
         Equal(4, catalog.GetByFamily(GarmentFamily.Suit).Count, "Suit archetype count");
-        Equal(16, catalog.GetByFamily(GarmentFamily.Footwear).Count, "Footwear archetype count");
+        Equal(18, catalog.GetByFamily(GarmentFamily.Footwear).Count, "Footwear archetype count");
         Equal(7, catalog.GetByFamily(GarmentFamily.Socks).Count, "Socks archetype count");
         Equal(20, catalog.GetByFamily(GarmentFamily.Accessory).Count, "Accessory archetype count");
 
@@ -195,7 +195,7 @@ internal static partial class Program
         var hardSoftStack = RegionalStackBuilder.Build(anatomy, [teeInst, ponchoInst]);
         var constraints = new CatalogConstraintProfile(
             ExcludedArchetypeIds: ["outer.rain_poncho"],
-            RequiredDressCodeTag: "business",
+            AllowedDressCodes: DressCode.Business,
             RequireWaterproofOuterwear: true);
         var hardSoftEval = CompatibilityEvaluator.Evaluate(
             new CompatibilityEvaluationContext([teeInst, ponchoInst], hardSoftStack, catalog.ArchetypesById),
@@ -224,7 +224,7 @@ internal static partial class Program
         True(audit.Findings.Any(finding => finding.Code == "audit.unresolved_modifier_option"),
             "Audit lists declared options without a matching catalog construction");
         True(audit.IsPassing, $"DefaultModularCatalog.V1 passes audit with 0 errors (errors: {string.Join("; ", audit.Errors.Select(e => e.Message))})");
-        Equal(133, audit.ApprovedArchetypes, "Audit reports 133 approved archetypes");
+        Equal(135, audit.ApprovedArchetypes, "Audit reports 135 approved archetypes");
         Equal(48, audit.CoveredSubzoneCount, "All 48 anatomy subzones are covered by approved archetypes");
         Equal(0, audit.UncoveredSubzoneIds.Count, "No uncovered anatomy subzones");
         True(audit.QuantityCountByProvenanceTier[ProvenanceTier.A] == 0, "No synthetic Tier A measurements in v1");
