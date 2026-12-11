@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "fast-calibration-v1",
+  "estimatorVersion": "fast-estimator-v1",
+  "referenceDatasetVersion": "fast-ref-dataset-v2",
+  "description": "Regression targets for CA-08 fast thermal approximation calibration (#137) and exhaustive small-space pruning benchmark (#139).",
+  "holdoutTargets": {
+    "minSpearmanRankCorrelation": 0.65,
+    "minTop2InTop3RecallRate": 0.80,
+    "maxMeanSkinMaeC": 2.5
+  },
+  "pruningBenchmarkTargets": {
+    "prunedTopK": 6,
+    "minMeanTop1RecallRate": 1.0,
+    "minMeanTop3RecallRate": 1.0,
+    "minSpearmanRankCorrelation": 0.70,
+    "provisionalOverallNetSpeedupFactor": 1.25
+  }
+}
