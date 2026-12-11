@@ -143,6 +143,15 @@ public static class CatalogCoverageAuditor
                     $"Archetype '{entry.Id}' is present in catalog but not marked IsApprovedForCatalog."));
             }
 
+            if (string.IsNullOrWhiteSpace(entry.ShortDescription))
+            {
+                findings.Add(new(
+                    "audit.missing_short_description",
+                    CatalogAuditSeverity.Error,
+                    entry.Id,
+                    $"Archetype '{entry.Id}' must provide a non-empty ShortDescription for UI presentation."));
+            }
+
             if (string.IsNullOrWhiteSpace(archetype.VisualAssetKey))
             {
                 findings.Add(new(

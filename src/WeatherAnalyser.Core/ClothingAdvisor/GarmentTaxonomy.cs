@@ -42,7 +42,9 @@ public enum GarmentModifierKind
     FabricClass = 4,
     WindResistance = 5,
     WaterResistance = 6,
-    Neckline = 7
+    Neckline = 7,
+    SoleThickness = 8,
+    FootwearExposure = 9
 }
 
 public sealed record ClothingStateCapabilities(

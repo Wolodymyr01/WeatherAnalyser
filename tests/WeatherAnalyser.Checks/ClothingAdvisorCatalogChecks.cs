@@ -61,7 +61,7 @@ internal static partial class Program
         // ------------------------------------------------------------------
         // #97–#102 CA-03.02..07: All 6 garment family catalogs (~130 target)
         // ------------------------------------------------------------------
-        Equal(132, catalog.Entries.Count, "Default catalog v1 contains 132 approved archetypes");
+        Equal(133, catalog.Entries.Count, "Default catalog v1 contains 133 approved archetypes");
         Equal(10, catalog.GetByFamily(GarmentFamily.Underwear).Count, "Underwear archetype count");
         Equal(4, catalog.GetByFamily(GarmentFamily.BaseLayer).Count, "Thermal base-layer archetype count");
         Equal(10, catalog.GetByFamily(GarmentFamily.Top).Count, "Top archetype count");
@@ -71,9 +71,36 @@ internal static partial class Program
         Equal(4, catalog.GetByFamily(GarmentFamily.Skirt).Count, "Skirt archetype count");
         Equal(5, catalog.GetByFamily(GarmentFamily.Dress).Count, "Dress archetype count");
         Equal(4, catalog.GetByFamily(GarmentFamily.Suit).Count, "Suit archetype count");
-        Equal(15, catalog.GetByFamily(GarmentFamily.Footwear).Count, "Footwear archetype count");
+        Equal(16, catalog.GetByFamily(GarmentFamily.Footwear).Count, "Footwear archetype count");
         Equal(7, catalog.GetByFamily(GarmentFamily.Socks).Count, "Socks archetype count");
         Equal(20, catalog.GetByFamily(GarmentFamily.Accessory).Count, "Accessory archetype count");
+
+        // Every catalog entry carries a non-empty ShortDescription for UI presentation
+        True(catalog.Entries.All(e => !string.IsNullOrWhiteSpace(e.ShortDescription)),
+            "Every catalog entry provides a non-empty ShortDescription");
+
+        // Open vs closed-toe sandal & FootwearExposure / SoleThickness checks
+        var openSandal = catalog.GetEntry("footwear.sandals_strapped");
+        var closedSandal = catalog.GetEntry("footwear.sandals_closed_toe");
+        True(closedSandal.Archetype.BaseCoverage.GetSubzoneCoverage("foot.left.toes") >
+             openSandal.Archetype.BaseCoverage.GetSubzoneCoverage("foot.left.toes"),
+            "Closed-toe sandals cover more toe area than open strapped sandals");
+
+        var flipFlopClosedReject = VariantGeometryResolver.TryResolve(
+            catalog, "footwear.flip_flops",
+            new Dictionary<GarmentModifierKind, string> { [GarmentModifierKind.FootwearExposure] = "closed_toe_vented" });
+        True(!flipFlopClosedReject.IsValid && flipFlopClosedReject.Failures.Any(f => f.RuleId == "var.disallowed_modifier_value"),
+            "Flip-flops reject closed_toe_vented exposure modifier");
+
+        var sandalSemiClosed = VariantGeometryResolver.TryResolve(
+            catalog, "footwear.sandals_strapped",
+            new Dictionary<GarmentModifierKind, string>
+            {
+                [GarmentModifierKind.FootwearExposure] = "semi_closed",
+                [GarmentModifierKind.SoleThickness] = "thick"
+            });
+        True(sandalSemiClosed.IsValid && sandalSemiClosed.Variant!.EffectiveCoverage.GetSubzoneCoverage("foot.right.toes") >= 0.69,
+            "Configurable sandal exposure and sole thickness resolve cleanly");
 
         // Footwear fit & sole metadata checks (#101)
         var dressOxfords = catalog.GetEntry("footwear.dress_oxfords");
@@ -197,7 +224,7 @@ internal static partial class Program
         True(audit.Findings.Any(finding => finding.Code == "audit.unresolved_modifier_option"),
             "Audit lists declared options without a matching catalog construction");
         True(audit.IsPassing, $"DefaultModularCatalog.V1 passes audit with 0 errors (errors: {string.Join("; ", audit.Errors.Select(e => e.Message))})");
-        Equal(132, audit.ApprovedArchetypes, "Audit reports 132 approved archetypes");
+        Equal(133, audit.ApprovedArchetypes, "Audit reports 133 approved archetypes");
         Equal(48, audit.CoveredSubzoneCount, "All 48 anatomy subzones are covered by approved archetypes");
         Equal(0, audit.UncoveredSubzoneIds.Count, "No uncovered anatomy subzones");
         True(audit.QuantityCountByProvenanceTier[ProvenanceTier.A] == 0, "No synthetic Tier A measurements in v1");

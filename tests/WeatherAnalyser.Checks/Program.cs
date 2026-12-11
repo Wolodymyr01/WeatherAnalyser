@@ -60,6 +60,8 @@ internal static partial class Program
         ClothingAdvisorDomainChecks();
         ClothingAdvisorCatalogChecks();
         ClothingAdvisorPhysicsChecks();
+        ClothingAdvisorPhysiologyChecks();
+        ClothingAdvisorComfortChecks();
         CorrelationChecks();
         SearchRelevanceChecks();
         CityLocalizerChecks();

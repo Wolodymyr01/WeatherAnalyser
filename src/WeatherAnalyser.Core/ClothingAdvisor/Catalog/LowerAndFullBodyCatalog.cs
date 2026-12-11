@@ -34,7 +34,8 @@ public static class LowerAndFullBodyCatalog
                 defaultAsm,
                 allowedAsms,
                 new GarmentConstructionProfile(fit, bulk, vent, comp, dressTags),
-                CatalogBuilderHelpers.Thermal(id, clo, cloMin, cloMax, ret, retMin, retMax, fcl, fclMin, fclMax, mass, massMin, massMax, note));
+                CatalogBuilderHelpers.Thermal(id, clo, cloMin, cloMax, ret, retMin, retMax, fcl, fclMin, fclMax, mass, massMin, massMax, note),
+                shortDescription: note);
 
         var fullTrousers = CatalogBuilderHelpers.FullLegs(anatomy, 0.85).Build();
         var shortsMid = CatalogBuilderHelpers.FullPelvis(anatomy).AddBilateral("thigh.{side}.upper", 1.0).AddBilateral("thigh.{side}.lower", 0.45).Build();

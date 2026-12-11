@@ -238,6 +238,7 @@ public sealed record GarmentThermalParameters
 public sealed record CatalogGarmentEntry
 {
     public GarmentArchetype Archetype { get; }
+    public string ShortDescription { get; }
     public string DefaultAssemblyId { get; }
     public IReadOnlyList<string> AllowedAssemblyIds { get; }
     public GarmentConstructionProfile Construction { get; }
@@ -254,9 +255,11 @@ public sealed record CatalogGarmentEntry
         GarmentConstructionProfile construction,
         GarmentThermalParameters thermalParameters,
         bool supportsAsymmetricSingleSide = false,
-        bool isApprovedForCatalog = true)
+        bool isApprovedForCatalog = true,
+        string? shortDescription = null)
     {
         Archetype = archetype ?? throw new ArgumentNullException(nameof(archetype));
+        ShortDescription = string.IsNullOrWhiteSpace(shortDescription) ? archetype.DisplayName : shortDescription.Trim();
         ArgumentException.ThrowIfNullOrWhiteSpace(defaultAssemblyId);
         ArgumentNullException.ThrowIfNull(allowedAssemblyIds);
         Construction = construction ?? throw new ArgumentNullException(nameof(construction));

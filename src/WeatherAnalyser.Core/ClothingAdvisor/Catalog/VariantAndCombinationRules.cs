@@ -312,6 +312,29 @@ public static class VariantGeometryResolver
             }
         }
 
+        if (mods.TryGetValue(GarmentModifierKind.FootwearExposure, out var exposure))
+        {
+            switch (exposure)
+            {
+                case "minimal":
+                    SetBilateral(anatomy, values, "foot.{side}.instep", 0.20);
+                    RemoveBilateral(anatomy, values, "foot.{side}.toes");
+                    break;
+                case "open_strapped":
+                    SetBilateral(anatomy, values, "foot.{side}.instep", 0.45);
+                    SetBilateral(anatomy, values, "foot.{side}.toes", 0.20);
+                    break;
+                case "semi_closed":
+                    SetBilateral(anatomy, values, "foot.{side}.instep", 0.60);
+                    SetBilateral(anatomy, values, "foot.{side}.toes", 0.70);
+                    break;
+                case "closed_toe_vented":
+                    SetBilateral(anatomy, values, "foot.{side}.instep", 0.70);
+                    SetBilateral(anatomy, values, "foot.{side}.toes", 1.00);
+                    break;
+            }
+        }
+
         if (asymmetricSideOverride is { } keepSide)
         {
             var dropSide = keepSide == BodySide.Left ? BodySide.Right : BodySide.Left;

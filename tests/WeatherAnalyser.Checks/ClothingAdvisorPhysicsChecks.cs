@@ -262,6 +262,30 @@ internal static partial class Program
         True(puddleFlats.Warnings.Any(w => w.Contains("Standing water", StringComparison.Ordinal)),
             "Standing water above footwear waterproof height emits water ingress warning");
 
+        // Configurable categorical SoleThickness presets scale cold-ground conduction monotonically
+        var sneakerThin = Make(catalog, "snk-thin", "footwear.canvas_sneakers",
+            mods: new Dictionary<GarmentModifierKind, string> { [GarmentModifierKind.SoleThickness] = "thin" });
+        var sneakerStd = Make(catalog, "snk-std", "footwear.canvas_sneakers",
+            mods: new Dictionary<GarmentModifierKind, string> { [GarmentModifierKind.SoleThickness] = "standard" });
+        var sneakerPlatform = Make(catalog, "snk-plat", "footwear.canvas_sneakers",
+            mods: new Dictionary<GarmentModifierKind, string> { [GarmentModifierKind.SoleThickness] = "platform" });
+        var fluxThin = ClothingPhysicsEngine.Evaluate(catalog, [sneakerThin], null, coldSnowStanding).Segments[PhysiologicalSegmentId.LFoot].GroundConductionFluxWPerM2;
+        var fluxStd = ClothingPhysicsEngine.Evaluate(catalog, [sneakerStd], null, coldSnowStanding).Segments[PhysiologicalSegmentId.LFoot].GroundConductionFluxWPerM2;
+        var fluxPlatform = ClothingPhysicsEngine.Evaluate(catalog, [sneakerPlatform], null, coldSnowStanding).Segments[PhysiologicalSegmentId.LFoot].GroundConductionFluxWPerM2;
+        True(fluxThin > fluxStd && fluxStd > fluxPlatform,
+            "Categorical SoleThickness presets (thin -> standard -> platform) monotonically reduce cold-ground heat loss");
+
+        // Open vs closed-toe sandals with configurable exposure degree
+        var sandalOpen = Make(catalog, "snd-open", "footwear.sandals_strapped",
+            mods: new Dictionary<GarmentModifierKind, string> { [GarmentModifierKind.FootwearExposure] = "minimal" });
+        var sandalClosed = Make(catalog, "snd-closed", "footwear.sandals_closed_toe",
+            mods: new Dictionary<GarmentModifierKind, string> { [GarmentModifierKind.FootwearExposure] = "closed_toe_vented" });
+        var evalSandalOpen = ClothingPhysicsEngine.Evaluate(catalog, [sandalOpen], null, windyEnv);
+        var evalSandalClosed = ClothingPhysicsEngine.Evaluate(catalog, [sandalClosed], null, windyEnv);
+        True(evalSandalClosed.Segments[PhysiologicalSegmentId.LFoot].TotalDryResistanceM2KPerW.Nominal >
+             evalSandalOpen.Segments[PhysiologicalSegmentId.LFoot].TotalDryResistanceM2KPerW.Nominal,
+            "Closed-toe vented sandals retain more foot insulation in wind than minimal open sandals");
+
         // ------------------------------------------------------------------
         // #111 CA-04.07: Hood-up, wrist cuff, ankle boot, and neck/collar interactions
         // ------------------------------------------------------------------
