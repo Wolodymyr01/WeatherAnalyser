@@ -55,6 +55,33 @@ public enum FootwearShaftHeightClass
     KneeHigh = 4
 }
 
+[Flags]
+public enum DressCode
+{
+    None = 0,
+    Relaxed = 1 << 0,
+    Casual = 1 << 1,
+    SmartCasual = 1 << 2,
+    BusinessCasual = 1 << 3,
+    Business = 1 << 4,
+    Formal = 1 << 5,
+    Outdoor = 1 << 6,
+    Athletic = 1 << 7,
+    All = Relaxed | Casual | SmartCasual | BusinessCasual | Business | Formal | Outdoor | Athletic
+}
+
+public static class DressCodeExtensions
+{
+    public static void ValidateDefinedFlags(this DressCode codes)
+    {
+        if ((codes & ~DressCode.All) != DressCode.None)
+            throw new ArgumentOutOfRangeException(nameof(codes), $"Undefined DressCode bit(s) in '{codes}'.");
+    }
+
+    public static bool MatchesAny(this DressCode garmentCodes, DressCode allowedCodes) =>
+        (garmentCodes & allowedCodes) != DressCode.None;
+}
+
 public enum FootwearVentilationClass
 {
     Open = 0,
@@ -134,7 +161,7 @@ public sealed record GarmentConstructionProfile
     public GarmentBulkClass Bulk { get; }
     public OpeningVentilationClass OpeningVentilation { get; }
     public CompressibilityClass Compressibility { get; }
-    public IReadOnlyList<string> DressCodeTags { get; }
+    public DressCode DressCodes { get; }
     public FootwearFitProfile? FootwearFit { get; }
     public SockFitProfile? SockFit { get; }
     public HeadwearGeometryProfile? HeadwearGeometry { get; }
@@ -144,7 +171,7 @@ public sealed record GarmentConstructionProfile
         GarmentBulkClass bulk,
         OpeningVentilationClass openingVentilation,
         CompressibilityClass compressibility,
-        IReadOnlyList<string>? dressCodeTags = null,
+        DressCode dressCodes = DressCode.Casual,
         FootwearFitProfile? footwearFit = null,
         SockFitProfile? sockFit = null,
         HeadwearGeometryProfile? headwearGeometry = null)
@@ -157,13 +184,15 @@ public sealed record GarmentConstructionProfile
             throw new ArgumentOutOfRangeException(nameof(openingVentilation));
         if (!Enum.IsDefined(compressibility))
             throw new ArgumentOutOfRangeException(nameof(compressibility));
+        dressCodes.ValidateDefinedFlags();
+        if (dressCodes == DressCode.None)
+            throw new ArgumentOutOfRangeException(nameof(dressCodes), "At least one DressCode flag is required.");
 
         DefaultFitEase = defaultFitEase;
         Bulk = bulk;
         OpeningVentilation = openingVentilation;
         Compressibility = compressibility;
-        DressCodeTags = new ReadOnlyCollection<string>(
-            (dressCodeTags ?? ["casual"]).Select(t => t.Trim().ToLowerInvariant()).Distinct(StringComparer.Ordinal).ToList());
+        DressCodes = dressCodes;
         FootwearFit = footwearFit;
         SockFit = sockFit;
         HeadwearGeometry = headwearGeometry;

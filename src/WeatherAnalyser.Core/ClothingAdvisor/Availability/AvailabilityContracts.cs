@@ -132,6 +132,8 @@ public sealed record AvailabilityResolution(
     IReadOnlyList<AvailabilityDiagnostic> Diagnostics,
     IReadOnlyList<CompatibilityRule> CompatibilityRules)
 {
+    public IReadOnlyList<AvailabilitySelector> RequiredSelectors { get; init; } = [];
+
     /// <summary>True when the pool has a candidate for each requirement considered individually.</summary>
     public bool PassesAvailabilityPreflight => Diagnostics.All(d => d.Category != CompatibilityRuleCategory.HardConstraint);
 }

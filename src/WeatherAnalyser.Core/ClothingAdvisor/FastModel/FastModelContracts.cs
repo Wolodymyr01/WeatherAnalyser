@@ -10,7 +10,7 @@ public static class FastModelVersions
     public const string EstimatorVersion = "fast-estimator-v1";
     public const string CalibrationVersion = "fast-calibration-v1";
     public const string ReferenceDatasetVersion = "fast-ref-dataset-v2";
-    public const string CacheVersion = "fast-cache-v2";
+    public const string CacheVersion = "fast-cache-v3";
 }
 
 public enum FastEstimatorApplicability

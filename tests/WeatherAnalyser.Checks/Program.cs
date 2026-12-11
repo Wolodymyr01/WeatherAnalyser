@@ -65,6 +65,7 @@ internal static partial class Program
         ClothingAdvisorWeatherChecks();
         ClothingAdvisorFastModelChecks();
         ClothingAdvisorAvailabilityChecks();
+        ClothingAdvisorOptimizationChecks();
         CorrelationChecks();
         SearchRelevanceChecks();
         CityLocalizerChecks();
