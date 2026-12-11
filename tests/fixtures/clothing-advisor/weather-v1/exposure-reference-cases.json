@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "weather-exposure-v1",
+  "specVersion": "sci-spec-v1",
+  "description": "Deterministic reference cases for CA-07 weather exposure transforms (#128-#130) and statistical validation (#134).",
+  "radiationCases": [
+    {
+      "id": "warsaw_summer_noon_open_sky",
+      "latitudeDeg": 52.23,
+      "longitudeDeg": 21.01,
+      "utcIso": "2025-06-21T10:30:00Z",
+      "airTempC": 24.0,
+      "shortwaveWm2": 820.0,
+      "cloudCoverPct": 10.0,
+      "shadeProfile": "OpenSky",
+      "groundSurface": "DryPavement",
+      "expectedSolarElevMinDeg": 55.0,
+      "expectedMrtMinC": 40.0,
+      "expectedMrtMaxC": 68.0
+    },
+    {
+      "id": "warsaw_summer_noon_deep_shade",
+      "latitudeDeg": 52.23,
+      "longitudeDeg": 21.01,
+      "utcIso": "2025-06-21T10:30:00Z",
+      "airTempC": 24.0,
+      "shortwaveWm2": 820.0,
+      "cloudCoverPct": 10.0,
+      "shadeProfile": "DeepShade",
+      "groundSurface": "DryPavement",
+      "expectedSolarElevMinDeg": 55.0,
+      "expectedMrtMinC": 20.0,
+      "expectedMrtMaxC": 34.0
+    },
+    {
+      "id": "warsaw_winter_midnight_clear",
+      "latitudeDeg": 52.23,
+      "longitudeDeg": 21.01,
+      "utcIso": "2025-01-15T23:00:00Z",
+      "airTempC": -5.0,
+      "shortwaveWm2": 0.0,
+      "cloudCoverPct": 5.0,
+      "shadeProfile": "OpenSky",
+      "groundSurface": "PackedSnow",
+      "expectedSolarElevMaxDeg": -40.0,
+      "expectedMrtMinC": -22.0,
+      "expectedMrtMaxC": -5.0
+    }
+  ],
+  "windCases": [
+    {
+      "id": "headwind_brisk_walk_open",
+      "wind10mMs": 6.0,
+      "activityId": "act.brisk_walk",
+      "headingDeg": 0.0,
+      "roughness": "OpenFlat",
+      "expectedUsesMotionInAirSpeed": false
+    },
+    {
+      "id": "headwind_commute_cycling_urban",
+      "wind10mMs": 5.0,
+      "activityId": "act.commute_cycling",
+      "headingDeg": 0.0,
+      "roughness": "UrbanStreet",
+      "expectedUsesMotionInAirSpeed": true
+    }
+  ]
+}

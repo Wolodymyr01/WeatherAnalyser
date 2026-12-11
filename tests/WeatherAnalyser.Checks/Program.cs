@@ -62,6 +62,9 @@ internal static partial class Program
         ClothingAdvisorPhysicsChecks();
         ClothingAdvisorPhysiologyChecks();
         ClothingAdvisorComfortChecks();
+        ClothingAdvisorWeatherChecks();
+        ClothingAdvisorFastModelChecks();
+        ClothingAdvisorAvailabilityChecks();
         CorrelationChecks();
         SearchRelevanceChecks();
         CityLocalizerChecks();
@@ -78,6 +81,7 @@ internal static partial class Program
             CacheAndResume(Path.Combine(root, "cache")).GetAwaiter().GetResult();
             VersionedCache(Path.Combine(root, "migration"));
             SavedFormats(Path.Combine(root, "save-formats"));
+            ClothingAdvisorAvailabilityProfileChecks(Path.Combine(root, "clothing-availability"));
             ManifestConsistencyChecks(Path.Combine(root, "manifest-consistency"));
             OptionalCacheAndResume(Path.Combine(root, "optional")).GetAwaiter().GetResult();
             ComfortFiles(Path.Combine(root, "comfort-files"));
