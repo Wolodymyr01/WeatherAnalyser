@@ -41,7 +41,13 @@ Run applicable README commands:
 - Installer verification when packaging changes.
 Windows/WPF checks require a suitable Windows environment. Explicitly report checks not run and why. Never invent results.
 
-## Clothing Advisor (post-1.0 only)
-- Follow [approved design v0.3](docs/clothing-advisor-design.md), program #67 and task dependencies. Do not change 1.0 scope.
+## Releases, versioning and changelog (#208)
+- Every validated merge to `master` produces an automatic minor release (`MAJOR.(MINOR+1).0`) via `.github/workflows/release.yml` using a durable first-parent git queue and draft-first idempotent GitHub Release publication.
+- `ProductMajorVersion` in `Directory.Build.props` is strictly owner-controlled; raising it resets minor to `0` (`MAJOR.0.0`), decreases are rejected, and `MsiProductVersion = (MAJOR+1).MINOR.PATCH` is derived automatically (subject to Windows Installer `Major <= 254`, `Minor <= 255`).
+- Never make feature-to-version commitments (no "ships in 1.1" or fixed target release labels). Scientific eligibility gates, statistical verification, and UI quality gates remain completely independent of release numbering.
+- Every PR modifying shipping code, UI, CLI, or packaging MUST add or update a fragment under `changelog/fragments/*.md` using only `## Added`, `## Changed`, `## Fixed`, and `## Technical` headings (validated in `ci.yml`). Only PRs touching the documented metadata-only allowlist (`docs/**`, `.github/ISSUE_TEMPLATE/**`, `AGENTS.md`, `.agents/**`, `README.md`, `CHANGELOG.md`, `changelog/README.md`) or carrying the owner-applied `changelog:skip` label are exempt. CI never pushes automated commits back to `master`.
+
+## Clothing Advisor
+- Follow [approved design v0.3](docs/clothing-advisor-design.md), program #67 and task dependencies. No fixed feature-to-version commitments; keep scientific eligibility and quality gates independent of release numbering.
 - Read applicable skills before design, implementation or review: [thermal-science](.agents/skills/thermal-science/SKILL.md), [clothing-catalog](.agents/skills/clothing-catalog/SKILL.md), [clothing-visual-assets](.agents/skills/clothing-visual-assets/SKILL.md), [thermal-optimization](.agents/skills/thermal-optimization/SKILL.md). UI also requires weather-ui.
 - Keep scientific, catalog, optimization and 3D rendering boundaries independent; no unverified physical coefficients, silent availability relaxation or mandatory paid runtime APIs. Version all inputs and report uncertainty and limitations.

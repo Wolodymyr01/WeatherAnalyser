@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)][string]$Path,
     [Parameter(Mandatory)][string]$LegacyPath,
     [Parameter(Mandatory)][string]$LogDirectory,
-    [Parameter(Mandatory)][string]$DesktopVersion
+    [Parameter(Mandatory)][string]$DesktopVersion,
+    [string]$PreviousReleasePath = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -57,4 +58,18 @@ if ((Get-Content -LiteralPath $sentinel) -ne $proof) { throw 'Upgrade or attempt
 Invoke-Installer '/x' $candidate 'upgraded-uninstall'
 if ((Test-Path -LiteralPath $desktop) -or (Get-Content -LiteralPath $sentinel) -ne $proof) {
     throw 'Uninstall failed to remove the application or preserve its local data.'
+}
+
+if (-not [string]::IsNullOrWhiteSpace($PreviousReleasePath)) {
+    $previous = (Resolve-Path -LiteralPath $PreviousReleasePath).Path
+    Invoke-Installer '/i' $previous 'previous-release-install'
+    Invoke-Installer '/i' $candidate 'previous-release-upgrade'
+    Assert-CandidateInstalled
+    Invoke-Installer '/i' $previous 'previous-release-blocked-downgrade' @(1603, 1638)
+    Assert-CandidateInstalled
+    if ((Get-Content -LiteralPath $sentinel) -ne $proof) { throw 'Consecutive release upgrade changed local app data.' }
+    Invoke-Installer '/x' $candidate 'previous-release-uninstall'
+    if ((Test-Path -LiteralPath $desktop) -or (Get-Content -LiteralPath $sentinel) -ne $proof) {
+        throw 'Consecutive release uninstall failed or altered local app data.'
+    }
 }

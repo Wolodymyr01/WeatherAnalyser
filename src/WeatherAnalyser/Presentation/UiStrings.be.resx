@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -2631,5 +2631,68 @@
   </data>
   <data name="GoToButton" xml:space="preserve">
     <value>Перайсці</value>
+  </data>
+  <data name="AboutBuildDetails" xml:space="preserve">
+    <value>Каміт: {0} · MSI {1} · Схема аналізу v{2} · Кэш: era5-v2, era5-land-v1</value>
+  </data>
+  <data name="AboutCopied" xml:space="preserve">
+    <value>Скапіравана</value>
+  </data>
+  <data name="AboutCopyDetails" xml:space="preserve">
+    <value>Скапіраваць звесткі пра версію</value>
+  </data>
+  <data name="AboutHeading" xml:space="preserve">
+    <value>Пра WeatherAnalyser {0}</value>
+  </data>
+  <data name="AboutLinkIssues" xml:space="preserve">
+    <value>Паведаміць пра праблему</value>
+  </data>
+  <data name="AboutLinkReleases" xml:space="preserve">
+    <value>Усе рэлізы</value>
+  </data>
+  <data name="AboutLinkRepository" xml:space="preserve">
+    <value>Рэпазіторый GitHub</value>
+  </data>
+  <data name="AboutLinkThisRelease" xml:space="preserve">
+    <value>Рэліз {0}</value>
+  </data>
+  <data name="AboutLocalBuild" xml:space="preserve">
+    <value>Лакальная зборка распрацоўкі</value>
+  </data>
+  <data name="AboutOpenWhatsNew" xml:space="preserve">
+    <value>Што новага</value>
+  </data>
+  <data name="HelpTopicWhatsNew" xml:space="preserve">
+    <value>Што новага і версія</value>
+  </data>
+  <data name="VersionBadgeAccessible" xml:space="preserve">
+    <value>WeatherAnalyser версія {0}, адкрыць Пра праграму і Што новага</value>
+  </data>
+  <data name="VersionBadgeTooltip" xml:space="preserve">
+    <value>WeatherAnalyser {0} — Адкрыць Пра праграму і Што новага</value>
+  </data>
+  <data name="WhatsNewCategoryAdded" xml:space="preserve">
+    <value>Дададзена</value>
+  </data>
+  <data name="WhatsNewCategoryChanged" xml:space="preserve">
+    <value>Зменена</value>
+  </data>
+  <data name="WhatsNewCategoryFixed" xml:space="preserve">
+    <value>Выпраўлена</value>
+  </data>
+  <data name="WhatsNewCategoryTechnical" xml:space="preserve">
+    <value>Тэхнічнае</value>
+  </data>
+  <data name="WhatsNewCurrentBadge" xml:space="preserve">
+    <value>Бягучая</value>
+  </data>
+  <data name="WhatsNewNoEntries" xml:space="preserve">
+    <value>Для гэтага рэлізу не запісана змен для карыстальнікаў.</value>
+  </data>
+  <data name="WhatsNewSectionTitle" xml:space="preserve">
+    <value>Афлайн-гісторыя рэлізаў</value>
+  </data>
+  <data name="WhatsNewUnavailable" xml:space="preserve">
+    <value>Афлайн-гісторыя рэлізаў недаступная для гэтай зборкі.</value>
   </data>
 </root>

@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -33,9 +35,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          [xml]$props = Get-Content Directory.Build.props
-          $publicVersion = $props.Project.PropertyGroup.ProductPublicVersion
-          $msiVersion = $props.Project.PropertyGroup.MsiProductVersion
+          $resolved = (.\tools\release\Resolve-ReleaseVersion.ps1 -RepoRoot . -TargetSha $env:GITHUB_SHA) | ConvertFrom-Json
+          $publicVersion = $resolved.publicVersion
+          $msiVersion = $resolved.msiProductVersion
           $prerelease = "$env:CANDIDATE_PRERELEASE".Trim()
           if ($prerelease -and $prerelease -notmatch '^(dev|rc)\.(0|[1-9][0-9]*)$') {
             throw 'Use an empty prerelease label, dev.<number>, or rc.<number>.'
@@ -48,8 +50,13 @@ jobs:
             throw "MsiProductVersion '$msiVersion' must be strictly greater than legacy dev MSI 1.5.0."
           }
 
+          $rcDir = "artifacts/release-candidate"
+          New-Item -ItemType Directory -Force -Path $rcDir | Out-Null
+          .\tools\release\Build-Changelog.ps1 -RepoRoot . -PublicVersion $publicVersion -TargetSha $env:GITHUB_SHA -OutputDirectory $rcDir
+          $historyJsonPath = Join-Path (Resolve-Path $rcDir).Path 'release-history.json'
+
           dotnet restore WeatherAnalyser.slnx
-          dotnet build WeatherAnalyser.slnx -c Release --no-restore "-p:ProductCommitSha=$commitMeta" "-p:ProductPrereleaseLabel=$prerelease"
+          dotnet build WeatherAnalyser.slnx -c Release --no-restore "-p:ProductPublicVersion=$publicVersion" "-p:ProductCommitSha=$commitMeta" "-p:ProductPrereleaseLabel=$prerelease" "-p:ReleaseHistoryPath=$historyJsonPath"
           dotnet run --project tests/WeatherAnalyser.Checks -c Release --no-build
           dotnet run --project tests/WeatherAnalyser.Checks -c Release --no-build -- --ui artifacts/ui-checks
           $uiReport = Get-Content artifacts/ui-checks/ui-smoke-report.json -Raw | ConvertFrom-Json
@@ -65,7 +72,7 @@ jobs:
 
           # Publish self-contained win-x64 CLI
           $cliOut = "artifacts/release-candidate/cli-win-x64"
-          dotnet publish src/WeatherAnalyser.Cli/WeatherAnalyser.Cli.csproj -c Release -r win-x64 --self-contained true -o $cliOut "-p:ProductCommitSha=$commitMeta" "-p:ProductPrereleaseLabel=$prerelease"
+          dotnet publish src/WeatherAnalyser.Cli/WeatherAnalyser.Cli.csproj -c Release -r win-x64 --self-contained true -o $cliOut "-p:ProductPublicVersion=$publicVersion" "-p:ProductCommitSha=$commitMeta" "-p:ProductPrereleaseLabel=$prerelease"
 
           # Verify CLI --version matches commit and public version
           $cliVersion = (& "$cliOut/weatheranalyser-cli.exe" --version).Trim()
@@ -75,7 +82,7 @@ jobs:
           }
 
           # Build version-consistent MSI installer
-          .\packaging\Build-Installer.ps1 -CommitSha $commitMeta -PrereleaseLabel $prerelease
+          .\packaging\Build-Installer.ps1 -PublicVersion $publicVersion -CommitSha $commitMeta -PrereleaseLabel $prerelease -ReleaseHistoryPath $historyJsonPath
 
           $rcDir = "artifacts/release-candidate"
           New-Item -ItemType Directory -Force -Path $rcDir | Out-Null
@@ -108,7 +115,6 @@ jobs:
             assets = $assets | ForEach-Object { Split-Path -Leaf $_ }
           } | ConvertTo-Json -Depth 4
           $manifest | Set-Content -Path (Join-Path $rcDir "release-manifest.json") -Encoding utf8
-          Copy-Item docs/release-notes-1.0.md (Join-Path $rcDir 'release-notes.md')
 
       - name: Set up Python verification
         uses: actions/setup-python@v5

@@ -14,6 +14,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate changelog fragments (PR gate)
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:EVENT_NAME -eq 'pull_request') {
+            $labels = @($env:PR_LABELS -split ',' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+            .\tools\release\Test-ChangelogFragment.ps1 -RepoRoot . -BaseRef $env:BASE_SHA -HeadRef $env:HEAD_SHA -PrLabels $labels -RequireFragment
+          } else {
+            .\tools\release\Test-ChangelogFragment.ps1 -RepoRoot .
+          }
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -32,22 +50,19 @@ jobs:
       - name: Verify centralized version and tag consistency
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           [xml]$props = Get-Content Directory.Build.props
-          $publicVersion = $props.Project.PropertyGroup.ProductPublicVersion
-          $msiVersion = $props.Project.PropertyGroup.MsiProductVersion
+          $major = [int]$props.Project.PropertyGroup.ProductMajorVersion
+          $publicVersion = "$major.0.0"
+          $msiVersion = "$($major + 1).0.0"
           $shortSha = $env:GITHUB_SHA.Substring(0, [Math]::Min(7, $env:GITHUB_SHA.Length))
           $cliOut = (dotnet run --project src/WeatherAnalyser.Cli --configuration Release --no-build -- --version).Trim()
           $expected = "weatheranalyser-cli $publicVersion+sha.$shortSha"
           if ($cliOut -ne $expected) {
             throw "CLI version mismatch. Expected '$expected', got '$cliOut'."
           }
-          if ($env:GITHUB_REF -like 'refs/tags/v*') {
-            $tagVersion = $env:GITHUB_REF.Substring('refs/tags/v'.Length)
-            if ($tagVersion -ne $publicVersion) {
-              throw "Release tag 'v$tagVersion' does not match ProductPublicVersion '$publicVersion'."
-            }
-          }
-          Write-Host "Verified public version $publicVersion (MSI $msiVersion, commit sha.$shortSha)."
+          $resolved = (.\tools\release\Resolve-ReleaseVersion.ps1 -RepoRoot . -TargetSha $env:GITHUB_SHA) | ConvertFrom-Json
+          Write-Host "Verified default build version $publicVersion (MSI $msiVersion, commit sha.$shortSha; next resolved release: $($resolved.tagName))."
 
       - name: Run checks
         run: dotnet run --project tests/WeatherAnalyser.Checks --configuration Release --no-build

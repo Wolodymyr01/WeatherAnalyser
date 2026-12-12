@@ -88,6 +88,7 @@ internal static partial class Program
             ComfortFiles(Path.Combine(root, "comfort-files"));
             GeographicCoreChecks(Path.Combine(root, "geo"));
             ResearchInteropChecks(Path.Combine(root, "interop"));
+            ReleaseAutomationChecks(Path.Combine(root, "release-automation"));
             ClimateDiscoveryAndPassportChecks(Path.Combine(root, "discovery"));
             ViewModelAndSessionChecks().GetAwaiter().GetResult();
             RequestLifetime();
@@ -938,14 +939,31 @@ internal static partial class Program
 
     private static void CheckHelpAndLanguages(MainWindow window, TabControl tabs, string screenshots)
     {
+        var versionBadge = Control<Button>(window, "AppVersionBadge");
+        Equal($"v{ProductVersion.PublicVersion}", versionBadge.Content?.ToString(), "Header version badge matches ProductVersion.PublicVersion");
+
         tabs.SelectedItem = Control<TabItem>(window, "HelpTab");
-        True(Control<ListBox>(window, "HelpSectionList").Items.Count == 6, "Help tab provides 6 structured sections");
+        True(Control<ListBox>(window, "HelpSectionList").Items.Count == 7, "Help tab provides 7 structured sections including What's New & About");
         True(Control<StackPanel>(window, "HelpContentPanel").Children.Count > 0, "Help content cards render");
         Snapshot(window, Path.Combine(screenshots, "help-dark.png"));
+
+        window.OpenWhatsNewSection();
+        True(Control<StackPanel>(window, "HelpContentPanel").Children.Count >= 2, "What's New & About renders About card and offline release history");
+        Snapshot(window, Path.Combine(screenshots, "help-whats-new-dark.png"));
+
+        // Capture What's New & About in Light theme as well, then restore Dark theme
+        var themeButton = Control<Button>(window, "ThemeButton");
+        themeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Pump(() => true, () => "");
+        Snapshot(window, Path.Combine(screenshots, "help-whats-new-light.png"));
+        themeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Pump(() => true, () => "");
 
         var langPicker = Control<ComboBox>(window, "LanguagePicker");
         langPicker.SelectedIndex = 5; // Ukrainian
         Equal("Довідка", Control<TabItem>(window, "HelpTab").Header, "Live language switch updates tab headers to Ukrainian");
+        Control<ListBox>(window, "HelpSectionList").SelectedIndex = 6; // What's New & About in Ukrainian
+        Snapshot(window, Path.Combine(screenshots, "help-whats-new-uk-dark.png"));
         Control<ListBox>(window, "HelpSectionList").SelectedIndex = 5; // Glossary & Guides
         Snapshot(window, Path.Combine(screenshots, "help-uk-dark.png"));
 

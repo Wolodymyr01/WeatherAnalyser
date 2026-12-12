@@ -1,6 +1,15 @@
-# Release Engineering, Installer Verification & Trust Policy (Issue #64)
+# Release Engineering, Automated Releases & Trust Policy (Issues #64, #208, #213)
 
-## Candidate Build Pipeline
+## Automated Release Pipeline on `master`
+
+The workflow [.github/workflows/release.yml](../.github/workflows/release.yml) publishes an automated release for every validated merge to `master`:
+
+- **Durable ordered queue**: Because GitHub Actions `concurrency` alone can drop intermediate pending runs during burst merges, `tools/release/Get-PendingReleaseQueue.ps1` derives the pending release queue from `master`'s immutable first-parent git history and processes every unreleased commit strictly oldest-to-newest.
+- **Exact-SHA quality gate**: Each queued commit is checked out detached at its exact SHA and must pass build, `WeatherAnalyser.Checks`, offline WPF UI smoke (`BindingErrorCount == 0`), NumPy/SciPy statistical reference verification, PyArrow Parquet verification, Clothing Advisor research oracle, dependency vulnerability audit, CLI `--version` check, MSI metadata check, and per-machine MSI lifecycle verification (`clean install`, `launch`, `uninstall`, `legacy 1.5.0 upgrade`, `downgrade rejection`).
+- **Draft-first idempotent publication & zero loops**: `tools/release/Publish-GitHubRelease.ps1` creates or reconciles a draft GitHub Release for the exact SHA, uploads immutable assets (`WeatherAnalyser-<version>-win-x64.msi`, `WeatherAnalyser-Cli-<version>-win-x64.zip`, `SHA256SUMS.txt`, `release-manifest.json`, `release-notes.md`, `CHANGELOG.md`), verifies all attached assets, and publishes atomically. Release workflows never push commits back to `master`.
+- **Failure & operator recovery**: Any failing check halts the queue without tagging or skipping ahead. Rerunning retries the failed commit; `workflow_dispatch` supports `skip_shas` and `reconcile_only` inputs for explicit operator recovery.
+
+## Candidate / Prerelease Dry-Run Pipeline
 
 The workflow [.github/workflows/release-candidate.yml](../.github/workflows/release-candidate.yml) runs with least-privilege `contents: read` permissions and produces immutable candidate artifacts **without** creating a public GitHub Release:
 

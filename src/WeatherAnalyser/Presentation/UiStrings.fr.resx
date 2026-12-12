@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -2631,5 +2631,68 @@ Faites glisser le curseur Décalage à côté du nuage de points pour observer l
   </data>
   <data name="GoToButton" xml:space="preserve">
     <value>Aller à</value>
+  </data>
+  <data name="AboutBuildDetails" xml:space="preserve">
+    <value>Commit : {0} · MSI {1} · Schéma d'analyse v{2} · Cache : era5-v2, era5-land-v1</value>
+  </data>
+  <data name="AboutCopied" xml:space="preserve">
+    <value>Copié</value>
+  </data>
+  <data name="AboutCopyDetails" xml:space="preserve">
+    <value>Copier les détails de version</value>
+  </data>
+  <data name="AboutHeading" xml:space="preserve">
+    <value>À propos de WeatherAnalyser {0}</value>
+  </data>
+  <data name="AboutLinkIssues" xml:space="preserve">
+    <value>Signaler un problème</value>
+  </data>
+  <data name="AboutLinkReleases" xml:space="preserve">
+    <value>Toutes les versions</value>
+  </data>
+  <data name="AboutLinkRepository" xml:space="preserve">
+    <value>Dépôt GitHub</value>
+  </data>
+  <data name="AboutLinkThisRelease" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="AboutLocalBuild" xml:space="preserve">
+    <value>Compilation locale de développement</value>
+  </data>
+  <data name="AboutOpenWhatsNew" xml:space="preserve">
+    <value>Nouveautés</value>
+  </data>
+  <data name="HelpTopicWhatsNew" xml:space="preserve">
+    <value>Nouveautés &amp; version</value>
+  </data>
+  <data name="VersionBadgeAccessible" xml:space="preserve">
+    <value>WeatherAnalyser version {0}, ouvrir À propos et Nouveautés</value>
+  </data>
+  <data name="VersionBadgeTooltip" xml:space="preserve">
+    <value>WeatherAnalyser {0} — Ouvrir À propos et Nouveautés</value>
+  </data>
+  <data name="WhatsNewCategoryAdded" xml:space="preserve">
+    <value>Ajouté</value>
+  </data>
+  <data name="WhatsNewCategoryChanged" xml:space="preserve">
+    <value>Modifié</value>
+  </data>
+  <data name="WhatsNewCategoryFixed" xml:space="preserve">
+    <value>Corrigé</value>
+  </data>
+  <data name="WhatsNewCategoryTechnical" xml:space="preserve">
+    <value>Technique</value>
+  </data>
+  <data name="WhatsNewCurrentBadge" xml:space="preserve">
+    <value>Actuelle</value>
+  </data>
+  <data name="WhatsNewNoEntries" xml:space="preserve">
+    <value>Aucune modification visible par l'utilisateur enregistrée pour cette version.</value>
+  </data>
+  <data name="WhatsNewSectionTitle" xml:space="preserve">
+    <value>Historique des versions hors ligne</value>
+  </data>
+  <data name="WhatsNewUnavailable" xml:space="preserve">
+    <value>L'historique des versions hors ligne n'est pas disponible pour cette compilation.</value>
   </data>
 </root>

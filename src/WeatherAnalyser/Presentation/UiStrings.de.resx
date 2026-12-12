@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -2631,5 +2631,68 @@ Ziehe den Lag-Regler neben dem Streudiagramm, um zu beobachten, wie sich die Ano
   </data>
   <data name="GoToButton" xml:space="preserve">
     <value>Gehe zu</value>
+  </data>
+  <data name="AboutBuildDetails" xml:space="preserve">
+    <value>Commit: {0} · MSI {1} · Analyseschema v{2} · Cache: era5-v2, era5-land-v1</value>
+  </data>
+  <data name="AboutCopied" xml:space="preserve">
+    <value>Kopiert</value>
+  </data>
+  <data name="AboutCopyDetails" xml:space="preserve">
+    <value>Versionsdetails kopieren</value>
+  </data>
+  <data name="AboutHeading" xml:space="preserve">
+    <value>Über WeatherAnalyser {0}</value>
+  </data>
+  <data name="AboutLinkIssues" xml:space="preserve">
+    <value>Problem melden</value>
+  </data>
+  <data name="AboutLinkReleases" xml:space="preserve">
+    <value>Alle Releases</value>
+  </data>
+  <data name="AboutLinkRepository" xml:space="preserve">
+    <value>GitHub-Repository</value>
+  </data>
+  <data name="AboutLinkThisRelease" xml:space="preserve">
+    <value>Release {0}</value>
+  </data>
+  <data name="AboutLocalBuild" xml:space="preserve">
+    <value>Lokaler Entwicklungsbuild</value>
+  </data>
+  <data name="AboutOpenWhatsNew" xml:space="preserve">
+    <value>Neuigkeiten</value>
+  </data>
+  <data name="HelpTopicWhatsNew" xml:space="preserve">
+    <value>Neuigkeiten &amp; Über</value>
+  </data>
+  <data name="VersionBadgeAccessible" xml:space="preserve">
+    <value>WeatherAnalyser Version {0}, Über und Neuigkeiten öffnen</value>
+  </data>
+  <data name="VersionBadgeTooltip" xml:space="preserve">
+    <value>WeatherAnalyser {0} — Über &amp; Neuigkeiten öffnen</value>
+  </data>
+  <data name="WhatsNewCategoryAdded" xml:space="preserve">
+    <value>Hinzugefügt</value>
+  </data>
+  <data name="WhatsNewCategoryChanged" xml:space="preserve">
+    <value>Geändert</value>
+  </data>
+  <data name="WhatsNewCategoryFixed" xml:space="preserve">
+    <value>Behoben</value>
+  </data>
+  <data name="WhatsNewCategoryTechnical" xml:space="preserve">
+    <value>Technisch</value>
+  </data>
+  <data name="WhatsNewCurrentBadge" xml:space="preserve">
+    <value>Aktuell</value>
+  </data>
+  <data name="WhatsNewNoEntries" xml:space="preserve">
+    <value>Keine benutzerrelevanten Änderungen für dieses Release verzeichnet.</value>
+  </data>
+  <data name="WhatsNewSectionTitle" xml:space="preserve">
+    <value>Offline-Versionsverlauf</value>
+  </data>
+  <data name="WhatsNewUnavailable" xml:space="preserve">
+    <value>Der Offline-Versionsverlauf ist für diesen Build nicht verfügbar.</value>
   </data>
 </root>

@@ -1,15 +1,16 @@
-# Versioning and Compatibility Policy (Issue #44)
+# Versioning and Compatibility Policy (Issues #44, #208, #212)
 
 ## Single Source of Truth
 
-All WeatherAnalyser assemblies (`WeatherAnalyser.Core`, `WeatherAnalyser`, `WeatherAnalyser.Cli`, `WeatherAnalyser.Checks`) and the Windows MSI installer (`packaging/Package.wxs`) derive their version from [Directory.Build.props](../Directory.Build.props):
+All WeatherAnalyser assemblies (`WeatherAnalyser.Core`, `WeatherAnalyser`, `WeatherAnalyser.Cli`, `WeatherAnalyser.Checks`) and the Windows MSI installer (`packaging/Package.wxs`) derive their version from [Directory.Build.props](../Directory.Build.props) and [ReleaseVersionResolver.cs](../src/WeatherAnalyser.Core/Versioning/ReleaseVersionResolver.cs):
 
-- `ProductPublicVersion`: Public SemVer `MAJOR.MINOR.PATCH` (target stable release: `1.0.0`).
-- `ProductPrereleaseLabel`: Optional prerelease identifier for non-final builds (`dev.<n>`, `rc.<n>`). **Must be empty for final stable releases** (no `-beta` or `-preview` label on `1.0.0`).
-- `ProductCommitSha`: Optional SemVer build metadata injected by CI (e.g. `sha.65bef37`), producing `InformationalVersion` such as `1.0.0+sha.65bef37`.
-- `MsiProductVersion`: Monotonic Windows Installer `ProductVersion` derived by `(MAJOR + 1).MINOR.PATCH` (see below).
+- `ProductMajorVersion`: The sole owner-controlled major version in `Directory.Build.props` (integer `1..254`). Raising `ProductMajorVersion` resets the next automated release to `MAJOR.0.0`; lowering it below the latest published tag is rejected.
+- `ProductPublicVersion`: Public SemVer `MAJOR.MINOR.PATCH` resolved automatically from published `v*` tags and `ProductMajorVersion` on every validated `master` merge (`MAJOR.(MINOR+1).0`, or `MAJOR.0.0` on initial release / major bump). Local offline builds default cleanly to `$(ProductMajorVersion).0.0`.
+- `ProductPrereleaseLabel`: Optional prerelease identifier for non-final builds (`dev.<n>`, `rc.<n>`). **Must be empty for automated `master` releases.**
+- `ProductCommitSha`: Optional SemVer build metadata injected by CI (e.g. `sha.65bef37`), producing `InformationalVersion` such as `1.1.0+sha.65bef37`.
+- `MsiProductVersion`: Monotonic Windows Installer `ProductVersion` derived automatically in MSBuild as `(MAJOR + 1).MINOR.PATCH` (see below). Windows Installer constrains `Major <= 254` (so MSI major `<= 255`), `Minor <= 255`, and `Patch <= 65535`; if `Minor` reaches `255`, the owner bumps `ProductMajorVersion` to reset minor to `0`.
 
-At runtime, `WeatherAnalyser.Core.ProductVersion` exposes `PublicVersion`, `InformationalVersion`, `CommitSha`, `AssemblyVersion`, and `MsiProductVersion` to the desktop UI (About card), CLI (`--version`), structured logs (`AppVersion`), and exported manifests (`AnalysisManifest`, `RankingManifest`).
+At runtime, `WeatherAnalyser.Core.ProductVersion` exposes `PublicVersion`, `InformationalVersion`, `CommitSha`, `AssemblyVersion`, and `MsiProductVersion` to the desktop UI (header badge + About & What's New), CLI (`--version`), structured logs (`AppVersion`), and exported manifests (`AnalysisManifest`, `RankingManifest`).
 
 ## Separation of Version Concerns
 
@@ -44,6 +45,6 @@ To guarantee a safe, automatic in-place upgrade without silent downgrades, unsaf
 
 ## Release Tagging & CI Verification
 
-- Release tags follow `v<ProductPublicVersion>` (e.g. `v1.0.0` for `ProductPublicVersion = 1.0.0`).
-- CI (`.github/workflows/ci.yml`) injects `-p:ProductCommitSha=sha.<short-sha>` into every build, verifies `weatheranalyser-cli --version` against `Directory.Build.props`, and fails if a `v*` tag does not match `ProductPublicVersion`.
-- Tag creation and GitHub Release publication are strictly owner-controlled after final acceptance (#65).
+- Release tags follow `v<ProductPublicVersion>` (e.g. `v1.0.0`, `v1.1.0`, `v2.0.0`) and are created automatically by `.github/workflows/release.yml` only after every quality gate passes on the exact merge commit SHA.
+- CI (`.github/workflows/ci.yml`) injects `-p:ProductCommitSha=sha.<short-sha>`, enforces PR changelog fragments (`tools/release/Test-ChangelogFragment.ps1`), and verifies `weatheranalyser-cli --version` and `tools/release/Resolve-ReleaseVersion.ps1` consistency.
+- No feature-to-version commitments are made: every validated `master` merge ships sequentially with its own minor increment, while scientific eligibility and quality gates remain independent of release numbers.
