@@ -1,6 +1,8 @@
 param(
+    [string]$PublicVersion = '',
     [string]$CommitSha = '',
-    [string]$PrereleaseLabel = ''
+    [string]$PrereleaseLabel = '',
+    [string]$ReleaseHistoryPath = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,8 +11,10 @@ $payload = Join-Path $root 'artifacts\publish\win-x64'
 $installer = Join-Path $root 'artifacts\installer'
 
 $versionArgs = @()
+if (-not [string]::IsNullOrWhiteSpace($PublicVersion)) { $versionArgs += "-p:ProductPublicVersion=$PublicVersion" }
 if (-not [string]::IsNullOrWhiteSpace($CommitSha)) { $versionArgs += "-p:ProductCommitSha=$CommitSha" }
 if (-not [string]::IsNullOrWhiteSpace($PrereleaseLabel)) { $versionArgs += "-p:ProductPrereleaseLabel=$PrereleaseLabel" }
+if (-not [string]::IsNullOrWhiteSpace($ReleaseHistoryPath)) { $versionArgs += "-p:ReleaseHistoryPath=$ReleaseHistoryPath" }
 
 Push-Location $root
 try {

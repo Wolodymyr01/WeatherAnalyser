@@ -333,6 +333,11 @@ public partial class MainWindow : Window
             SetCacheViewOpen(true);
             return;
         }
+        if (slot.Id == "research.whats-new")
+        {
+            OpenWhatsNewSection();
+            return;
+        }
         if (FindName(slot.TargetTabName) is TabItem tab)
             DashboardTabs.SelectedItem = tab;
         if (slot.SubModeControlName is not null && FindName(slot.SubModeControlName) is RadioButton mode)

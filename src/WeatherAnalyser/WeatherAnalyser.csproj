@@ -6,8 +6,12 @@
     <AssemblyName>WeatherAnalyser</AssemblyName>
     <ApplicationIcon>Assets\WeatherAnalyser.ico</ApplicationIcon>
   </PropertyGroup>
+  <PropertyGroup>
+    <ReleaseHistoryPath Condition="'$(ReleaseHistoryPath)' == ''">Assets\release-history.json</ReleaseHistoryPath>
+  </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\WeatherAnalyser.ico" />
+    <Content Include="$(ReleaseHistoryPath)" Link="release-history.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../WeatherAnalyser.Core/WeatherAnalyser.Core.csproj" />
     <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />

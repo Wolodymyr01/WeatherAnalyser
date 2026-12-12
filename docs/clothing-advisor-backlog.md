@@ -1,6 +1,6 @@
 # Clothing Advisor — canonical task dependency matrix
 
-Program #67 and epics #68–81. This matrix tracks completion gates for implementation. Preparatory work may start earlier. All tasks are post-1.0. The [program issue](https://github.com/Wolodymyr01/WeatherAnalyser/issues/67) records the current scope split.
+Program #67 and epics #68–81. This matrix tracks completion and scientific eligibility gates for implementation independently of release numbering (no fixed target release). The [program issue](https://github.com/Wolodymyr01/WeatherAnalyser/issues/67) records the current scope split.
 
 | Task | Requires |
 |---|---|

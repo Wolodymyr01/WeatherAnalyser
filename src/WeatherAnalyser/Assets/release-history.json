@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "generatedForVersion": "1.0.0",
+  "releases": [
+    {
+      "version": "1.0.0",
+      "tagName": "v1.0.0",
+      "categories": {
+        "added": [
+          "Offline-first Windows x64 desktop application with self-contained .NET 10 MSI installer and headless CLI for reproducible research exports.",
+          "Provider-isolated ERA5 and ERA5-Land historical archives with coverage diagnostics, monthly climate comparisons, seasonal stability, climate analogues, and weighted city rankings.",
+          "Travel planner and comfort profile evaluation over shared years with disclosed coverage and bootstrap uncertainty intervals.",
+          "Table, workbook (XLSX), chart (SVG/PNG), Parquet, and ZIP research package exports with provenance manifests."
+        ],
+        "changed": [],
+        "fixed": [],
+        "technical": [
+          "Centralized SemVer and monotonic MSI ProductVersion ((Major + 1).Minor.Patch) mapping to upgrade cleanly over legacy development MSI 1.5.0.",
+          "Independent schema, cache, and algorithm versions decoupled from application version bumps."
+        ]
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@ public sealed record SavedAnalysis(YearRange Requested, YearRange Available, Loc
 
 public static class AnalysisStore
 {
+    public const int CurrentVersion = Version;
     private const int Version = 3;
     public const long MaxDecompressedBytes = 64L * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()

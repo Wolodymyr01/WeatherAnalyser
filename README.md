@@ -34,7 +34,7 @@ dotnet run --project src/WeatherAnalyser
 
 ### Install on Windows
 
-Build or obtain the x64 MSI installer (`artifacts/installer/WeatherAnalyser-Setup-x64.msi`), which bundles the .NET runtime and installs **WeatherAnalyser** for all users. Product versioning, release tagging, and the monotonic upgrade mapping from pre-release `1.5.0` installers are documented in [docs/versioning-and-compatibility.md](docs/versioning-and-compatibility.md).
+Download the latest x64 MSI installer (`WeatherAnalyser-<version>-win-x64.msi`) and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/Wolodymyr01/WeatherAnalyser/releases), or build locally (`artifacts/installer/WeatherAnalyser-Setup-x64.msi`). The MSI bundles the .NET runtime and installs **WeatherAnalyser** for all users. Open **Help → What's New & About** (or click the header version badge) to inspect the installed build version, commit SHA, schema versions, and offline release history. Automated release versioning, changelog fragments, and the monotonic upgrade mapping from legacy `1.5.0` installers are documented in [docs/versioning-and-compatibility.md](docs/versioning-and-compatibility.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## Usage Notes
 

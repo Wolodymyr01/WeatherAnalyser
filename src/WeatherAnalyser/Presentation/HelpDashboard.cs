@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using WeatherAnalyser.Core;
 
@@ -7,6 +9,10 @@ namespace WeatherAnalyser;
 
 public partial class MainWindow
 {
+    private const string RepositoryUrl = "https://github.com/Wolodymyr01/WeatherAnalyser";
+    private const string ReleasesUrl = "https://github.com/Wolodymyr01/WeatherAnalyser/releases";
+    private const string IssuesUrl = "https://github.com/Wolodymyr01/WeatherAnalyser/issues";
+
     private sealed record HelpTopic(string Id, string TitleKey, Func<HelpCard[]> BuildCards);
     private sealed record HelpCard(
         string TitleKey,
@@ -16,6 +22,8 @@ public partial class MainWindow
         ScaleLegendKind? Legend = null,
         string? StepsKey = null,
         string? TipKey = null);
+
+    internal static ReleaseHistoryDocument? ReleaseHistoryOverride { get; set; }
 
     private HelpTopic[] helpTopics = [];
     private bool updatingHelp;
@@ -129,13 +137,41 @@ public partial class MainWindow
                     DashboardTabs.SelectedItem = StatisticsTab;
                     CorrelationModeButton.IsChecked = true;
                 }, null, "HelpGuideDelaySteps")
-            ])
+            ]),
+            new("whatsnew", "HelpTopicWhatsNew", () => [])
         ];
+        UpdateVersionBadge();
         RefreshHelpContent();
+    }
+
+    private void UpdateVersionBadge()
+    {
+        if (AppVersionBadge is null) return;
+        AppVersionBadge.Content = $"v{ProductVersion.PublicVersion}";
+        AppVersionBadge.ToolTip = UiText.Format("VersionBadgeTooltip", ProductVersion.InformationalVersion);
+        System.Windows.Automation.AutomationProperties.SetName(
+            AppVersionBadge, UiText.Format("VersionBadgeAccessible", ProductVersion.PublicVersion));
+    }
+
+    private void OpenWhatsNewClicked(object sender, RoutedEventArgs e) => OpenWhatsNewSection();
+
+    internal void OpenWhatsNewSection()
+    {
+        SetCacheViewOpen(false);
+        DashboardTabs.SelectedItem = HelpTab;
+        if (HelpSearchBox is not null && !string.IsNullOrEmpty(HelpSearchBox.Text))
+            HelpSearchBox.Text = "";
+        var idx = Array.FindIndex(helpTopics, t => t.Id == "whatsnew");
+        if (idx >= 0 && HelpSectionList is not null)
+        {
+            HelpSectionList.SelectedIndex = idx;
+            RenderHelpCards();
+        }
     }
 
     private void RefreshHelpContent()
     {
+        UpdateVersionBadge();
         if (HelpSectionList is null) return;
         updatingHelp = true;
         try
@@ -163,6 +199,15 @@ public partial class MainWindow
         if (HelpContentPanel is null || helpTopics.Length == 0) return;
         HelpContentPanel.Children.Clear();
         var query = HelpSearchBox?.Text.Trim() ?? "";
+        var idx = Math.Clamp(HelpSectionList.SelectedIndex, 0, helpTopics.Length - 1);
+
+        if (query.Length == 0 && helpTopics[idx].Id == "whatsnew")
+        {
+            HelpContentPanel.Children.Add(BuildAboutCard());
+            RenderReleaseHistoryCards(query: "");
+            return;
+        }
+
         var cards = new List<HelpCard>();
 
         if (query.Length > 0)
@@ -185,11 +230,12 @@ public partial class MainWindow
         }
         else
         {
-            var idx = Math.Clamp(HelpSectionList.SelectedIndex, 0, helpTopics.Length - 1);
             cards.AddRange(helpTopics[idx].BuildCards());
         }
 
-        if (cards.Count == 0)
+        var renderedHistoryMatches = query.Length > 0 ? RenderReleaseHistoryCards(query) : 0;
+
+        if (cards.Count == 0 && renderedHistoryMatches == 0)
         {
             HelpContentPanel.Children.Add(new TextBlock
             {
@@ -332,31 +378,292 @@ public partial class MainWindow
 
         if (query.Length == 0)
         {
-            var aboutStack = new StackPanel();
+            HelpContentPanel.Children.Add(BuildAboutCard(compact: true));
+        }
+    }
+
+    private Border BuildAboutCard(bool compact = false)
+    {
+        var aboutStack = new StackPanel();
+        var header = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+
+        if (compact)
+        {
+            var whatsNewBtn = new Button
+            {
+                Content = UiText.Get("AboutOpenWhatsNew"),
+                Padding = new Thickness(10, 4, 10, 4),
+                MinHeight = 26,
+                FontSize = 12,
+                Margin = new Thickness(10, 0, 0, 0)
+            };
+            DockPanel.SetDock(whatsNewBtn, Dock.Right);
+            whatsNewBtn.Click += (_, _) => OpenWhatsNewSection();
+            header.Children.Add(whatsNewBtn);
+        }
+        else
+        {
+            var copyBtn = new Button
+            {
+                Content = UiText.Get("AboutCopyDetails"),
+                Padding = new Thickness(10, 4, 10, 4),
+                MinHeight = 26,
+                FontSize = 12,
+                Margin = new Thickness(10, 0, 0, 0)
+            };
+            DockPanel.SetDock(copyBtn, Dock.Right);
+            copyBtn.Click += (_, _) =>
+            {
+                try
+                {
+                    Clipboard.SetText(FormatAboutDiagnosticsText());
+                    copyBtn.Content = UiText.Get("AboutCopied");
+                }
+                catch
+                {
+                    // Clipboard may be locked by another process; ignore gracefully.
+                }
+            };
+            header.Children.Add(copyBtn);
+        }
+
+        header.Children.Add(new TextBlock
+        {
+            Text = UiText.Format("AboutHeading", ProductVersion.PublicVersion),
+            FontSize = compact ? 14 : 15.5,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        aboutStack.Children.Add(header);
+
+        aboutStack.Children.Add(new TextBlock
+        {
+            Text = FormatAboutVersionSummary(),
+            Style = (Style)FindResource("Note"),
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 19
+        });
+
+        if (!compact)
+        {
+            var commitDisplay = string.IsNullOrWhiteSpace(ProductVersion.CommitSha)
+                ? UiText.Get("AboutLocalBuild")
+                : ProductVersion.CommitSha;
+
             aboutStack.Children.Add(new TextBlock
             {
-                Text = $"About WeatherAnalyser {ProductVersion.PublicVersion}",
-                FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 0, 0, 4)
-            });
-            aboutStack.Children.Add(new TextBlock
-            {
-                Text = FormatAboutVersionSummary(),
+                Text = UiText.Format("AboutBuildDetails",
+                    commitDisplay,
+                    ProductVersion.MsiProductVersion,
+                    AnalysisStore.CurrentVersion),
                 Style = (Style)FindResource("Note"),
                 TextWrapping = TextWrapping.Wrap,
-                LineHeight = 18
+                LineHeight = 19,
+                Margin = new Thickness(0, 4, 0, 8)
             });
+
+            var linksBlock = new TextBlock { TextWrapping = TextWrapping.Wrap, LineHeight = 20 };
+            AddExternalLink(linksBlock, UiText.Get("AboutLinkRepository"), RepositoryUrl);
+            linksBlock.Inlines.Add(new Run(" · "));
+            AddExternalLink(linksBlock, UiText.Get("AboutLinkReleases"), ReleasesUrl);
+            linksBlock.Inlines.Add(new Run(" · "));
+            AddExternalLink(linksBlock, UiText.Format("AboutLinkThisRelease", $"v{ProductVersion.PublicVersion}"),
+                $"{ReleasesUrl}/tag/v{ProductVersion.PublicVersion}");
+            linksBlock.Inlines.Add(new Run(" · "));
+            AddExternalLink(linksBlock, UiText.Get("AboutLinkIssues"), IssuesUrl);
+            aboutStack.Children.Add(linksBlock);
+        }
+
+        return new Border
+        {
+            Style = (Style)FindResource("KpiCard"),
+            Margin = new Thickness(0, 2, 0, 10),
+            Child = aboutStack
+        };
+    }
+
+    private void AddExternalLink(TextBlock target, string label, string uri)
+    {
+        var link = new Hyperlink(new Run(label)) { NavigateUri = new Uri(uri) };
+        link.RequestNavigate += SourceClicked;
+        target.Inlines.Add(link);
+    }
+
+    private int RenderReleaseHistoryCards(string query)
+    {
+        var doc = ReleaseHistoryOverride ?? ReleaseHistoryStore.TryLoadFromApplicationDirectory();
+        if (doc is null || doc.Releases.Count == 0)
+        {
+            if (query.Length == 0)
+            {
+                HelpContentPanel.Children.Add(new Border
+                {
+                    Style = (Style)FindResource("KpiCard"),
+                    Margin = new Thickness(0, 0, 0, 10),
+                    Child = new TextBlock
+                    {
+                        Text = UiText.Get("WhatsNewUnavailable"),
+                        Style = (Style)FindResource("Note"),
+                        TextWrapping = TextWrapping.Wrap
+                    }
+                });
+            }
+            return 0;
+        }
+
+        var count = 0;
+        if (query.Length == 0)
+        {
+            HelpContentPanel.Children.Add(new TextBlock
+            {
+                Text = UiText.Get("WhatsNewSectionTitle"),
+                FontSize = 14.5,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(2, 4, 0, 8)
+            });
+        }
+
+        foreach (var release in doc.Releases)
+        {
+            var matchedCategories = new List<(ChangelogCategory Category, string[] Items)>();
+            foreach (var category in ReleaseHistoryStore.OrderedCategories)
+            {
+                var items = release.Categories.ForCategory(category);
+                if (items.Count == 0) continue;
+                var filtered = query.Length == 0
+                    ? items.ToArray()
+                    : items.Where(i => i.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                                       release.TagName.Contains(query, StringComparison.CurrentCultureIgnoreCase)).ToArray();
+                if (filtered.Length > 0)
+                    matchedCategories.Add((category, filtered));
+            }
+
+            if (query.Length > 0 && matchedCategories.Count == 0)
+                continue;
+
+            var cardStack = new StackPanel();
+            var headerRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            headerRow.Children.Add(new TextBlock
+            {
+                Text = release.TagName,
+                FontSize = 15,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+
+            if (string.Equals(release.Version, ProductVersion.PublicVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                var badgeText = new TextBlock
+                {
+                    Text = UiText.Get("WhatsNewCurrentBadge"),
+                    FontSize = 11,
+                    FontWeight = FontWeights.SemiBold
+                };
+                badgeText.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+                var currentBadge = new Border
+                {
+                    Margin = new Thickness(8, 0, 0, 0),
+                    Padding = new Thickness(7, 1, 7, 1),
+                    CornerRadius = new CornerRadius(9),
+                    BorderThickness = new Thickness(1),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = badgeText
+                };
+                currentBadge.SetResourceReference(Border.BackgroundProperty, "ControlSurface");
+                currentBadge.SetResourceReference(Border.BorderBrushProperty, "Accent");
+                headerRow.Children.Add(currentBadge);
+            }
+
+            var metaParts = new List<string>();
+            if (release.ReleasedUtc is { } releasedUtc)
+                metaParts.Add(releasedUtc.UtcDateTime.ToString("d", CultureInfo.CurrentCulture));
+            if (!string.IsNullOrWhiteSpace(release.CommitSha))
+            {
+                var shortSha = release.CommitSha.Length > 7 ? release.CommitSha[..7] : release.CommitSha;
+                metaParts.Add(shortSha);
+            }
+            if (metaParts.Count > 0)
+            {
+                headerRow.Children.Add(new TextBlock
+                {
+                    Text = " · " + string.Join(" · ", metaParts),
+                    Style = (Style)FindResource("Note"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(4, 0, 0, 0)
+                });
+            }
+            cardStack.Children.Add(headerRow);
+
+            if (matchedCategories.Count == 0)
+            {
+                cardStack.Children.Add(new TextBlock
+                {
+                    Text = UiText.Get("WhatsNewNoEntries"),
+                    Style = (Style)FindResource("Note"),
+                    TextWrapping = TextWrapping.Wrap
+                });
+            }
+            else
+            {
+                foreach (var (category, items) in matchedCategories)
+                {
+                    cardStack.Children.Add(new TextBlock
+                    {
+                        Text = UiText.Get($"WhatsNewCategory{category}"),
+                        FontSize = 12.5,
+                        FontWeight = FontWeights.SemiBold,
+                        Margin = new Thickness(0, 6, 0, 3)
+                    });
+                    foreach (var entry in items)
+                    {
+                        var row = new Grid { Margin = new Thickness(4, 0, 0, 3) };
+                        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+                        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                        var bullet = new TextBlock { Text = "•", FontSize = 12.5 };
+                        bullet.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+                        Grid.SetColumn(bullet, 0);
+                        row.Children.Add(bullet);
+                        var text = new TextBlock
+                        {
+                            Text = entry,
+                            TextWrapping = TextWrapping.Wrap,
+                            FontSize = 12.5,
+                            LineHeight = 18
+                        };
+                        text.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+                        Grid.SetColumn(text, 1);
+                        row.Children.Add(text);
+                        cardStack.Children.Add(row);
+                    }
+                }
+            }
+
             HelpContentPanel.Children.Add(new Border
             {
                 Style = (Style)FindResource("KpiCard"),
-                Margin = new Thickness(0, 2, 0, 10),
-                Child = aboutStack
+                Margin = new Thickness(0, 0, 0, 10),
+                Child = cardStack
             });
+            count++;
         }
+
+        return count;
     }
 
     internal static string FormatAboutVersionSummary() =>
         $"Version {ProductVersion.InformationalVersion} · Assembly {ProductVersion.AssemblyVersion} · " +
         $"Manifest schema v{AnalysisManifest.CurrentSchemaVersion} · Ranking algorithm v{AnalyticalCache.RankingAlgorithmVersion}";
+
+    internal static string FormatAboutDiagnosticsText()
+    {
+        var commit = string.IsNullOrWhiteSpace(ProductVersion.CommitSha) ? "local" : ProductVersion.CommitSha;
+        return $"WeatherAnalyser {ProductVersion.InformationalVersion}\n" +
+               $"Commit: {commit}\n" +
+               $"Assembly: {ProductVersion.AssemblyVersion}\n" +
+               $"MSI ProductVersion: {ProductVersion.MsiProductVersion}\n" +
+               $"Saved analysis schema: v{AnalysisStore.CurrentVersion}\n" +
+               $"Manifest schema: v{AnalysisManifest.CurrentSchemaVersion}\n" +
+               $"Ranking algorithm: v{AnalyticalCache.RankingAlgorithmVersion}\n" +
+               $"Archive formats: era5-v2, era5-land-v1";
+    }
 }

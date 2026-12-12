@@ -546,18 +546,19 @@ internal static partial class Program
         var wxsPath = Path.Combine(repoRoot, "packaging", "Package.wxs");
 
         var propsDoc = XDocument.Load(propsPath);
-        var propsPublic = propsDoc.Descendants("ProductPublicVersion").First().Value.Trim();
-        var propsMsi = propsDoc.Descendants("MsiProductVersion").First().Value.Trim();
+        var propsMajor = int.Parse(propsDoc.Descendants("ProductMajorVersion").First().Value.Trim(), System.Globalization.CultureInfo.InvariantCulture);
+        var defaultPublic = $"{propsMajor}.0.0";
+        var defaultMsi = $"{propsMajor + 1}.0.0";
 
         // 1. Core, WPF, and Directory.Build.props share one SemVer source of truth
-        Equal(propsPublic, ProductVersion.PublicVersion, "Core ProductVersion matches Directory.Build.props");
-        Equal(propsPublic, ProductVersion.ReadPublicVersion(typeof(WeatherAnalyser.MainWindow).Assembly),
-            "WPF assembly version matches Directory.Build.props");
+        Equal(defaultPublic, ProductVersion.PublicVersion, "Core ProductVersion matches Directory.Build.props default");
+        Equal(defaultPublic, ProductVersion.ReadPublicVersion(typeof(WeatherAnalyser.MainWindow).Assembly),
+            "WPF assembly version matches Directory.Build.props default");
         True(!ProductVersion.PublicVersion.Contains("1.5.0", StringComparison.Ordinal),
             "Public product version no longer uses legacy dev 1.5.0");
 
         // 2. Monotonic MSI ProductVersion mapping upgrades cleanly over legacy dev 1.5.0
-        Equal(propsMsi, ProductVersion.MsiProductVersion, "Computed MSI version matches Directory.Build.props");
+        Equal(defaultMsi, ProductVersion.MsiProductVersion, "Computed MSI version matches Directory.Build.props default");
         True(Version.Parse(ProductVersion.MsiProductVersion) > ProductVersion.LegacyDevMsiVersion,
             "MSI ProductVersion is strictly greater than legacy dev MSI 1.5.0");
         Equal("2.0.0", ProductVersion.ComputeMsiVersion("1.0.0"), "1.0.0 maps to MSI 2.0.0");

@@ -50,6 +50,7 @@ internal sealed class NavigationCatalog
         catalog.Register(new("plan.comfort", NavigationTask.Plan, "Comfort Profile", "TravelComfortTab", "ComfortComparisonMode", ExporterViewId: "comfort"));
         // Research
         catalog.Register(new("research.help", NavigationTask.Research, "Help & About", "HelpTab", Shortcut: "Ctrl+5"));
+        catalog.Register(new("research.whats-new", NavigationTask.Research, "What's New & About", "HelpTab"));
         catalog.Register(new("research.cache", NavigationTask.Research, "Data & cache", "HelpTab"));
         return catalog;
     }

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -2631,5 +2631,68 @@ Drag the Lag slider next to the scatter plot to watch the anomaly correlation ti
   </data>
   <data name="GoToButton" xml:space="preserve">
     <value>Go to</value>
+  </data>
+  <data name="AboutBuildDetails" xml:space="preserve">
+    <value>Commit: {0} · MSI {1} · Saved analysis schema v{2} · Cache: era5-v2, era5-land-v1</value>
+  </data>
+  <data name="AboutCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="AboutCopyDetails" xml:space="preserve">
+    <value>Copy version details</value>
+  </data>
+  <data name="AboutHeading" xml:space="preserve">
+    <value>About WeatherAnalyser {0}</value>
+  </data>
+  <data name="AboutLinkIssues" xml:space="preserve">
+    <value>Report an issue</value>
+  </data>
+  <data name="AboutLinkReleases" xml:space="preserve">
+    <value>All releases</value>
+  </data>
+  <data name="AboutLinkRepository" xml:space="preserve">
+    <value>GitHub repository</value>
+  </data>
+  <data name="AboutLinkThisRelease" xml:space="preserve">
+    <value>Release {0}</value>
+  </data>
+  <data name="AboutLocalBuild" xml:space="preserve">
+    <value>Local development build</value>
+  </data>
+  <data name="AboutOpenWhatsNew" xml:space="preserve">
+    <value>What's New</value>
+  </data>
+  <data name="HelpTopicWhatsNew" xml:space="preserve">
+    <value>What's New &amp; About</value>
+  </data>
+  <data name="VersionBadgeAccessible" xml:space="preserve">
+    <value>WeatherAnalyser version {0}, open About and What's New</value>
+  </data>
+  <data name="VersionBadgeTooltip" xml:space="preserve">
+    <value>WeatherAnalyser {0} — Open About &amp; What's New</value>
+  </data>
+  <data name="WhatsNewCategoryAdded" xml:space="preserve">
+    <value>Added</value>
+  </data>
+  <data name="WhatsNewCategoryChanged" xml:space="preserve">
+    <value>Changed</value>
+  </data>
+  <data name="WhatsNewCategoryFixed" xml:space="preserve">
+    <value>Fixed</value>
+  </data>
+  <data name="WhatsNewCategoryTechnical" xml:space="preserve">
+    <value>Technical</value>
+  </data>
+  <data name="WhatsNewCurrentBadge" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="WhatsNewNoEntries" xml:space="preserve">
+    <value>No user-facing changelog entries recorded for this release.</value>
+  </data>
+  <data name="WhatsNewSectionTitle" xml:space="preserve">
+    <value>Offline release history</value>
+  </data>
+  <data name="WhatsNewUnavailable" xml:space="preserve">
+    <value>Offline release history is not available for this build.</value>
   </data>
 </root>

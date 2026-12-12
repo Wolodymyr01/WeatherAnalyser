@@ -4,16 +4,21 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
-    <!-- Single SemVer source of truth for WeatherAnalyser (Issue #44) -->
-    <ProductPublicVersion>1.0.0</ProductPublicVersion>
+    <!-- Single SemVer source of truth for WeatherAnalyser (Issues #44, #212) -->
+    <!-- Owner-controlled major version; automated master releases resolve ProductPublicVersion from tags + ProductMajorVersion -->
+    <ProductMajorVersion>1</ProductMajorVersion>
+    <ProductPublicVersion Condition="'$(ProductPublicVersion)' == ''">$(ProductMajorVersion).0.0</ProductPublicVersion>
+    <_PublicMajor>$([System.Version]::Parse('$(ProductPublicVersion)').Major)</_PublicMajor>
+    <_PublicMinor>$([System.Version]::Parse('$(ProductPublicVersion)').Minor)</_PublicMinor>
+    <_PublicPatch>$([System.Version]::Parse('$(ProductPublicVersion)').Build)</_PublicPatch>
     <!-- Monotonic MSI ProductVersion = (Major+1).Minor.Patch to upgrade cleanly over legacy dev MSI 1.5.0 -->
-    <MsiProductVersion>2.0.0</MsiProductVersion>
+    <MsiProductVersion Condition="'$(MsiProductVersion)' == ''">$([MSBuild]::Add($(_PublicMajor), 1)).$(_PublicMinor).$(_PublicPatch)</MsiProductVersion>
     <ProductPrereleaseLabel Condition="'$(ProductPrereleaseLabel)' == ''"></ProductPrereleaseLabel>
     <ProductCommitSha Condition="'$(ProductCommitSha)' == ''"></ProductCommitSha>
 
     <VersionPrefix>$(ProductPublicVersion)</VersionPrefix>
     <VersionSuffix>$(ProductPrereleaseLabel)</VersionSuffix>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <AssemblyVersion>$(_PublicMajor).0.0.0</AssemblyVersion>
     <FileVersion>$(ProductPublicVersion).0</FileVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <InformationalVersion Condition="'$(ProductPrereleaseLabel)' == '' and '$(ProductCommitSha)' == ''">$(ProductPublicVersion)</InformationalVersion>

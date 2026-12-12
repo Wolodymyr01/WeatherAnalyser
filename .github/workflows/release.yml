@@ -1,0 +1,277 @@
+name: Automated Release
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+    inputs:
+      skip_shas:
+        description: 'Optional comma-separated SHAs to skip during operator recovery'
+        type: string
+        required: false
+        default: ''
+      reconcile_only:
+        description: 'Only check and reconcile incomplete releases without advancing new commits'
+        type: boolean
+        required: false
+        default: false
+  schedule:
+    # Safety-net reconciliation in case a push webhook or runner was interrupted
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-master-queue
+  cancel-in-progress: false
+
+jobs:
+  release-master:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout full history and tags
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Setup Python for reference verification
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python verification dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install -r tests/requirements-stat-ref.txt pyarrow==26.0.1
+
+      - name: Checkout legacy development installer source (1.5.0 upgrade verification)
+        uses: actions/checkout@v4
+        with:
+          ref: 65bef37773d40b668132b2b49bc0ddd2cc8424a4
+          path: legacy-installer-source
+          persist-credentials: false
+
+      - name: Build legacy 1.5.0 MSI once for upgrade verification
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          .\legacy-installer-source\packaging\Build-Installer.ps1
+
+      - name: Process durable ordered release queue
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SKIP_SHAS: ${{ inputs.skip_shas }}
+          RECONCILE_ONLY: ${{ inputs.reconcile_only }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          git fetch origin master --tags --force
+
+          # Detect any existing release tags that are missing a published GitHub Release or missing required assets
+          $incompleteTags = New-Object System.Collections.Generic.List[string]
+          $releasesJson = & gh release list --limit 50 --json tagName,isDraft
+          $releaseMap = @{}
+          if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($releasesJson)) {
+            foreach ($r in ($releasesJson | ConvertFrom-Json)) {
+              $releaseMap[$r.tagName] = $r
+            }
+          }
+          $latestTag = (git tag --list 'v*' --sort=-v:refname | Select-Object -First 1)
+          if (-not [string]::IsNullOrWhiteSpace($latestTag)) {
+            if (-not $releaseMap.ContainsKey($latestTag) -or $releaseMap[$latestTag].isDraft) {
+              $incompleteTags.Add($latestTag)
+            }
+            else {
+              $viewJson = & gh release view $latestTag --json assets
+              if ($LASTEXITCODE -eq 0) {
+                $names = @(($viewJson | ConvertFrom-Json).assets | ForEach-Object { $_.name })
+                $hasMsi = @($names | Where-Object { $_ -like 'WeatherAnalyser-*-win-x64.msi' }).Count -gt 0
+                $hasZip = @($names | Where-Object { $_ -like 'WeatherAnalyser-Cli-*-win-x64.zip' }).Count -gt 0
+                $hasSums = $names -contains 'SHA256SUMS.txt'
+                $hasManifest = $names -contains 'release-manifest.json'
+                if (-not ($hasMsi -and $hasZip -and $hasSums -and $hasManifest)) {
+                  $incompleteTags.Add($latestTag)
+                }
+              }
+            }
+          }
+
+          $skipArgs = @()
+          if (-not [string]::IsNullOrWhiteSpace($env:SKIP_SHAS)) {
+            $skipArgs = @('-SkipShas', $env:SKIP_SHAS)
+          }
+          $incArgs = @()
+          if ($incompleteTags.Count -gt 0) {
+            $incArgs = @('-IncompleteTags', ($incompleteTags.ToArray()))
+          }
+
+          $queueJson = .\tools\release\Get-PendingReleaseQueue.ps1 -RepoRoot . -BranchRef origin/master @skipArgs @incArgs
+          $queueObj = $queueJson | ConvertFrom-Json
+          $items = @($queueObj.queue)
+          if ($env:RECONCILE_ONLY -eq 'true') {
+            $items = @($items | Where-Object { $_.reason -eq 'reconcile' })
+          }
+
+          if ($items.Count -eq 0) {
+            Write-Host "Release queue is empty; origin/master ($($queueObj.headSha)) is up to date."
+            return
+          }
+
+          Write-Host "Processing $($items.Count) queued release commit(s) in strict chronological order."
+
+          foreach ($item in $items) {
+            $sha = $item.sha
+            $shortSha = $item.shortSha
+            Write-Host "=== Releasing commit $sha ($($item.reason)) ==="
+
+            git checkout --detach --force $sha
+            $actualHead = (git rev-parse HEAD).Trim().ToLowerInvariant()
+            if ($actualHead -ne $sha) {
+              throw "Checkout verification failed: expected $sha, got $actualHead."
+            }
+
+            # 1. Resolve version (R1)
+            $resolved = (.\tools\release\Resolve-ReleaseVersion.ps1 -RepoRoot . -TargetSha $sha) | ConvertFrom-Json
+            $publicVersion = $resolved.publicVersion
+            $msiVersion = $resolved.msiProductVersion
+            $tagName = $resolved.tagName
+            $commitMeta = "sha.$shortSha"
+            Write-Host "Resolved $tagName (MSI $msiVersion, kind=$($resolved.resolutionKind), prev=$($resolved.previousTag))."
+
+            # 2. Generate release notes, CHANGELOG.md, and offline release-history.json (R3)
+            $releaseOut = Join-Path (Resolve-Path '.').Path "artifacts/releases/$tagName"
+            if (Test-Path $releaseOut) { Remove-Item -Recurse -Force $releaseOut }
+            New-Item -ItemType Directory -Force -Path $releaseOut | Out-Null
+            .\tools\release\Build-Changelog.ps1 -RepoRoot . -PublicVersion $publicVersion -TargetSha $sha -OutputDirectory $releaseOut
+            $historyJsonPath = Join-Path $releaseOut 'release-history.json'
+
+            # 3. Full quality gate on exact SHA
+            dotnet restore WeatherAnalyser.slnx
+            dotnet build WeatherAnalyser.slnx -c Release --no-restore `
+              "-p:ProductPublicVersion=$publicVersion" `
+              "-p:ProductCommitSha=$commitMeta" `
+              "-p:ReleaseHistoryPath=$historyJsonPath"
+
+            dotnet run --project tests/WeatherAnalyser.Checks -c Release --no-build
+            dotnet run --project tests/WeatherAnalyser.Checks -c Release --no-build -- --ui "artifacts/ui-checks-$shortSha"
+            $uiReport = Get-Content "artifacts/ui-checks-$shortSha/ui-smoke-report.json" -Raw | ConvertFrom-Json
+            if (-not $uiReport.Passed -or $uiReport.BindingErrorCount -ne 0 -or $uiReport.CommitSha -ne $commitMeta) {
+              throw "UI smoke check failed for $sha."
+            }
+
+            dotnet run --project tests/WeatherAnalyser.Checks -c Release --no-build -- --export-stat-reference "artifacts/stat-reference-$shortSha.json"
+            dotnet run --project tests/WeatherAnalyser.Checks -c Release --no-build -- --export-parquet-fixture "artifacts/interop-check-$shortSha.parquet"
+            python tests/verify_stat_reference.py "artifacts/stat-reference-$shortSha.json"
+            python tests/verify_parquet_pyarrow.py "artifacts/interop-check-$shortSha.parquet"
+
+            if (Test-Path 'tools/thermal-spike/run_spike.py') {
+              if (-not (Test-Path 'tools/thermal-spike/.venv/Scripts/python.exe')) {
+                python -m venv tools/thermal-spike/.venv
+                & tools/thermal-spike/.venv/Scripts/python.exe -m pip install --only-binary=:all: -r tools/thermal-spike/requirements-spike.txt
+              }
+              & tools/thermal-spike/.venv/Scripts/python.exe tools/thermal-spike/run_spike.py --cases tools/thermal-spike/cases.json --out "artifacts/thermal-spike-$shortSha.json" --skip-latency
+              & tools/thermal-spike/.venv/Scripts/python.exe tools/thermal-spike/verify_spike.py --report "artifacts/thermal-spike-$shortSha.json" --fixtures tests/fixtures/clothing-advisor/sci-spec-v1
+            }
+
+            dotnet list WeatherAnalyser.slnx package --vulnerable --include-transitive | Tee-Object "artifacts/package-audit-$shortSha.txt"
+            if (Select-String -Path "artifacts/package-audit-$shortSha.txt" -Pattern 'NU190[0-4]|GHSA-|CVE-') {
+              throw "Package audit failed for $sha."
+            }
+
+            # 4. Publish self-contained CLI & MSI with exact resolved version
+            $cliOut = Join-Path $releaseOut 'cli-win-x64'
+            dotnet publish src/WeatherAnalyser.Cli/WeatherAnalyser.Cli.csproj -c Release -r win-x64 --self-contained true -o $cliOut `
+              "-p:ProductPublicVersion=$publicVersion" "-p:ProductCommitSha=$commitMeta"
+            $cliVersion = (& "$cliOut/weatheranalyser-cli.exe" --version).Trim()
+            $expectedCli = "weatheranalyser-cli $publicVersion+$commitMeta"
+            if ($cliVersion -ne $expectedCli) {
+              throw "CLI version mismatch: expected '$expectedCli', got '$cliVersion'."
+            }
+
+            .\packaging\Build-Installer.ps1 -PublicVersion $publicVersion -CommitSha $commitMeta -ReleaseHistoryPath $historyJsonPath
+            $msiSource = 'artifacts/installer/WeatherAnalyser-Setup-x64.msi'
+            .\packaging\Test-InstallerMetadata.ps1 -Path $msiSource -PublicVersion $publicVersion -MsiVersion $msiVersion
+
+            $desktopVersion = (Get-Item artifacts/publish/win-x64/WeatherAnalyser.dll).VersionInfo.ProductVersion
+            if ($desktopVersion -ne "$publicVersion+$commitMeta") {
+              throw "Desktop version mismatch: expected '$publicVersion+$commitMeta', got '$desktopVersion'."
+            }
+
+            # 5. Per-machine MSI lifecycle verification (clean install, launch, uninstall, legacy 1.5.0 upgrade, downgrade rejection)
+            .\packaging\Test-InstallerLifecycle.ps1 `
+              -Path $msiSource `
+              -LegacyPath legacy-installer-source/artifacts/installer/WeatherAnalyser-Setup-x64.msi `
+              -LogDirectory "artifacts/installer-smoke-$shortSha" `
+              -DesktopVersion $desktopVersion
+
+            # 6. Assemble immutable release assets + SHA256SUMS + release-manifest.json
+            $msiTarget = Join-Path $releaseOut "WeatherAnalyser-$publicVersion-win-x64.msi"
+            Copy-Item $msiSource $msiTarget -Force
+            $cliZip = Join-Path $releaseOut "WeatherAnalyser-Cli-$publicVersion-win-x64.zip"
+            Compress-Archive -Path "$cliOut/*" -DestinationPath $cliZip -Force
+
+            $notesPath = Join-Path $releaseOut 'release-notes.md'
+            $changelogPath = Join-Path $releaseOut 'CHANGELOG.md'
+            $coreAssets = @($msiTarget, $cliZip, $notesPath, $changelogPath, $historyJsonPath)
+            $hashMap = @{}
+            $sums = foreach ($file in $coreAssets) {
+              $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
+              $leaf = Split-Path -Leaf $file
+              $hashMap[$leaf] = $hash
+              "$hash  $leaf"
+            }
+            $sumsPath = Join-Path $releaseOut 'SHA256SUMS.txt'
+            $sums | Set-Content -Path $sumsPath -Encoding utf8
+
+            $manifestPath = Join-Path $releaseOut 'release-manifest.json'
+            @{
+              publicVersion     = $publicVersion
+              tagName           = $tagName
+              msiProductVersion = $msiVersion
+              assemblyVersion   = $resolved.assemblyVersion
+              commitSha         = $sha
+              previousTag       = $resolved.previousTag
+              builtUtc          = (Get-Date).ToUniversalTime().ToString('O')
+              assets            = $coreAssets | ForEach-Object { Split-Path -Leaf $_ }
+              sha256            = $hashMap
+            } | ConvertTo-Json -Depth 5 | Set-Content -Path $manifestPath -Encoding utf8
+
+            # 7. Draft-first idempotent GitHub Release publication
+            .\tools\release\Publish-GitHubRelease.ps1 `
+              -TagName $tagName `
+              -TargetSha $sha `
+              -ReleaseNotesPath $notesPath `
+              -AssetPaths @($msiTarget, $cliZip, $sumsPath, $manifestPath, $notesPath, $changelogPath)
+
+            # Refresh local tags so subsequent commits in a burst queue see the new tag
+            git fetch origin --tags --force
+          }
+
+      - name: Retain release verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-evidence-${{ github.run_id }}
+          path: |
+            artifacts/ui-checks-*
+            artifacts/installer-smoke-*
+            artifacts/package-audit-*.txt
+            artifacts/releases/*/release-manifest.json
+            artifacts/releases/*/SHA256SUMS.txt
+          retention-days: 30
